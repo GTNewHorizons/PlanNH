@@ -8,13 +8,11 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
-import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -96,7 +94,7 @@ public final class ExtractorWidget extends ItemWidget<ExtractorWidget> {
             return true;
         });
         onMouseScrolled((direction, _) -> scrollCopies(direction.modifier));
-        tooltipBuilder(this::writeTooltip);
+        tooltipBuilder(TooltipBuilder.build(this::writeTooltip));
     }
 
     @Override
@@ -115,8 +113,8 @@ public final class ExtractorWidget extends ItemWidget<ExtractorWidget> {
 
         final String text = GuiHelper.formatSlotRate(machines);
         final IKey plain = IKey.str(text);
-        final TooltipTheme.Role role = mark == null ? null : mark.getRole();
-        final IKey styled = role == null ? plain : plain.style(role.code());
+        final TooltipTheme theme = mark == null ? null : mark.getRole();
+        final IKey styled = theme == null ? plain : theme.style(plain);
         count = styled.alignment(Alignment.BottomRight)
             .scale(PortSlot.countScale(text))
             .color(PlannhColors.TEXT::getColor)
@@ -141,17 +139,14 @@ public final class ExtractorWidget extends ItemWidget<ExtractorWidget> {
         return Math.abs(solved - data.configuredCopies()) < TOLERANCE ? TargetMark.MET : TargetMark.MISSED;
     }
 
-    private void writeTooltip(final RichTooltip tooltip) {
-        final TooltipBuilder out = TooltipBuilder.create(tooltip);
+    private void writeTooltip(final TooltipBuilder out) {
         if (shownMark != null) {
             final OptionalInt preview = copiesPreview.getValue();
             final String copies = Integer.toString(preview.orElse(data.configuredCopies()));
-            out.entry(IKey.lang("plannh.gui.node.port.target"), TooltipTheme.Role.TUNABLE, copies);
-            final String markText = StatCollector.translateToLocal(shownMark.getLangKey());
-            out.row(TooltipTheme.key(shownMark.getRole(), markText));
+            out.entry("gui.node.port.target", TooltipTheme.TUNABLE, copies);
+            out.line(shownMark.getRole(), IKey.lang(shownMark.getLangKey()));
         }
-        if (node.isCopiesTargeted()) out.langRow("plannh.settings.item_count_scroll");
-        out.flush();
+        if (node.isCopiesTargeted()) out.hint("settings.item_count_scroll");
     }
 
     // `super.drawOverlay()` draws the GUI icon of a profile without an item. A count in `draw()` would be under the
@@ -207,6 +202,6 @@ public final class ExtractorWidget extends ItemWidget<ExtractorWidget> {
                 .size(16);
         if (profile == null) return slot.overlay(guiIcon);
         return slot.overlay(guiIcon)
-            .tooltipBuilder(profile::addIconTooltip);
+            .tooltipBuilder(TooltipBuilder.build(profile::addIconTooltip));
     }
 }

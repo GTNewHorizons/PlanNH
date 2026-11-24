@@ -100,8 +100,8 @@ public final class PortSlot {
         final String rate = display == PortDisplay.RATE ? formatRate(balance, unit) : null;
         rateScale = rate == null ? 1 : countScale(rate);
         rateTarget = rate == null ? null : markTarget(effect);
-        final TooltipTheme.Role role = rateTarget == null ? null : rateTarget.getRole();
-        rateText = role == null ? rate : role.code() + rate;
+        final TooltipTheme theme = rateTarget == null ? null : rateTarget.getRole();
+        rateText = theme == null ? rate : theme.prefix() + rate;
         rateItem = rate == null ? null : itemWithoutAmount(stack.item);
         badges = chanceBadges(effect);
     }

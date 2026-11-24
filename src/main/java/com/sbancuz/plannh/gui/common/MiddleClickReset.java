@@ -4,7 +4,6 @@ import org.jetbrains.annotations.NotNull;
 
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
-import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 /**
  * A widget that a middle-click resets. When the player didn't set the value of the widget under the mouse, the
@@ -36,9 +35,4 @@ public interface MiddleClickReset extends Interactable {
     boolean isExplicit();
 
     void reset();
-
-    default TooltipBuilder addResetRows(final TooltipBuilder out) {
-        return out.langRow(isExplicit() ? "plannh.settings.choice_manual" : "plannh.settings.choice_auto")
-            .langRow("plannh.settings.middle_reset_hint");
-    }
 }

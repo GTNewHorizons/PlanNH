@@ -15,7 +15,7 @@ public class CloseButtonWidget extends ButtonWidget<CloseButtonWidget> {
         name("card.close").widgetTheme(PlannhThemes.CLOSE_BUTTON)
             .overlay(GuiIcon.DELETE.asIcon())
             .size(GuiLayout.SMALL_BUTTON)
-            .addTooltipLine(IKey.lang("plannh.gui.card.delete"))
+            .addTooltipLine(IKey.lang("plannh.gui.widget.delete"))
             .marginRight(2)
             .onMousePressed(_ -> {
                 PlanAPI.recordEdit(

@@ -13,10 +13,10 @@ import net.minecraft.item.ItemStack;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerGhostIngredientSlot;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerIngredientProvider;
-import com.cleanroommc.modularui.screen.RichTooltip;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
@@ -27,6 +27,7 @@ import com.sbancuz.plannh.gui.common.ItemWidget;
 import com.sbancuz.plannh.gui.common.MiddleClickReset;
 import com.sbancuz.plannh.gui.common.ScrollPreview;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 /** Client-only item selection: NEI drops edit the plan, never an inventory or server-side slot. */
 public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
@@ -39,8 +40,8 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
     private Supplier<List<ItemStack>> choices;
     private BooleanSupplier explicit;
     private Runnable resetAction;
-    private String hint = "plannh.settings.item_drop_hint";
-    private BiConsumer<RichTooltip, ItemStack> pickerTooltip;
+    private String hint = "plannh.settings.item_choice_hint";
+    private BiConsumer<TooltipBuilder, ItemStack> pickerTooltip;
     private final IntUnaryOperator selectionCount;
     private @Nullable ScrollPreview countPreview;
 
@@ -61,10 +62,7 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
         name("settings.itemChoice");
         size(GuiLayout.SLOT).padding(1)
             .background(GuiTextures.SLOT_ITEM)
-            .tooltipBuilder(
-                tooltip -> TooltipBuilder.create(tooltip)
-                    .langRow(hint)
-                    .flush())
+            .tooltipBuilder(TooltipBuilder.build(out -> out.line(TooltipTheme.HINT, IKey.lang(hint))))
             .tooltipAutoUpdate(true);
     }
 
@@ -125,7 +123,7 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
         super.dispose();
     }
 
-    public ItemChoiceWidget pickerTooltip(final BiConsumer<RichTooltip, ItemStack> tooltip) {
+    public ItemChoiceWidget pickerTooltip(final BiConsumer<TooltipBuilder, ItemStack> tooltip) {
         this.pickerTooltip = tooltip;
         return this;
     }

@@ -2,6 +2,7 @@ package com.sbancuz.plannh.data.setting;
 
 import java.util.function.Consumer;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.value.BoolValue;
 import com.cleanroommc.modularui.widgets.ToggleButton;
@@ -18,7 +19,7 @@ public class BooleanSettingDef extends SettingDef<Boolean> {
 
     @Override
     public Consumer<TooltipBuilder> tooltip(final Boolean value) {
-        return value ? out -> out.flag(getLabel()) : out -> {};
+        return value ? out -> out.flag(IKey.str(getLabel())) : out -> {};
     }
 
     @Override

@@ -32,12 +32,9 @@ public class SummaryFilterButton extends ToggleButton {
                     .size(10))
             .overlay(true, tintedFilter)
             .tooltipBuilder(
-                tooltip -> TooltipBuilder.create(tooltip)
-                    .langRow(
-                        data.isSummaryFiltered() ? "plannh.summary.scope.filter.remove"
-                            : "plannh.summary.scope.filter.action")
-                    .langRow("plannh.summary.scope.filter.ctrl_hint")
-                    .flush())
+                TooltipBuilder.build(
+                    out -> out.title(
+                        data.isSummaryFiltered() ? "summary.scope.filter.remove" : "summary.scope.filter.action")))
             .tooltipAutoUpdate(true);
     }
 }

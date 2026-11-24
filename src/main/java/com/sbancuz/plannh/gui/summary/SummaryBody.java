@@ -15,7 +15,6 @@ import com.sbancuz.plannh.data.flowchart.Summary.Line;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
-import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.nei.config.KeybindsConfig.Shortcut;
 
 /**
@@ -113,7 +112,7 @@ public class SummaryBody extends SummaryFlow {
 
     private UnaryOperator<String> rowAmountFormat() {
         final GuiHelper.RateUnit unit = rowsUnit;
-        if (isRateSection() && rowsMode == Summary.Mode.THROUGHPUT) return amount -> TooltipBuilder.rate(amount, unit);
+        if (isRateSection() && rowsMode == Summary.Mode.THROUGHPUT) return amount -> GuiHelper.formatRate(amount, unit);
         return amount -> StatCollector.translateToLocalFormatted("plannh.gui.number.multiple", amount);
     }
 
