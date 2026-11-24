@@ -5,14 +5,14 @@ import javax.annotation.Nullable;
 import org.jetbrains.annotations.NotNull;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.Interactable;
-import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.api.PlanAPI;
+import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.node.PortWidget;
 import com.sbancuz.plannh.gui.route.ArrowPart;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 import it.unimi.dsi.fastutil.ints.IntList;
 import lombok.Getter;
@@ -24,6 +24,8 @@ import lombok.Getter;
  */
 public final class PartWidget extends Widget<PartWidget> implements Interactable {
 
+    private static final LangScope ARROW = LangScope.ROOT.child("gui.arrow");
+
     private final ArrowLayer layer;
     private final boolean isInteractive;
     @Getter
@@ -34,7 +36,7 @@ public final class PartWidget extends Widget<PartWidget> implements Interactable
         this.layer = layer;
         this.isInteractive = isInteractive;
         name("arrow.part");
-        if (isInteractive) tooltipBuilder(this::writeTooltip).tooltipAutoUpdate(true);
+        if (isInteractive) tooltipBuilder(TooltipBuilder.build(ARROW, this::writeTooltip)).tooltipAutoUpdate(true);
     }
 
     /**
@@ -57,16 +59,15 @@ public final class PartWidget extends Widget<PartWidget> implements Interactable
     }
 
     /** The tooltip of the output port of the arrow, then the click hint. The edges of a net share the output. */
-    private void writeTooltip(final RichTooltip tooltip) {
+    private void writeTooltip(final TooltipBuilder out) {
         if (part == null) return;
 
         final IntList edgeIds = part.edgeIds();
         final PortWidget source = layer.sourcePortOf(edgeIds.getInt(0));
-        if (source != null) source.writeTooltip(tooltip);
+        if (source != null) source.writeTooltip(out);
 
-        final int edgeCount = edgeIds.size();
-        tooltip.addLine(
-            part.isTrunk() ? IKey.lang("plannh.gui.arrow.shared", edgeCount) : IKey.lang("plannh.gui.arrow.remove"));
+        if (part.isTrunk()) out.hint("shared", edgeIds.size());
+        else out.hint("remove");
     }
 
     @Override
