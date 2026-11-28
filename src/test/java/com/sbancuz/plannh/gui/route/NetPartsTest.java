@@ -43,7 +43,7 @@ public final class NetPartsTest {
 
                     assertNotNull(covering, "seed " + seed + " " + segment);
                     final IntList ends = IntArrayList.of(segment.x0(), segment.y0(), segment.x1(), segment.y1());
-                    segmentLines.add(new Polyline(covering.edge, false, ends));
+                    segmentLines.add(new Polyline(covering.edge, RouteKind.CLEAR, ends));
                 }
 
                 final Polyline first = net.get(0);
@@ -82,8 +82,9 @@ public final class NetPartsTest {
         final Terminal output = new Terminal(100, 50, Terminal.Side.OUTPUT, 0);
         final EdgeEnds upperEdge = new EdgeEnds(0, output, new Terminal(400, 50, Terminal.Side.INPUT, 1));
         final EdgeEnds lowerEdge = new EdgeEnds(1, output, new Terminal(400, 150, Terminal.Side.INPUT, 2));
-        final Polyline upper = new Polyline(upperEdge, false, IntArrayList.of(100, 50, 400, 50));
-        final Polyline lower = new Polyline(lowerEdge, false, IntArrayList.of(100, 50, 200, 50, 200, 150, 400, 150));
+        final IntList lowerPoints = IntArrayList.of(100, 50, 200, 50, 200, 150, 400, 150);
+        final Polyline upper = new Polyline(upperEdge, RouteKind.CLEAR, IntArrayList.of(100, 50, 400, 50));
+        final Polyline lower = new Polyline(lowerEdge, RouteKind.CLEAR, lowerPoints);
         final NetParts parts = new NetParts(List.of(upper, lower));
 
         final List<ArrowPart.Point> junctions = new ArrayList<>();

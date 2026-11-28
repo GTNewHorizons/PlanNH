@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 
 import com.cleanroommc.modularui.widget.sizer.Area;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+
 /** Incremental routing in {@link ChartRouter} against a fresh router of the final chart. */
 public final class ChartRouterTest {
 
@@ -110,6 +112,23 @@ public final class ChartRouterTest {
 
         assertFalse(drawn.nets.containsKey(net.key()));
         assertTrue(drawn.removed.contains(net.key()));
+    }
+
+    @Test
+    public void aGapNarrowerThanTheCorridorGetsATightRoute() {
+        final int gap = 16;
+        final ChartRouter router = new ChartRouter(SETTINGS, Runnable::run);
+        router.putNode(0, new Area(0, 0, 100, 80));
+        router.putNode(1, new Area(100 + gap, 0, 100, 80));
+        router.putEdge(new EdgeSpec(0, new Anchor(0, 100, 40), new Anchor(1, 0, 40)));
+        final Drawn drawn = new Drawn();
+        runUntilIdle(router, drawn, UNLIMITED);
+
+        final Polyline route = drawn.routes()
+            .get(0)
+            .get(0);
+        assertEquals(RouteKind.TIGHT, route.kind);
+        assertEquals(IntArrayList.of(100, 40, 100 + gap, 40), route.coordinates());
     }
 
     private Map<Integer, List<Polyline>> drawFresh(final Chart chart, final long budget) {

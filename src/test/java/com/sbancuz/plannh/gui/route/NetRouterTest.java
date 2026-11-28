@@ -28,7 +28,7 @@ public final class NetRouterTest {
             for (final List<Polyline> net : scene.routeNets(SETTINGS)) {
                 for (final Polyline route : net) {
                     edges++;
-                    if (route.isBlocked) {
+                    if (route.kind == RouteKind.BLOCKED) {
                         blocked++;
                         continue;
                     }
@@ -82,7 +82,7 @@ public final class NetRouterTest {
             new Terminal(100, 30, Terminal.Side.OUTPUT, 0),
             new Terminal(300, 30, Terminal.Side.INPUT, 1));
         final AreaIndex padded = new AreaIndex(List.of(left, right), SETTINGS.clearance());
-        final Polyline route = new NetRouter(SETTINGS).route(List.of(edge), padded)
+        final Polyline route = new NetRouter(SETTINGS, RouteKind.CLEAR).route(List.of(edge), padded)
             .get(0);
 
         assertEquals(2, route.size());
@@ -104,10 +104,10 @@ public final class NetRouterTest {
             0,
             new Terminal(100, 30, Terminal.Side.OUTPUT, 0),
             new Terminal(400, 30, Terminal.Side.INPUT, 1));
-        final Polyline route = new NetRouter(SETTINGS).route(List.of(edge), index)
+        final Polyline route = new NetRouter(SETTINGS, RouteKind.CLEAR).route(List.of(edge), index)
             .get(0);
 
-        assertTrue(route.isBlocked);
+        assertEquals(RouteKind.BLOCKED, route.kind);
         assertEquals(100, route.x(0));
         assertEquals(400, route.x(route.size() - 1));
     }

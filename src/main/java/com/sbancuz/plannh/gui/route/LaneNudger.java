@@ -89,7 +89,7 @@ public final class LaneNudger {
 
     private void collectPieces(final Route route, final boolean vertical, final List<Piece> pieces) {
         final Polyline polyline = route.polyline;
-        if (polyline.isBlocked) return;
+        if (polyline.kind != RouteKind.CLEAR) return;
 
         final int last = polyline.size() - 1;
         for (final Polyline.Segment segment : polyline.segments()) {
@@ -265,7 +265,7 @@ public final class LaneNudger {
         }
 
         private void applyMoves() {
-            polyline = new Polyline(polyline.edge, polyline.isBlocked, coordinates);
+            polyline = new Polyline(polyline.edge, polyline.kind, coordinates);
             coordinates = polyline.coordinates();
         }
     }

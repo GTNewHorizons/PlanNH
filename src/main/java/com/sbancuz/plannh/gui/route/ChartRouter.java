@@ -46,8 +46,8 @@ public final class ChartRouter {
 
     private final RouteSettings settings;
     private final Executor worker;
-    private final NetRouter foreground;
-    private final NetRouter background;
+    private final RouterPair foreground;
+    private final RouterPair background;
     private final LaneNudger nudger;
 
     // the chart from the put and remove calls
@@ -60,15 +60,21 @@ public final class ChartRouter {
 
     // derived from the chart on update
     private AreaIndex obstacles = new AreaIndex(List.of(), 0);
+    private AreaIndex tightObstacles = new AreaIndex(List.of(), 0);
     private final Int2ObjectMap<NetState> nets = new Int2ObjectOpenHashMap<>();
     private final IntSet dirty = new IntLinkedOpenHashSet();
     private @Nullable CompletableFuture<JobResult> job;
 
     public ChartRouter(final RouteSettings settings, final Executor worker) {
+        final RouteSettings tight = settings.tightened();
         this.settings = settings;
         this.worker = worker;
-        this.foreground = new NetRouter(settings);
-        this.background = new NetRouter(settings);
+        this.foreground = new RouterPair(
+            new NetRouter(settings, RouteKind.CLEAR),
+            new NetRouter(tight, RouteKind.TIGHT));
+        this.background = new RouterPair(
+            new NetRouter(settings, RouteKind.CLEAR),
+            new NetRouter(tight, RouteKind.TIGHT));
         this.nudger = new LaneNudger(settings);
     }
 
@@ -170,6 +176,10 @@ public final class ChartRouter {
             sortedNodes.add(nodes.get(nodeIds.getInt(k)));
         }
         obstacles = new AreaIndex(sortedNodes, settings.clearance());
+        tightObstacles = new AreaIndex(
+            sortedNodes,
+            settings.tightened()
+                .clearance());
 
         final List<EdgeEnds> resolved = new ArrayList<>();
         for (final EdgeSpec edge : edges.values()) {
@@ -262,7 +272,7 @@ public final class ChartRouter {
         while (keys.hasNext() && System.nanoTime() < deadline) {
             final NetState net = nets.get(keys.nextInt());
             keys.remove();
-            net.setRoutes(foreground.route(net.edges, obstacles), revision);
+            net.setRoutes(foreground.route(net.edges, obstacles, tightObstacles), revision);
             isRouted = true;
         }
         return isRouted;
@@ -276,10 +286,11 @@ public final class ChartRouter {
         dirty.clear();
 
         final AreaIndex snapshot = obstacles;
+        final AreaIndex tightSnapshot = tightObstacles;
         final long snapshotRevision = revision;
         job = CompletableFuture.supplyAsync(() -> {
             final List<List<Polyline>> routes = new ArrayList<>();
-            for (final NetWork net : work) routes.add(background.route(net.edges, snapshot));
+            for (final NetWork net : work) routes.add(background.route(net.edges, snapshot, tightSnapshot));
             return new JobResult(snapshotRevision, work, routes);
         }, worker);
     }
@@ -302,13 +313,15 @@ public final class ChartRouter {
     }
 
     /**
-     * Whether the routes that aren't blocked stay out of the padded nodes.
+     * Whether the routes that aren't blocked stay out of the padded nodes. A tight route has the padding of the tight
+     * settings.
      */
     private boolean isClear(final List<Polyline> routes) {
         for (final Polyline line : routes) {
-            if (line.isBlocked) continue;
+            if (line.kind == RouteKind.BLOCKED) continue;
 
-            if (!obstacles.isRouteClear(line)) return false;
+            final AreaIndex padded = line.kind == RouteKind.TIGHT ? tightObstacles : obstacles;
+            if (!padded.isRouteClear(line)) return false;
         }
         return true;
     }
@@ -355,6 +368,29 @@ public final class ChartRouter {
                     else bounds.add(line.x(k), line.y(k));
                 }
             }
+        }
+    }
+
+    /** A {@link NetRouter} for the regular settings and one for the tight settings. Each thread has a separate pair. */
+    private record RouterPair(NetRouter regular, NetRouter tight) {
+
+        /**
+         * Route {@code edges} with the regular settings. A net with a blocked edge gets the routes of the tight
+         * settings when fewer edges are blocked with the tight settings.
+         */
+        private List<Polyline> route(final List<EdgeEnds> edges, final AreaIndex padded, final AreaIndex tightPadded) {
+            final List<Polyline> routes = regular.route(edges, padded);
+            final int blocked = countBlocked(routes);
+            if (blocked == 0) return routes;
+
+            final List<Polyline> tightRoutes = tight.route(edges, tightPadded);
+            return countBlocked(tightRoutes) < blocked ? tightRoutes : routes;
+        }
+
+        private int countBlocked(final List<Polyline> routes) {
+            int blocked = 0;
+            for (final Polyline route : routes) if (route.kind == RouteKind.BLOCKED) blocked++;
+            return blocked;
         }
     }
 

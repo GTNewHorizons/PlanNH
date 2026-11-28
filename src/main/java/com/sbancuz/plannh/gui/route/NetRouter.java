@@ -45,13 +45,16 @@ public final class NetRouter {
         .thenComparing(Terminal::side);
 
     private final RouteSettings settings;
+    private final RouteKind kind;
     private final ShapeRouter shapes;
     private final SparseGrid grid;
     private final GridSearch search;
 
-    public NetRouter(final RouteSettings settings) {
+    /** @param kind the kind of the routes of {@link #route}. An edge without a route gets a {@code BLOCKED} route */
+    public NetRouter(final RouteSettings settings, final RouteKind kind) {
         this.settings = settings;
-        this.shapes = new ShapeRouter(settings);
+        this.kind = kind;
+        this.shapes = new ShapeRouter(settings, kind);
         this.grid = new SparseGrid(settings.hugPenalty());
         this.search = new GridSearch(settings.turnPenalty());
     }
@@ -116,7 +119,7 @@ public final class NetRouter {
         final int middle = ax + (bx - ax) / 2;
         final IntList points = IntArrayList.of(source.x(), source.y(), ax, source.y(), middle, source.y());
         points.addAll(IntArrayList.of(middle, target.y(), bx, target.y(), target.x(), target.y()));
-        return new Polyline(edge, true, points);
+        return new Polyline(edge, RouteKind.BLOCKED, points);
     }
 
     private Tree growTree(final List<EdgeEnds> net, final List<Terminal> terminals) {
@@ -170,11 +173,12 @@ public final class NetRouter {
             // a branch leaves an output stub heading east, and never leaves from an input stub
             final IntList seeds = new IntArrayList();
             for (final int vertex : adjacency.keySet()) {
-                if (inputStubs.contains(vertex)) continue;
+                // an output stub and the input stub of a facing terminal can end on one vertex
                 if (outputStubs.contains(vertex)) {
                     seeds.add(vertex * GridSearch.HEADINGS + Direction.EAST.ordinal());
                     continue;
                 }
+                if (inputStubs.contains(vertex)) continue;
                 for (int heading = 0; heading < GridSearch.HEADINGS; heading++) {
                     seeds.add(vertex * GridSearch.HEADINGS + heading);
                 }
@@ -216,7 +220,7 @@ public final class NetRouter {
                 }
                 points.add(target.x());
                 points.add(target.y());
-                routes.add(new Polyline(edge, false, points));
+                routes.add(new Polyline(edge, kind, points));
             }
             return routes;
         }

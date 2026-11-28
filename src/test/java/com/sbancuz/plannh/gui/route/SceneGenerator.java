@@ -91,7 +91,7 @@ public final class SceneGenerator {
 
         /** @return the routes of each net of {@link NetPartition}, routed against {@link #padded} */
         public List<List<Polyline>> routeNets(final RouteSettings settings) {
-            final NetRouter router = new NetRouter(settings);
+            final NetRouter router = new NetRouter(settings, RouteKind.CLEAR);
             final List<List<Polyline>> routes = new ArrayList<>();
             for (final List<EdgeEnds> net : new NetPartition(edges).nets()) routes.add(router.route(net, padded));
             return routes;

@@ -19,6 +19,16 @@ public record RouteSettings(int clearance, int stubLength, double turnPenalty, d
         return Math.max(stubLength, Math.max(clearance + 2, headLength + 1));
     }
 
+    /**
+     * The settings for a gap between nodes that is narrower than {@link #requiredCorridor}. The tight clearance is half
+     * the width of an arrow plus the outline, so a tight route is drawn beside a node and not over the node. A stub is
+     * one pixel longer than the arrow head.
+     */
+    public RouteSettings tightened() {
+        final int TIGHT_CLEARANCE = 3;
+        return new RouteSettings(TIGHT_CLEARANCE, 0, turnPenalty, hugPenalty, laneSpacing, headLength);
+    }
+
     public int requiredCorridor() {
         return 2 * effectiveStub() + laneSpacing;
     }

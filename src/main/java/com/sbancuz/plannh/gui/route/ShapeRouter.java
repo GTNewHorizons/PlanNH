@@ -14,9 +14,12 @@ import it.unimi.dsi.fastutil.ints.IntList;
 public final class ShapeRouter {
 
     private final RouteSettings settings;
+    private final RouteKind kind;
 
-    public ShapeRouter(final RouteSettings settings) {
+    /** @param kind the kind of each route that {@link #route} returns */
+    public ShapeRouter(final RouteSettings settings, final RouteKind kind) {
         this.settings = settings;
+        this.kind = kind;
     }
 
     /** @return the cheapest clear shape from terminal to terminal, or null when each shape crosses a node */
@@ -31,7 +34,7 @@ public final class ShapeRouter {
         // forward edges: a straight run, or a zigzag at the middle or at either stub
         IntList best = null;
         double bestCost = Double.POSITIVE_INFINITY;
-        if (bx > ax) {
+        if (bx >= ax) {
             if (ay == by) {
                 final IntList straight = IntArrayList.of(ax, ay, bx, by);
                 bestCost = costOf(straight, obstacles);
@@ -65,7 +68,7 @@ public final class ShapeRouter {
         points.addAll(best);
         points.add(target.x());
         points.add(target.y());
-        return new Polyline(edge, false, points);
+        return new Polyline(edge, kind, points);
     }
 
     /**

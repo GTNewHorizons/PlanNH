@@ -16,17 +16,14 @@ import it.unimi.dsi.fastutil.ints.IntList;
 public final class Polyline {
 
     public final EdgeEnds edge;
-
-    /** True when each search failed. The points are then a zigzag through the nodes. */
-    public final boolean isBlocked;
-
+    public final RouteKind kind;
     private final int[] xs;
     private final int[] ys;
 
     /** @param coordinates x, y pairs */
-    public Polyline(final EdgeEnds edge, final boolean isBlocked, final IntList coordinates) {
+    public Polyline(final EdgeEnds edge, final RouteKind kind, final IntList coordinates) {
         this.edge = edge;
-        this.isBlocked = isBlocked;
+        this.kind = kind;
         final int[] keptXs = new int[coordinates.size() / 2];
         final int[] keptYs = new int[keptXs.length];
         int kept = 0;
@@ -49,13 +46,13 @@ public final class Polyline {
     }
 
     /** Make a line of the edge {@code edgeId} from the first point to the last. The terminals aren't on a node. */
-    public Polyline(final int edgeId, final boolean isBlocked, final IntList coordinates) {
+    public Polyline(final int edgeId, final RouteKind kind, final IntList coordinates) {
         this(
             new EdgeEnds(
                 edgeId,
                 terminalAt(coordinates, 0, Terminal.Side.OUTPUT),
                 terminalAt(coordinates, coordinates.size() - 2, Terminal.Side.INPUT)),
-            isBlocked,
+            kind,
             coordinates);
     }
 
@@ -110,19 +107,19 @@ public final class Polyline {
     @Override
     public boolean equals(final Object other) {
         return other instanceof Polyline line && edge.equals(line.edge)
-            && isBlocked == line.isBlocked
+            && kind == line.kind
             && Arrays.equals(xs, line.xs)
             && Arrays.equals(ys, line.ys);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(edge, isBlocked, Arrays.hashCode(xs), Arrays.hashCode(ys));
+        return Objects.hash(edge, kind, Arrays.hashCode(xs), Arrays.hashCode(ys));
     }
 
     @Override
     public String toString() {
-        final StringBuilder text = new StringBuilder("Polyline[edge " + edge.id() + (isBlocked ? " blocked: " : ": "));
+        final StringBuilder text = new StringBuilder("Polyline[edge " + edge.id() + " " + kind + ": ");
         for (int k = 0; k < xs.length; k++) text.append(k == 0 ? "" : " ")
             .append(xs[k])
             .append(',')

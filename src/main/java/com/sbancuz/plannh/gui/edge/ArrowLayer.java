@@ -21,6 +21,7 @@ import com.sbancuz.plannh.gui.route.ChartRouter;
 import com.sbancuz.plannh.gui.route.EdgeSpec;
 import com.sbancuz.plannh.gui.route.NetParts;
 import com.sbancuz.plannh.gui.route.Polyline;
+import com.sbancuz.plannh.gui.route.RouteKind;
 import com.sbancuz.plannh.gui.route.RouteListener;
 import com.sbancuz.plannh.gui.route.RouteSettings;
 import com.sbancuz.plannh.gui.route.RoutedNet;
@@ -276,7 +277,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
 
         // the preview isn't an edge of the chart
         final int PREVIEW_EDGE = -1;
-        final Polyline line = new Polyline(PREVIEW_EDGE, false, points);
+        final Polyline line = new Polyline(PREVIEW_EDGE, RouteKind.CLEAR, points);
 
         if (preview == null) {
             preview = new NetWidget(this, settings.headLength());

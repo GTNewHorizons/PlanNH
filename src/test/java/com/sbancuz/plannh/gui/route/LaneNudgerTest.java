@@ -30,7 +30,8 @@ public final class LaneNudgerTest {
                 .nudge(scene.routeNets(SETTINGS), scene.padded());
             for (final List<Polyline> net : nudged) {
                 for (final Polyline route : net) {
-                    if (!route.isBlocked) CHECKS.assertRouteIsClear(scene.padded(), route, "seed " + seed);
+                    if (route.kind == RouteKind.BLOCKED) continue;
+                    CHECKS.assertRouteIsClear(scene.padded(), route, "seed " + seed);
                 }
             }
         }
@@ -80,7 +81,7 @@ public final class LaneNudgerTest {
         final List<List<Polyline>> lines = new ArrayList<>();
         for (final List<Polyline> net : routes) {
             final List<Polyline> netLines = new ArrayList<>();
-            for (final Polyline route : net) if (!route.isBlocked) netLines.add(route);
+            for (final Polyline route : net) if (route.kind != RouteKind.BLOCKED) netLines.add(route);
             lines.add(netLines);
         }
         return lines;
@@ -97,6 +98,6 @@ public final class LaneNudgerTest {
         final Terminal source = new Terminal(fromX, fromY, Terminal.Side.OUTPUT, 0);
         final Terminal target = new Terminal(toX, toY, Terminal.Side.INPUT, 1);
         final IntList points = IntArrayList.of(fromX, fromY, turnX, fromY, turnX, toY, toX, toY);
-        return new Polyline(new EdgeEnds(edgeId, source, target), false, points);
+        return new Polyline(new EdgeEnds(edgeId, source, target), RouteKind.CLEAR, points);
     }
 }
