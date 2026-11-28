@@ -17,10 +17,13 @@ public enum Direction {
 
     public final int dx;
     public final int dy;
+    /** The bit of the direction in a mask of directions. */
+    public final int bit;
 
     Direction(final int dx, final int dy) {
         this.dx = dx;
         this.dy = dy;
+        this.bit = 1 << ordinal();
     }
 
     /** @return the direction of a step by ({@code dx}, {@code dy}) along one axis */
