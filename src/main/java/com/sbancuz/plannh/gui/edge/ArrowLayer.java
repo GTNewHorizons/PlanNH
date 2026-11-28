@@ -84,7 +84,10 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     private int focusedNet = NetWidget.OVERLAY;
     private boolean isFocusStale;
 
+    // the preview of a new edge. `previewRoute` is the route to `previewTarget`, the port under the mouse
     private @Nullable NetWidget preview;
+    private @Nullable PortWidget previewTarget;
+    private @Nullable Polyline previewRoute;
 
     public ArrowLayer(final CanvasWidget canvas) {
         this.canvas = canvas;
@@ -354,39 +357,76 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     }
 
     /**
-     * Show the arrow that a drag from {@code port} would add. The arrow runs from the pin of the port to the mouse. The
-     * arrow is a child of the canvas, so the arrow is above the nodes.
+     * Show the edge that a drag from {@code port} would add. When {@code target} is a port that takes the edge, the
+     * preview has the route the edge would get. Otherwise the preview runs from the pin of {@code port} to the mouse.
      */
-    public void showPreview(final PortWidget port, final int mouseX, final int mouseY) {
-        final NodeWidget node = canvas.getNodeWidgets()
-            .get(
-                port.getNode()
-                    .getId());
+    public void showPreview(final PortWidget port, final int mouseX, final int mouseY,
+        @Nullable final PortWidget target) {
+        final NodeWidget node = nodeOf(port);
         if (node == null) return;
 
         final boolean isInput = port.isInput();
         final Anchor anchor = anchorOf(node, port, isInput);
-        final int pinX = canvas.getCanvasPosX(node.getArea().x) + anchor.dx();
-        final int pinY = canvas.getCanvasPosY(node.getArea().y) + anchor.dy();
+        final NodeWidget targetNode = target == null ? null : nodeOf(target);
 
-        // a zigzag from the output end to the input end. The vertical run is halfway between the ends
-        final int sourceX = isInput ? mouseX : pinX;
-        final int sourceY = isInput ? mouseY : pinY;
-        final int targetX = isInput ? pinX : mouseX;
-        final int targetY = isInput ? pinY : mouseY;
-        final int middleX = (sourceX + targetX) / 2;
-        final IntList points = IntArrayList.of(sourceX, sourceY, middleX, sourceY, middleX, targetY, targetX, targetY);
-        final Polyline line = new Polyline(NetWidget.OVERLAY, RouteKind.CLEAR, points);
+        // the route to a port changes only when the mouse moves to another port
+        if (target != previewTarget) {
+            previewTarget = target;
+            previewRoute = null;
+            if (target != null && targetNode != null) {
+                final Anchor other = anchorOf(targetNode, target, target.isInput());
+                final EdgeSpec edge = isInput ? new EdgeSpec(NetWidget.OVERLAY, other, anchor)
+                    : new EdgeSpec(NetWidget.OVERLAY, anchor, other);
+                previewRoute = router.routeSingleEdge(edge);
+            }
+        }
+
+        placeNode(node, box);
+        final int pinX = box.x + anchor.dx();
+        final int pinY = box.y + anchor.dy();
+        final Polyline line;
+        if (previewRoute != null) line = previewRoute;
+        else if (isInput) line = lineBetween(mouseX, mouseY, pinX, pinY);
+        else line = lineBetween(pinX, pinY, mouseX, mouseY);
 
         if (preview == null) {
             preview = new NetWidget(this, NetWidget.OVERLAY, settings.headLength(), false);
             canvas.child(preview);
         }
-        final int fill = PlannhColors.OUTLINE_LIGHT.getColor();
+        final int fill = port.getPort()
+            .getArrowColor();
         preview.show(new NetParts(List.of(line)), fill);
     }
 
+    private @Nullable NodeWidget nodeOf(final PortWidget port) {
+        final UUID nodeId = port.getNode()
+            .getId();
+        return canvas.getNodeWidgets()
+            .get(nodeId);
+    }
+
+    /** A line from the output end to the input end. The head of the line points east into the input end. */
+    private Polyline lineBetween(final int sourceX, final int sourceY, final int targetX, final int targetY) {
+        final int stub = settings.effectiveStub();
+
+        // a zigzag halfway between the ends, or a loop below both ends when the input end is behind the output end
+        final IntList points = IntArrayList.of(sourceX, sourceY);
+        if (targetX - stub >= sourceX + stub) {
+            final int middleX = (sourceX + targetX) / 2;
+            points.addAll(IntArrayList.of(middleX, sourceY, middleX, targetY));
+        } else {
+            final int loopY = Math.max(sourceY, targetY) + stub;
+            points.addAll(IntArrayList.of(sourceX + stub, sourceY, sourceX + stub, loopY));
+            points.addAll(IntArrayList.of(targetX - stub, loopY, targetX - stub, targetY));
+        }
+        points.add(targetX);
+        points.add(targetY);
+        return new Polyline(NetWidget.OVERLAY, RouteKind.CLEAR, points);
+    }
+
     public void hidePreview() {
+        previewTarget = null;
+        previewRoute = null;
         if (preview == null) return;
 
         canvas.remove(preview);

@@ -407,8 +407,10 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     @Override
     public void onDrag(int mouseButton, long timeSinceLastClick) {
+        final IWidget hovered = getContext().getTopHovered();
+        final PortWidget target = hovered instanceof PortWidget other && canConnect(other) ? other : null;
         canvas.getArrows()
-            .showPreview(this, canvas.getCanvasMouseX(), canvas.getCanvasMouseY());
+            .showPreview(this, canvas.getCanvasMouseX(), canvas.getCanvasMouseY(), target);
     }
 
     @Override

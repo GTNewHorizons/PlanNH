@@ -2,6 +2,7 @@ package com.sbancuz.plannh.gui.route;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayDeque;
@@ -129,6 +130,38 @@ public final class ChartRouterTest {
             .get(0);
         assertEquals(RouteKind.TIGHT, route.kind);
         assertEquals(IntArrayList.of(100, 40, 100 + gap, 40), route.coordinates());
+    }
+
+    @Test
+    public void aSingleEdgeGetsTheRouteOfTheSameEdgeAloneInTheChart() {
+        for (int seed = 0; seed < CHARTS; seed++) {
+            final Chart chart = new Chart(new SceneGenerator(seed, SETTINGS).generate(20));
+            final ChartRouter router = new ChartRouter(SETTINGS, Runnable::run);
+            for (int node = 0; node < chart.nodes.size(); node++) router.putNode(node, chart.nodes.get(node));
+            runUntilIdle(router, new Drawn(), UNLIMITED);
+
+            // the first edge of the scene, alone in the chart
+            final EdgeSpec edge = chart.edges.get(0);
+            final Polyline single = router.routeSingleEdge(edge);
+            router.putEdge(edge);
+            final Drawn drawn = new Drawn();
+            runUntilIdle(router, drawn, UNLIMITED);
+            assertEquals(
+                drawn.routes()
+                    .get(edge.id())
+                    .get(0),
+                single,
+                "seed " + seed);
+        }
+    }
+
+    @Test
+    public void aSingleEdgeOfAMissingNodeHasNoRoute() {
+        final ChartRouter router = new ChartRouter(SETTINGS, Runnable::run);
+        router.putNode(0, new Area(0, 0, 100, 80));
+        runUntilIdle(router, new Drawn(), UNLIMITED);
+
+        assertNull(router.routeSingleEdge(new EdgeSpec(0, new Anchor(0, 100, 40), new Anchor(1, 0, 40))));
     }
 
     private Map<Integer, List<Polyline>> drawFresh(final Chart chart, final long budget) {

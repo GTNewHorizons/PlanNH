@@ -61,6 +61,7 @@ public final class ChartRouter {
     // derived from the chart on update
     private AreaIndex obstacles = new AreaIndex(List.of(), 0);
     private AreaIndex tightObstacles = new AreaIndex(List.of(), 0);
+    private Int2IntMap obstacleOf = new Int2IntOpenHashMap();
     private final Int2ObjectMap<NetState> nets = new Int2ObjectOpenHashMap<>();
     private final IntSet dirty = new IntLinkedOpenHashSet();
     private @Nullable CompletableFuture<JobResult> job;
@@ -162,6 +163,19 @@ public final class ChartRouter {
         return job != null || !dirty.isEmpty();
     }
 
+    /**
+     * Route {@code edge} alone against the nodes of the last {@link #update}. The routes of the chart don't change.
+     *
+     * @return null when a node of {@code edge} wasn't in the last update
+     */
+    public @Nullable Polyline routeSingleEdge(final EdgeSpec edge) {
+        final EdgeEnds ends = resolve(edge);
+        if (ends == null) return null;
+
+        return foreground.route(List.of(ends), obstacles, tightObstacles)
+            .get(0);
+    }
+
     /** @return true when a net was removed */
     private boolean refreshNets(final RouteListener listener) {
         isChartChanged = false;
@@ -170,7 +184,7 @@ public final class ChartRouter {
         final IntList nodeIds = new IntArrayList(nodes.keySet());
         nodeIds.unstableSort(IntComparators.NATURAL_COMPARATOR);
         final List<Area> sortedNodes = new ArrayList<>();
-        final Int2IntMap obstacleOf = new Int2IntOpenHashMap();
+        obstacleOf = new Int2IntOpenHashMap();
         for (int k = 0; k < nodeIds.size(); k++) {
             obstacleOf.put(nodeIds.getInt(k), k);
             sortedNodes.add(nodes.get(nodeIds.getInt(k)));
@@ -183,18 +197,8 @@ public final class ChartRouter {
 
         final List<EdgeEnds> resolved = new ArrayList<>();
         for (final EdgeSpec edge : edges.values()) {
-            final Area source = nodes.get(
-                edge.source()
-                    .node());
-            final Area target = nodes.get(
-                edge.target()
-                    .node());
-            if (source == null || target == null) continue;
-            resolved.add(
-                new EdgeEnds(
-                    edge.id(),
-                    terminalOf(edge.source(), source, Terminal.Side.OUTPUT, obstacleOf),
-                    terminalOf(edge.target(), target, Terminal.Side.INPUT, obstacleOf)));
+            final EdgeEnds ends = resolve(edge);
+            if (ends != null) resolved.add(ends);
         }
 
         // nets with new or changed edges are dirty. Nets that are gone are removed
@@ -219,8 +223,20 @@ public final class ChartRouter {
         return !gone.isEmpty();
     }
 
-    private Terminal terminalOf(final Anchor anchor, final Area node, final Terminal.Side side,
-        final Int2IntMap obstacleOf) {
+    /**
+     * @return the terminals of {@code edge}, or null when the chart or the last update doesn't have a node of
+     *         {@code edge}
+     */
+    private @Nullable EdgeEnds resolve(final EdgeSpec edge) {
+        final Terminal source = terminalOf(edge.source(), Terminal.Side.OUTPUT);
+        final Terminal target = terminalOf(edge.target(), Terminal.Side.INPUT);
+        return source == null || target == null ? null : new EdgeEnds(edge.id(), source, target);
+    }
+
+    private @Nullable Terminal terminalOf(final Anchor anchor, final Terminal.Side side) {
+        final Area node = nodes.get(anchor.node());
+        if (node == null || !obstacleOf.containsKey(anchor.node())) return null;
+
         return new Terminal(node.x() + anchor.dx(), node.y() + anchor.dy(), side, obstacleOf.get(anchor.node()));
     }
 
