@@ -107,6 +107,8 @@ dependencies {
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:ProjectRed:4.12.51-GTNH:dev")
 
     runtimeOnlyNonPublishable('com.github.GTNewHorizons:Angelica:2.2.46:dev') { transitive = false }
+    // spark with async-profiler 4, which supports Java 25; the curse build bundles 2.9 and crashes the JVM
+    runtimeOnlyNonPublishable('GTNewHorizons:spark:v0.0.16:fat-dev') { transitive = false }
 
     // runtimeOnlyNonPublishable('net.neoforged:render-nurse:0.0.14')
 
