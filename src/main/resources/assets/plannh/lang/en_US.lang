@@ -163,6 +163,8 @@ plannh.resources.unit.aura=aura
 plannh.properties.thaumcraft.essentia_units=Essentia Units
 plannh.properties.thaumcraft.stored_vis_units=Stored Vis Units
 plannh.gui.node.port.inactive=Not required with these settings
+plannh.gui.arrow.remove=Click to remove this arrow
+plannh.gui.arrow.shared=%s arrows share this line. Click a branch to remove one of them.
 plannh.gui.node.port.base_amount=Base Amount
 plannh.gui.node.port.per_operation=Per Operation
 ## Properties - General
@@ -408,11 +410,6 @@ nei.options.plannh.layout.layer_spacing=Layer Spacing
 nei.options.plannh.layout.layer_spacing.tip=Column gap. Raised if arrows need more room.\nRange: 40-200
 nei.options.plannh.layout.thoroughness=Thoroughness
 nei.options.plannh.layout.thoroughness.tip=Untangling effort. Higher takes longer.\nRange: 1-30
-nei.options.plannh.debug=Debug
-nei.options.plannh.debug.route_dump=Log Arrow Routing
-nei.options.plannh.debug.route_dump.true=On
-nei.options.plannh.debug.route_dump.false=Off
-nei.options.plannh.debug.route_dump.tip=Log routing inputs for replay.
 
 ## Summary panel
 plannh.summary.title.summary=Summary

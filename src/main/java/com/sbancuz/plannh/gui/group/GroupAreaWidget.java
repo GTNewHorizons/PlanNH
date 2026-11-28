@@ -122,8 +122,6 @@ public class GroupAreaWidget extends ParentWidget<GroupAreaWidget> implements IF
         resizeEditToken = null;
         resizeGraph.bumpVersion();
         resizeGraph = null;
-        parent.getCanvas()
-            .needsReroute();
         PlanAPI.save();
     }
 

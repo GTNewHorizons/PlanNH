@@ -1,5 +1,6 @@
 package com.sbancuz.plannh.gui.node;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -29,6 +30,7 @@ import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.effect.EffectResult;
 import com.sbancuz.plannh.data.flowchart.Edge;
+import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Port;
@@ -41,7 +43,6 @@ import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
 import com.sbancuz.plannh.gui.common.SelectionPicker;
-import com.sbancuz.plannh.gui.edge.ArrowWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 import com.sbancuz.plannh.mixins.PositionedStackAccessor;
@@ -69,7 +70,6 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     private final CanvasWidget canvas;
 
     private static boolean isCreatingEdge = false;
-    public static ArrowWidget arrowWidgetInCreation;
 
     // saved, so we can toggle permutation
     private final PositionedStack stack;
@@ -138,15 +138,18 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     private void selectConfiguration(@Nullable final ItemStack itemStack) {
         parent.commitEdit(() -> {
-            final List<ArrowWidget> arrows = parent.getArrowWidgets();
-            final List<ArrowWidget> removed = arrows.stream()
-                .filter(
-                    arrow -> arrow.getEdge()
-                        .getTargetInputIndex()
-                        .leftInt() == index.leftInt())
-                .toList();
-            removed.forEach(ArrowWidget::removeFromGraph);
-            arrows.removeAll(removed);
+            // an edge into this port can have an ingredient that the new configuration doesn't accept
+            final Graph graph = canvas.getGraph();
+            final List<UUID> removed = new ArrayList<>();
+            for (final Edge edge : graph.getEdges()
+                .values()) {
+                final boolean isIntoPort = edge.getTargetNodeId()
+                    .equals(node.getId())
+                    && edge.getTargetInputIndex()
+                        .leftInt() == index.leftInt();
+                if (isIntoPort) removed.add(edge.getId());
+            }
+            removed.forEach(graph::removeEdge);
             if (itemStack == null) enablePermutations();
             else setPermutationToStack(itemStack);
         });
@@ -341,19 +344,13 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     @Override
     public boolean onDragStart(int button) {
-        if (button == 0 && portType.supportsEdge && (picker == null || !picker.isOpen())) {
-            arrowWidgetInCreation = new ArrowWidget(canvas);
-            canvas.child(arrowWidgetInCreation);
-
-            return true;
-        }
-        return false;
+        return button == 0 && portType.supportsEdge && (picker == null || !picker.isOpen());
     }
 
     @Override
     public void onDragEnd(boolean successful) {
-        canvas.remove(arrowWidgetInCreation);
-        arrowWidgetInCreation = null;
+        canvas.getArrows()
+            .hidePreview();
 
         if (successful) {
             PortWidget source;
@@ -400,40 +397,18 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
                         .equals(target.node.getId()))
             .toList();
         final Edge edge = new Edge(source, target);
-        final ArrowWidget arrow = new ArrowWidget(canvas, edge);
         if (target.notConfigured() && target.configurable()) target.setPermutationToStack(source.stack.item);
 
-        for (final Edge old : replaced) {
-            final ArrowWidget oldArrow = canvas.getArrowWidgets()
-                .get(old.getId());
-            if (oldArrow == null) {
-                edges.remove(old.getId());
-                continue;
-            }
-            source.parent.getArrowWidgets()
-                .remove(oldArrow);
-            target.parent.getArrowWidgets()
-                .remove(oldArrow);
-            oldArrow.removeFromGraph();
-        }
+        for (final Edge old : replaced) canvas.getGraph()
+            .removeEdge(old.getId());
         canvas.getGraph()
             .addEdge(edge);
-        canvas.child(arrow);
     }
 
     @Override
     public void onDrag(int mouseButton, long timeSinceLastClick) {
-        Area startArea = getArea();
-
-        int startX = canvas.getCanvasPosX(startArea.x + startArea.width / 2);
-        int startY = canvas.getCanvasPosY(startArea.y + startArea.height / 2);
-        int endX = canvas.getCanvasMouseX();
-        int endY = canvas.getCanvasMouseY();
-
-        List<int[]> coords = List
-            .of(new int[] { startX, startY }, new int[] { endX, startY }, new int[] { endX, endY });
-
-        arrowWidgetInCreation.setCoords(portType.edgeSource ? coords : coords.reversed());
+        canvas.getArrows()
+            .showPreview(this, canvas.getCanvasMouseX(), canvas.getCanvasMouseY());
     }
 
     @Override

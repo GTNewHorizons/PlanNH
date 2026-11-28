@@ -56,7 +56,6 @@ public abstract class FlowchartWidget<T extends ParentWidget<T>, D extends Graph
         pos(data.getX(), data.getY());
         canvas.getFlowchartWidgets()
             .put(data.getId(), this);
-        if (isObstacle()) canvas.needsReroute();
     }
 
     @Override
@@ -224,7 +223,6 @@ public abstract class FlowchartWidget<T extends ParentWidget<T>, D extends Graph
 
     public void reposition() {
         pos(data.getX(), data.getY());
-        canvas.needsReroute();
     }
 
     @Override
@@ -249,7 +247,7 @@ public abstract class FlowchartWidget<T extends ParentWidget<T>, D extends Graph
             .map(w -> (GroupWidget<?>) w)
             .min(Comparator.comparingLong(w -> (long) w.getArea().width * w.getArea().height))
             .<ParentWidget<?>>map(GroupWidget::getAreaWidget)
-            .orElse(canvas);
+            .orElse(canvas.getContent());
         moveTo(newParent);
     }
 
@@ -279,10 +277,7 @@ public abstract class FlowchartWidget<T extends ParentWidget<T>, D extends Graph
                 .joinGroup(this);
         } else {
             dataContainer = getDefaultContainer();
-            newParent.child(
-                canvas.getArrowWidgets()
-                    .size(),
-                this);
+            newParent.child(this);
         }
         dataContainer.put(data.getId(), data);
         reposition();

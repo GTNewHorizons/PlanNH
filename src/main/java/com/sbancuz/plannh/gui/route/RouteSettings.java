@@ -18,4 +18,8 @@ public record RouteSettings(int clearance, int stubLength, double turnPenalty, d
     public int effectiveStub() {
         return Math.max(stubLength, Math.max(clearance + 2, headLength + 1));
     }
+
+    public int requiredCorridor() {
+        return 2 * effectiveStub() + laneSpacing;
+    }
 }

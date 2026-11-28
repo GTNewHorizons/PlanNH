@@ -23,6 +23,7 @@ import com.sbancuz.plannh.gui.common.HeaderTextWidget;
 import com.sbancuz.plannh.gui.group.GroupWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.note.NoteWidget;
+import com.sbancuz.plannh.gui.route.RouteSettings;
 import com.sbancuz.plannh.nei.config.LayoutConfig;
 
 import it.unimi.dsi.fastutil.ints.IntIntPair;
@@ -215,9 +216,6 @@ private int[] noteSize(final Note note) {
             writeGroups(plan, shiftX, shiftY);
             writeChildren(plan, shiftX, shiftY);
             repositionWidgets();
-            // Not optional. Without it the arrows keep the geometry they had before the machines moved,
-            // and nothing else invalidates them until some unrelated widget happens to move.
-            canvas.needsReroute();
         });
     }
 
@@ -361,7 +359,7 @@ private int[] noteSize(final Note note) {
     // ===========================================================================================
 
     private LayoutSettings settings() {
-        return LayoutConfig.settings(CanvasWidget.requiredRouteCorridor(), Group.GROUP_MIN_W, Group.GROUP_MIN_H);
+        return LayoutConfig.settings(RouteSettings.DEFAULT.requiredCorridor(), Group.GROUP_MIN_W, Group.GROUP_MIN_H);
     }
 
     /** The model object behind an id, wherever it happens to live. */

@@ -1,7 +1,5 @@
 package com.sbancuz.plannh.gui.node;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.UUID;
@@ -33,13 +31,11 @@ import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.common.HeaderTextWidget;
 import com.sbancuz.plannh.gui.common.SummaryFilterButton;
 import com.sbancuz.plannh.gui.drawable.Brackets;
-import com.sbancuz.plannh.gui.edge.ArrowWidget;
 import com.sbancuz.plannh.gui.group.GroupAreaWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 import it.unimi.dsi.fastutil.ints.IntIntPair;
-import lombok.Getter;
 
 public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
@@ -62,9 +58,6 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
     private boolean lastPropertiesOpen;
     private long effectVersion = Long.MIN_VALUE;
     private EffectResult effect;
-
-    @Getter
-    private final List<ArrowWidget> arrowWidgets = new ArrayList<>();
 
     private static final UITexture bg = UITexture.builder()
         .location("nei:textures/gui/recipebg.png")
@@ -251,7 +244,6 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .removeNode(data.getId());
         canvas.getNodeWidgets()
             .remove(data.getId());
-        arrowWidgets.forEach(ArrowWidget::removeFromGraph);
     }
 
     public Map<IntIntPair, PortWidget> getPortWidgets(boolean isInput) {

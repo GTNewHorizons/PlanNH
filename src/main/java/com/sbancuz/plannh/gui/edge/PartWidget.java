@@ -1,0 +1,76 @@
+package com.sbancuz.plannh.gui.edge;
+
+import javax.annotation.Nullable;
+
+import org.jetbrains.annotations.NotNull;
+
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
+import com.cleanroommc.modularui.screen.RichTooltip;
+import com.cleanroommc.modularui.widget.Widget;
+import com.cleanroommc.modularui.widget.sizer.Area;
+import com.sbancuz.plannh.api.PlanAPI;
+import com.sbancuz.plannh.gui.route.ArrowPart;
+
+/**
+ * The widget of one {@link ArrowPart}. A left click on a part of one edge removes the edge. A trunk belongs to more
+ * than one edge, so a left click on a trunk doesn't remove an edge. The player gets a message with the number of edges
+ * on the trunk instead.
+ */
+public final class PartWidget extends Widget<PartWidget> implements Interactable {
+
+    private final ArrowLayer layer;
+    private @Nullable ArrowPart part;
+    private final Area placed = new Area();
+
+    public PartWidget(final ArrowLayer layer) {
+        this.layer = layer;
+        name("arrow.part");
+        tooltipBuilder(this::writeTooltip);
+    }
+
+    /** Show {@code shownPart} in {@code box}. {@code layers} draw from the bottom up. */
+    public void show(final ArrowPart shownPart, final Area box, final IDrawable... layers) {
+        part = shownPart;
+        placed.set(box.x, box.y, box.w(), box.h());
+        // `drawTree()` of MUI2 calls `drawBackground()` on each child before the layout of any child, and
+        // `drawOverlay()` after the layout. Draw the part as an overlay
+        overlay(layers);
+        pos(box.x, box.y);
+        size(box.w(), box.h());
+        markTooltipDirty();
+    }
+
+    public boolean isPlacedAt(final Area box) {
+        return placed.x == box.x && placed.y == box.y && placed.w() == box.w() && placed.h() == box.h();
+    }
+
+    private void writeTooltip(final RichTooltip tooltip) {
+        if (part == null) return;
+
+        final int edgeCount = part.edgeIds()
+            .size();
+        tooltip.addLine(
+            part.isTrunk() ? IKey.lang("plannh.gui.arrow.shared", edgeCount) : IKey.lang("plannh.gui.arrow.remove"));
+    }
+
+    @Override
+    public @NotNull Result onMousePressed(final int mouseButton) {
+        if (mouseButton != 0 || part == null) return Result.IGNORE;
+
+        if (part.isTrunk()) PlanAPI.showMessage(
+            "plannh.gui.arrow.shared",
+            part.edgeIds()
+                .size());
+        else layer.removeEdge(
+            part.edgeIds()
+                .getInt(0));
+        return Result.SUCCESS;
+    }
+
+    @Override
+    public boolean canHover() {
+        return !getContext().hasDraggable();
+    }
+}

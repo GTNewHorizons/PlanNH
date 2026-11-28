@@ -48,6 +48,22 @@ public final class Polyline {
         ys = Arrays.copyOf(keptYs, kept);
     }
 
+    /** Make a line of the edge {@code edgeId} from the first point to the last. The terminals aren't on a node. */
+    public Polyline(final int edgeId, final boolean isBlocked, final IntList coordinates) {
+        this(
+            new EdgeEnds(
+                edgeId,
+                terminalAt(coordinates, 0, Terminal.Side.OUTPUT),
+                terminalAt(coordinates, coordinates.size() - 2, Terminal.Side.INPUT)),
+            isBlocked,
+            coordinates);
+    }
+
+    private static Terminal terminalAt(final IntList coordinates, final int index, final Terminal.Side side) {
+        final int NO_NODE = -1;
+        return new Terminal(coordinates.getInt(index), coordinates.getInt(index + 1), side, NO_NODE);
+    }
+
     public int size() {
         return xs.length;
     }
