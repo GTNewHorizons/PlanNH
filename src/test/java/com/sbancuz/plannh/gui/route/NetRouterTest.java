@@ -67,7 +67,11 @@ public final class NetRouterTest {
             final SceneGenerator.Scene scene = new SceneGenerator(seed, SETTINGS).generate(25);
             final List<EdgeEnds> shuffled = new ArrayList<>(scene.edges());
             Collections.shuffle(shuffled, random);
-            final SceneGenerator.Scene reordered = new SceneGenerator.Scene(scene.nodes(), scene.padded(), shuffled);
+            final SceneGenerator.Scene reordered = new SceneGenerator.Scene(
+                scene.nodes(),
+                scene.padded(),
+                scene.tightPadded(),
+                shuffled);
 
             assertEquals(scene.routeNets(SETTINGS), reordered.routeNets(SETTINGS), "seed " + seed);
         }

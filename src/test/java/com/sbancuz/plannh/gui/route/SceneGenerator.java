@@ -62,7 +62,15 @@ public final class SceneGenerator {
             }
         }
 
-        return new Scene(nodes, new AreaIndex(nodes, settings.clearance()), edges);
+        final AreaIndex padded = new AreaIndex(nodes, settings.clearance());
+        return new Scene(
+            nodes,
+            padded,
+            new AreaIndex(
+                nodes,
+                settings.tightened()
+                    .clearance()),
+            edges);
     }
 
     private List<Terminal> terminalsOf(final Area node, final int id, final Terminal.Side side, final int count) {
@@ -86,8 +94,11 @@ public final class SceneGenerator {
         return candidates.isEmpty() ? -1 : candidates.get(random.nextInt(candidates.size()));
     }
 
-    /** A chart to route. The padded areas are the nodes grown by {@link RouteSettings#clearance}. */
-    public record Scene(List<Area> nodes, AreaIndex padded, List<EdgeEnds> edges) {
+    /**
+     * A chart to route. The padded areas are the nodes grown by {@link RouteSettings#clearance}, and the tight areas by
+     * the clearance of {@link RouteSettings#tightened}.
+     */
+    public record Scene(List<Area> nodes, AreaIndex padded, AreaIndex tightPadded, List<EdgeEnds> edges) {
 
         /** @return the routes of each net of {@link NetPartition}, routed against {@link #padded} */
         public List<List<Polyline>> routeNets(final RouteSettings settings) {

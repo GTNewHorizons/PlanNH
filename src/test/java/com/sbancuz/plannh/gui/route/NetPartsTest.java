@@ -146,7 +146,7 @@ public final class NetPartsTest {
 
     private List<List<Polyline>> routedNets(final int seed) {
         final SceneGenerator.Scene scene = new SceneGenerator(seed, SETTINGS).generate(25);
-        return new LaneNudger(SETTINGS).nudge(scene.routeNets(SETTINGS), scene.padded());
+        return new LaneNudger(SETTINGS).nudge(scene.routeNets(SETTINGS), scene.tightPadded());
     }
 
     private boolean coversSegment(final Polyline line, final ArrowPart.Segment segment) {

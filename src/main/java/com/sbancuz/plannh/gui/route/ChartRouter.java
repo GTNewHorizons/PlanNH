@@ -188,8 +188,8 @@ public final class ChartRouter {
         final List<Area> sortedNodes = new ArrayList<>();
         obstacleOf = new Int2IntOpenHashMap();
         for (int k = 0; k < nodeIds.size(); k++) {
-            obstacleOf.put(nodeIds.getInt(k), k);
             sortedNodes.add(nodes.get(nodeIds.getInt(k)));
+            obstacleOf.put(nodeIds.getInt(k), k);
         }
         obstacles = new AreaIndex(sortedNodes, settings.clearance());
         tightObstacles = new AreaIndex(
@@ -245,11 +245,12 @@ public final class ChartRouter {
         return new Terminal(node.x() + anchor.dx(), node.y() + anchor.dy(), side, obstacleOf.get(anchor.node()));
     }
 
-    /** Mark the nets with a drawn route that a node moved onto. */
+    /** Mark the nets with a route that a node moved onto. */
     private void markCrossedNets() {
         for (final Area moved : movedSinceUpdate) {
             for (final NetState net : nets.values()) {
-                if (net.bounds != null && net.bounds.isTouching(moved) && !isClear(net.drawn)) dirty.add(net.key);
+                if (net.bounds == null || !net.bounds.isTouching(moved)) continue;
+                if (!(isClear(net.routes, false) && isClear(net.drawn, true))) dirty.add(net.key);
             }
         }
         movedSinceUpdate.clear();
@@ -281,7 +282,7 @@ public final class ChartRouter {
             isAccepted = true;
 
             // nodes can move while the job runs. A net whose new route crosses a node is dirty again
-            if (!isClear(net.routes)) dirty.add(net.key);
+            if (!isClear(net.routes, false)) dirty.add(net.key);
         }
         return isAccepted;
     }
@@ -329,7 +330,7 @@ public final class ChartRouter {
         final List<List<Polyline>> routed = new ArrayList<>();
         for (int k = 0; k < keys.size(); k++) routed.add(nets.get(keys.getInt(k)).routes);
 
-        final List<List<Polyline>> nudged = nudger.nudge(routed, obstacles);
+        final List<List<Polyline>> nudged = nudger.nudge(routed, tightObstacles);
         for (int k = 0; k < keys.size(); k++) {
             final NetState net = nets.get(keys.getInt(k));
             if (nudged.get(k)
@@ -343,12 +344,16 @@ public final class ChartRouter {
     /**
      * Whether the routes that aren't blocked stay out of the padded nodes. A tight route has the padding of the tight
      * settings.
+     *
+     * @param isDrawn true for the routes after {@link LaneNudger}. The nudger moves a crowded lane into the clearance,
+     *                so each drawn route has the padding of the tight settings
      */
-    private boolean isClear(final List<Polyline> routes) {
+    private boolean isClear(final List<Polyline> routes, final boolean isDrawn) {
         for (final Polyline line : routes) {
             if (line.kind == RouteKind.BLOCKED) continue;
 
-            final AreaIndex padded = line.kind == RouteKind.TIGHT ? tightObstacles : obstacles;
+            final boolean isTight = isDrawn || line.kind == RouteKind.TIGHT;
+            final AreaIndex padded = isTight ? tightObstacles : obstacles;
             if (!padded.isRouteClear(line)) return false;
         }
         return true;
