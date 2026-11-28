@@ -35,8 +35,8 @@ public sealed interface ArrowPart permits ArrowPart.Segment,ArrowPart.Point {
     /**
      * A corner, a junction or a head at (x, y).
      *
-     * @param directions the directions the net leaves the point in, as a mask of {@link Direction#bit}. A head points
-     *                   east, so the mask of a head is the bit of {@link Direction#WEST}
+     * @param directions the directions the net leaves the point in, as a mask of {@link Direction#bit}. The mask of a
+     *                   head has the direction back along the last segment of the route
      */
     record Point(PointKind kind, int x, int y, int directions, IntList edgeIds) implements ArrowPart {
 

@@ -392,6 +392,7 @@ nei.options.keys.plannh=PlanNH
 nei.options.keys.plannh.undo=Undo (Ctrl + key)
 nei.options.keys.plannh.redo=Redo (Ctrl + Shift + key)
 nei.options.keys.plannh.redo_alt=Redo alternate (Ctrl + key)
+nei.options.keys.plannh.covered_arrows=Show the arrows under the nodes
 nei.options.plannh.appearance.show_grid=Show Grid
 nei.options.plannh.appearance.show_grid.0=Off
 nei.options.plannh.appearance.show_grid.1=On
@@ -507,6 +508,7 @@ plannh.gui.toolbar.alternate=Alternate: %s
 
 plannh.gui.toolbar.layout.title=Auto-layout
 plannh.gui.toolbar.snap.title=Snap to grid
+plannh.gui.toolbar.covered.title=Show the arrows under the nodes
 
 plannh.gui.toolbar.balance.title=Balance mode
 plannh.gui.toolbar.balance.cycle=Left-click: next / Right-click: previous

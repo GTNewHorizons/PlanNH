@@ -7,6 +7,8 @@ import java.util.List;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntComparators;
 import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -31,16 +33,19 @@ public final class NetParts {
     private final Long2ObjectMap<List<int[]>> runs = new Long2ObjectOpenHashMap<>();
 
     public NetParts(final List<Polyline> routes) {
-        this(routes, true);
+        this(routes, List.of());
     }
 
     /**
-     * @param hasHeads false for routes that don't end on an input terminal, such as the path from an icon to a terminal
+     * @param headless routes without a head at the end, such as the path from the icon of an output to the terminal of
+     *                 the output
      */
-    public NetParts(final List<Polyline> routes, final boolean hasHeads) {
+    public NetParts(final List<Polyline> routes, final List<Polyline> headless) {
         // runs per line, and the bends of every route
+        final List<Polyline> all = new ArrayList<>(routes);
+        all.addAll(headless);
         final LongList bends = new LongArrayList();
-        for (final Polyline line : routes) {
+        for (final Polyline line : all) {
             for (final Polyline.Segment segment : line.segments()) {
                 final int low = Math.min(segment.start(), segment.end());
                 final int high = Math.max(segment.start(), segment.end());
@@ -72,7 +77,7 @@ public final class NetParts {
             }
         }
 
-        if (hasHeads) addHeads(routes);
+        addHeads(routes);
         cutSegments();
         points.sort(
             Comparator.comparing(ArrowPart.Point::kind)
@@ -110,22 +115,25 @@ public final class NetParts {
             || directions == (Direction.SOUTH.bit | Direction.NORTH.bit);
     }
 
+    /** Add a head at the end of each route. The directions of a head are the direction back along the route. */
     private void addHeads(final List<Polyline> routes) {
-        final Long2ObjectMap<IntList> byTerminal = new Long2ObjectOpenHashMap<>();
+        final Long2ObjectMap<IntList> byEnd = new Long2ObjectOpenHashMap<>();
+        final Long2IntMap directions = new Long2IntOpenHashMap();
         for (final Polyline line : routes) {
             final int last = line.size() - 1;
-            byTerminal.computeIfAbsent(pointKey(line.x(last), line.y(last)), unused -> new IntArrayList())
+            final long end = pointKey(line.x(last), line.y(last));
+            byEnd.computeIfAbsent(end, unused -> new IntArrayList())
                 .add(line.edge.id());
+            final int backX = line.x(last - 1) - line.x(last);
+            final int backY = line.y(last - 1) - line.y(last);
+            directions.put(end, Direction.findHeading(backX, backY).bit);
         }
-        for (final Long2ObjectMap.Entry<IntList> terminal : byTerminal.long2ObjectEntrySet()) {
-            final long key = terminal.getLongKey();
-            points.add(
-                new ArrowPart.Point(
-                    ArrowPart.PointKind.HEAD,
-                    (int) (key >> Integer.SIZE),
-                    (int) key,
-                    Direction.WEST.bit,
-                    terminal.getValue()));
+
+        for (final Long2ObjectMap.Entry<IntList> end : byEnd.long2ObjectEntrySet()) {
+            final long key = end.getLongKey();
+            final int x = (int) (key >> Integer.SIZE);
+            final int y = (int) key;
+            points.add(new ArrowPart.Point(ArrowPart.PointKind.HEAD, x, y, directions.get(key), end.getValue()));
         }
     }
 

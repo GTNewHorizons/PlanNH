@@ -28,6 +28,7 @@ public enum GuiIcon implements IDrawable {
     CYCLES("repeat"),
     THROUGHPUT("hourglass"),
     SECTIONS("eye"),
+    COVERED_ARROWS("eye"),
     CHECKBOX("checkbox"),
     CHECKBOX_ON("checkbox-on"),
     CHECK("check");

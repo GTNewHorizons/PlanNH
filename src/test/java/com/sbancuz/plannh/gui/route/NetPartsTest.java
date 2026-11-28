@@ -81,7 +81,7 @@ public final class NetPartsTest {
         for (int seed = 0; seed < CHARTS; seed++) {
             for (final List<Polyline> net : routedNets(seed)) {
                 final NetParts withHeads = new NetParts(net);
-                final NetParts withoutHeads = new NetParts(net, false);
+                final NetParts withoutHeads = new NetParts(List.of(), net);
                 final List<ArrowPart.Point> expected = new ArrayList<>(withHeads.points());
                 expected.removeIf(point -> point.kind() == ArrowPart.PointKind.HEAD);
 
@@ -117,6 +117,31 @@ public final class NetPartsTest {
         assertEquals(IntList.of(0, 1), trunk.edgeIds());
         assertTrue(trunk.isTrunk());
         assertEquals(200, trunk.x1());
+    }
+
+    @Test
+    public void aHeadFacesBackAlongTheLastSegmentOfTheRoute() {
+        // the ends of the routes, each after a last segment from another side
+        final List<IntList> lines = List.of(
+            IntArrayList.of(0, 0, 50, 0),
+            IntArrayList.of(300, 0, 250, 0),
+            IntArrayList.of(0, 100, 20, 100, 20, 150),
+            IntArrayList.of(300, 300, 320, 300, 320, 250));
+        final List<Direction> expected = List.of(Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH);
+
+        for (int k = 0; k < lines.size(); k++) {
+            final Polyline line = new Polyline(k, RouteKind.CLEAR, lines.get(k));
+            final NetParts parts = new NetParts(List.of(line));
+            final List<ArrowPart.Point> heads = new ArrayList<>(parts.points());
+            heads.removeIf(point -> point.kind() != ArrowPart.PointKind.HEAD);
+            assertEquals(1, heads.size());
+            final Direction back = expected.get(k);
+            assertEquals(
+                back.bit,
+                heads.get(0)
+                    .directions(),
+                "route " + k);
+        }
     }
 
     private List<List<Polyline>> routedNets(final int seed) {

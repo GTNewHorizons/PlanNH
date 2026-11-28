@@ -165,28 +165,27 @@ public final class FlowchartToolbar extends Flow {
     }
 
     private static Flow layoutGroup(final CanvasWidget canvas) {
-        final ToggleButton snap = new ToggleButton();
-        snap.name("edit.snapToGrid")
-            .size(BUTTON_SIZE, BUTTON_SIZE)
-            .background(false, GuiTextures.MC_BUTTON)
-            .background(true, GuiTextures.MC_BUTTON_PRESSED)
-            .hoverBackground(false, GuiTextures.MC_BUTTON_HOVERED)
-            .hoverBackground(true, GuiTextures.MC_BUTTON_HOVERED_PRESSED)
-            .value(
-                new BoolValue.Dynamic(
-                    () -> canvas.getGraph()
-                        .isSnapToGrid(),
-                    value -> canvas.getGraph()
-                        .setSnapToGrid(value)))
-            .overlay(
-                false,
-                GuiIcon.GRID.asIcon()
-                    .size(12))
-            .overlay(
-                true,
-                GuiIcon.GRID.asIcon()
-                    .size(12))
+        final BoolValue.Dynamic snapValue = new BoolValue.Dynamic(
+            () -> canvas.getGraph()
+                .isSnapToGrid(),
+            value -> canvas.getGraph()
+                .setSnapToGrid(value));
+        final ToggleButton snap = toggleButton("edit.snapToGrid", GuiIcon.GRID, snapValue)
             .addTooltipLine(IKey.lang("plannh.gui.toolbar.snap.title"));
+
+        final BoolValue.Dynamic coveredValue = new BoolValue.Dynamic(
+            () -> canvas.getGraph()
+                .isShowCoveredArrows(),
+            value -> canvas.getGraph()
+                .setShowCoveredArrows(value));
+        final ToggleButton covered = toggleButton("edit.coveredArrows", GuiIcon.COVERED_ARROWS, coveredValue)
+            .tooltipBuilder(tooltip -> {
+                tooltip.addLine(IKey.lang("plannh.gui.toolbar.covered.title"));
+                final String binding = KeybindsConfig.coveredArrowsName();
+                if (!binding.isEmpty()) tooltip.addLine(
+                    IKey.lang("plannh.gui.toolbar.shortcut", binding)
+                        .style(TooltipTheme.Role.TUNABLE.code()));
+            });
 
         final CycleButtonWidget balance = new CycleButtonWidget().name("edit.balanceMode")
             .size(78, BUTTON_SIZE)
@@ -262,7 +261,22 @@ public final class FlowchartToolbar extends Flow {
                 leftButton("edit.autoLayout", GuiIcon.AUTO_LAYOUT, canvas::autoLayout)
                     .addTooltipLine(IKey.lang("plannh.gui.toolbar.layout.title")))
             .child(snap)
+            .child(covered)
             .child(balance);
+    }
+
+    private static ToggleButton toggleButton(final String name, final GuiIcon icon, final BoolValue.Dynamic value) {
+        final IDrawable shownIcon = icon.asIcon()
+            .size(12);
+        return new ToggleButton().name(name)
+            .size(BUTTON_SIZE, BUTTON_SIZE)
+            .background(false, GuiTextures.MC_BUTTON)
+            .background(true, GuiTextures.MC_BUTTON_PRESSED)
+            .hoverBackground(false, GuiTextures.MC_BUTTON_HOVERED)
+            .hoverBackground(true, GuiTextures.MC_BUTTON_HOVERED_PRESSED)
+            .value(value)
+            .overlay(false, shownIcon)
+            .overlay(true, shownIcon);
     }
 
     private static Flow addGroup(final CanvasWidget canvas) {

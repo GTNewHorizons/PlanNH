@@ -39,6 +39,8 @@ public class Graph {
     private float panY;
     @Setter
     private boolean snapToGrid;
+    @Setter
+    private boolean showCoveredArrows;
 
     private BalanceMode balanceMode = BalanceMode.AUTO;
 

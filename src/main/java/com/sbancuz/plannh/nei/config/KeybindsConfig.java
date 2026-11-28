@@ -14,6 +14,7 @@ public final class KeybindsConfig {
     public static final String UNDO_KEY = "plannh.undo";
     public static final String REDO_KEY = "plannh.redo";
     public static final String REDO_ALT_KEY = "plannh.redo_alt";
+    public static final String COVERED_ARROWS_KEY = "plannh.covered_arrows";
 
     private KeybindsConfig() {}
 
@@ -21,6 +22,7 @@ public final class KeybindsConfig {
         API.addKeyBind(UNDO_KEY, Keyboard.KEY_Z);
         API.addKeyBind(REDO_KEY, Keyboard.KEY_Z);
         API.addKeyBind(REDO_ALT_KEY, Keyboard.KEY_Y);
+        API.addKeyBind(COVERED_ARROWS_KEY, Keyboard.KEY_H);
     }
 
     public static boolean isUndo(final int eventKeyCode) {
@@ -30,6 +32,14 @@ public final class KeybindsConfig {
     public static boolean isRedo(final int eventKeyCode) {
         return matches(eventKeyCode, KeyManager.getKeyCode(REDO_KEY), true)
             || matches(eventKeyCode, KeyManager.getKeyCode(REDO_ALT_KEY), false);
+    }
+
+    /** The toggle of the arrows under the nodes is the key without Ctrl, Shift or Alt. */
+    public static boolean isCoveredArrowsToggle(final int eventKeyCode) {
+        final int bindingKeyCode = KeyManager.getKeyCode(COVERED_ARROWS_KEY);
+        final boolean isAltDown = Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU);
+        final boolean isModified = GuiScreen.isCtrlKeyDown() || GuiScreen.isShiftKeyDown() || isAltDown;
+        return bindingKeyCode > Keyboard.KEY_NONE && eventKeyCode == bindingKeyCode && !isModified;
     }
 
     static boolean matches(final int eventKeyCode, final int bindingKeyCode, final boolean ctrlDown,
@@ -60,6 +70,10 @@ public final class KeybindsConfig {
 
     public static String redoAltName() {
         return shortcutName(REDO_ALT_KEY, NEIKeyboardUtils.CTRL_HASH);
+    }
+
+    public static String coveredArrowsName() {
+        return shortcutName(COVERED_ARROWS_KEY, 0);
     }
 
     private static String shortcutName(final String ident, final int modifiers) {

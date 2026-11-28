@@ -140,6 +140,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         contextMenu = menu;
         child(arrows);
         child(content);
+        child(arrows.getCovered());
         rebuildWidgets();
 
         background(new DynamicDrawable(() -> new Rectangle().color(getBackgroundColor())));
@@ -319,6 +320,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         restored.setPanX(graph.getPanX());
         restored.setPanY(graph.getPanY());
         restored.setSnapToGrid(graph.isSnapToGrid());
+        restored.setShowCoveredArrows(graph.isShowCoveredArrows());
         restored.setBalanceMode(graph.getBalanceMode());
         restored.setUndoHistory(graph.getUndoHistory());
         try {

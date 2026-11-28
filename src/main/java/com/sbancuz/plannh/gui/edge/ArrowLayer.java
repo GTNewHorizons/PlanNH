@@ -36,18 +36,25 @@ import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntComparators;
+import it.unimi.dsi.fastutil.ints.IntIntPair;
 import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import lombok.Getter;
 
 /**
  * The arrows of a canvas. {@link #sync} reads the nodes and edges of the canvas, hands the changes to a
  * {@link ChartRouter}, and shows each routed net as a {@link NetWidget}.
  *
  * <p>
- * The layer is the first child of the canvas, so the arrows are under the nodes. The layer stays when the canvas
- * rebuilds the other widgets, so an undo reroutes only the nets that the undo changed. The edges under the mouse and
- * the preview of a new edge are children of the canvas after the nodes, so they are drawn over the nodes.
+ * The layer is the first child of the canvas, so the arrows are under the nodes. The junction dots of every net are
+ * over the lines of every net. The layer stays when the canvas rebuilds the other widgets, so an undo reroutes only the
+ * nets that the undo changed. The edges under the mouse and the preview of a new edge are children of the canvas after
+ * the nodes, so they are drawn over the nodes. The paths from the icons to the pins are in {@link #covered}, a child of
+ * the canvas after the nodes. {@link #sync} enables {@link #covered} when the graph shows the covered arrows.
  */
 public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteListener {
 
@@ -75,13 +82,24 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     private @Nullable Graph syncedGraph;
     private long syncedVersion;
 
-    private final Int2ObjectMap<NetWidget> nets = new Int2ObjectOpenHashMap<>();
+    private final ParentWidget<?> lines = new ParentWidget<>().name("arrows.lines")
+        .pos(0, 0)
+        .size(0, 0);
+    private final ParentWidget<?> dots = new ParentWidget<>().name("arrows.dots")
+        .pos(0, 0)
+        .size(0, 0);
+    @Getter
+    private final ParentWidget<?> covered = new ParentWidget<>().name("arrows.covered")
+        .pos(0, 0)
+        .size(0, 0);
+    private final Int2ObjectMap<ShownNet> nets = new Int2ObjectOpenHashMap<>();
     private final Int2ObjectMap<RoutedNet> routed = new Int2ObjectOpenHashMap<>();
 
-    // the part under the mouse, and whether the net of the part changed since the focus was shown
+    // the edges under the mouse, and whether a net of the edges changed since the focus was shown
     private @Nullable FocusOverlay focus;
-    private @Nullable ArrowPart focusedPart;
-    private int focusedNet = NetWidget.OVERLAY;
+    private final IntList hoveredEdges = new IntArrayList();
+    private final IntList focusedEdges = new IntArrayList();
+    private final IntSet focusedNets = new IntOpenHashSet();
     private boolean isFocusStale;
 
     // the preview of a new edge. `previewRoute` is the route to `previewTarget`, the port under the mouse
@@ -94,6 +112,8 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         name("arrows");
         pos(0, 0);
         size(0, 0);
+        child(lines);
+        child(dots);
     }
 
     /**
@@ -111,7 +131,19 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         // a settle after a drag reroutes the nets near the path of the drag
         quietFrames = isMoved ? 0 : quietFrames + 1;
         if (quietFrames == SETTLE_FRAMES) router.settle();
+        // the heads are on the icons while the covered arrows show
+        final boolean isCoveredShown = graph.isShowCoveredArrows();
+        final boolean isToggled = isCoveredShown != covered.isEnabled();
+        covered.setEnabled(isCoveredShown);
+        if (isToggled) {
+            for (final RoutedNet net : routed.values()) showNet(net, nets.get(net.key()));
+        }
         router.update(ROUTE_BUDGET_NANOS, this);
+
+        // the slots of the icons can move when a node changes size
+        if (isMoved) {
+            for (final RoutedNet net : routed.values()) showEscapes(net, nets.get(net.key()));
+        }
 
         cullNets();
         updateFocus();
@@ -225,7 +257,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         return ids.getInt(id);
     }
 
-    /** Disable the nets outside the visible part of the canvas. The draw pass of MUI2 skips a disabled widget. */
+    /** Disable the nets outside the visible part of the canvas. */
     private void cullNets() {
         final Graph graph = canvas.getGraph();
         final Area canvasArea = canvas.getArea();
@@ -235,125 +267,209 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
             Math.round(-graph.getPanY() / zoom),
             Math.round(canvasArea.w() / zoom),
             Math.round(canvasArea.h() / zoom));
-        for (final NetWidget net : nets.values()) net.setEnabled(net.bounds.isTouching(visible));
+        for (final ShownNet net : nets.values()) net.cull(visible);
     }
 
     @Override
     public void netChanged(final RoutedNet net) {
-        NetWidget widget = nets.get(net.key());
-        if (widget == null) {
-            widget = new NetWidget(this, net.key(), settings.headLength(), false);
-            nets.put(net.key(), widget);
-            child(widget);
+        ShownNet shown = nets.get(net.key());
+        if (shown == null) {
+            final NetWidget netLines = new NetWidget(this, net.key(), settings.headLength(), NetWidget.Shown.LINES);
+            final NetWidget netDots = new NetWidget(this, net.key(), settings.headLength(), NetWidget.Shown.DOTS);
+            final NetWidget netEscapes = new NetWidget(
+                this,
+                NetWidget.OVERLAY,
+                settings.headLength(),
+                NetWidget.Shown.DIMMED_LINES);
+            shown = new ShownNet(netLines, netDots, netEscapes);
+            nets.put(net.key(), shown);
+            lines.child(netLines);
+            dots.child(netDots);
+            covered.child(netEscapes);
         }
         routed.put(net.key(), net);
-        if (net.key() == focusedNet) isFocusStale = true;
+        if (focusedNets.contains(net.key())) isFocusStale = true;
+        showNet(net, shown);
+    }
 
+    private void showNet(final RoutedNet net, final ShownNet shown) {
         // the net has the colour of the ingredient of the edge with the lowest id
         final int fill = arrowColorOf(edges.get(net.key()));
-        widget.show(net.parts(), fill);
+        final NetParts parts = net.parts();
+        final NetWidget netLines = shown.lines();
+        final NetWidget netDots = shown.dots();
+        netLines.setHeadShown(!covered.isEnabled());
+        netLines.show(parts, fill);
+        netDots.show(parts, fill);
+        showEscapes(net, shown);
+    }
+
+    /** Show the paths from the icons of the edges of {@code net} to the pins, dimmed. */
+    private void showEscapes(final RoutedNet net, final ShownNet shown) {
+        final List<Polyline> toIcons = new ArrayList<>();
+        final List<Polyline> fromIcons = new ArrayList<>();
+        for (final Polyline route : net.routes()) addEscapes(edges.get(route.edge.id()), toIcons, fromIcons, null);
+
+        final NetWidget netEscapes = shown.escapes();
+        netEscapes.show(new NetParts(toIcons, fromIcons), arrowColorOf(edges.get(net.key())));
     }
 
     @Override
     public void netRemoved(final int key) {
-        final NetWidget widget = nets.remove(key);
-        if (widget != null) remove(widget);
+        final ShownNet shown = nets.remove(key);
+        if (shown != null) {
+            lines.remove(shown.lines());
+            dots.remove(shown.dots());
+            covered.remove(shown.escapes());
+        }
         routed.remove(key);
-        if (key == focusedNet) isFocusStale = true;
+        if (focusedNets.contains(key)) isFocusStale = true;
     }
 
     private int arrowColorOf(@Nullable final Edge edge) {
         if (edge == null) return PlannhColors.OUTLINE_DARK.getColor();
 
-        final NodeWidget source = canvas.getNodeWidgets()
-            .get(edge.getSourceNodeId());
-        final PortWidget output = source == null ? null : source.getPortWidget(edge.getSourceOutputIndex(), false);
+        final PortWidget output = portOf(edge, false);
         return output == null ? PlannhColors.OUTLINE_DARK.getColor()
             : output.getPort()
                 .getArrowColor();
     }
 
     /**
-     * Show the edge under the mouse over the nodes. When the mouse is on a part of one edge, the overlay has the whole
-     * edge. When the mouse is on a trunk, the overlay has the whole net.
+     * Show the edges under the mouse over the nodes. The edges of a part are the edges of the part, or the whole net
+     * for a trunk. The edges of a port are the edges that end on the port.
      */
     private void updateFocus() {
-        final IWidget hovered = getContext().getHovered();
-        // the hovered widgets are from the start of the frame. A reroute since then can remove the hovered part
-        final ArrowPart part = hovered instanceof PartWidget widget && widget.isValid() ? widget.getPart() : null;
-        if (part == focusedPart && !isFocusStale) return;
+        findHoveredEdges();
+        if (hoveredEdges.equals(focusedEdges) && !isFocusStale) return;
 
-        focusedPart = part;
+        focusedEdges.clear();
+        focusedEdges.addAll(hoveredEdges);
+        focusedNets.clear();
         isFocusStale = false;
-        final RoutedNet net = part != null && hovered.getParent() instanceof NetWidget netWidget
-            ? routed.get(netWidget.getKey())
-            : null;
-        focusedNet = net == null ? NetWidget.OVERLAY : net.key();
-        if (net == null) {
+        if (focusedEdges.isEmpty()) {
             if (focus != null) focus.setEnabled(false);
             return;
         }
 
-        // the routes of the focused edges, and the paths from the icons to the pins
-        final List<Polyline> routes = new ArrayList<>();
-        final List<Polyline> escapes = new ArrayList<>();
+        // the routes of the focused edges in each net, and the paths from the icons to the pins
+        final List<FocusOverlay.FocusedNet> shown = new ArrayList<>();
         final List<Area> slots = new ArrayList<>();
-        for (final Polyline route : net.routes()) {
-            if (!(part.isTrunk() || part.edgeIds()
-                .contains(route.edge.id()))) continue;
-            routes.add(route);
-            addEscapes(edges.get(route.edge.id()), escapes, slots);
+        for (final RoutedNet net : routed.values()) {
+            final List<Polyline> routes = new ArrayList<>();
+            final List<Polyline> toIcons = new ArrayList<>();
+            final List<Polyline> fromIcons = new ArrayList<>();
+            for (final Polyline route : net.routes()) {
+                if (!focusedEdges.contains(route.edge.id())) continue;
+                routes.add(route);
+                addEscapes(edges.get(route.edge.id()), toIcons, fromIcons, slots);
+            }
+            if (routes.isEmpty()) continue;
+
+            // the heads of the focused edges are on the icons
+            focusedNets.add(net.key());
+            final int fill = arrowColorOf(edges.get(net.key()));
+            final NetParts routeParts = new NetParts(List.of(), routes);
+            shown.add(new FocusOverlay.FocusedNet(routeParts, new NetParts(toIcons, fromIcons), fill));
         }
 
         if (focus == null) {
             focus = new FocusOverlay(this, settings.headLength());
             canvas.child(focus);
         }
-        focus.show(new NetParts(routes), new NetParts(escapes, false), arrowColorOf(edges.get(net.key())), slots);
+        focus.show(shown, slots);
     }
 
-    /** Add the paths from the icons of {@code edge} to the pins, and the slots of the icons. */
-    private void addEscapes(@Nullable final Edge edge, final List<Polyline> escapes, final List<Area> slots) {
-        if (edge == null) return;
+    /** Set {@link #hoveredEdges} to the edges under the mouse, in ascending order. A drag doesn't have a focus. */
+    private void findHoveredEdges() {
+        hoveredEdges.clear();
+        final IWidget hovered = getContext().getHovered();
+        // the hovered widgets are from the start of the frame. A reroute since then can remove the hovered part
+        if (!(hovered != null && hovered.isValid() && !getContext().hasDraggable())) return;
 
-        final NodeWidget source = canvas.getNodeWidgets()
-            .get(edge.getSourceNodeId());
-        final NodeWidget target = canvas.getNodeWidgets()
-            .get(edge.getTargetNodeId());
-        final PortWidget output = source == null ? null : source.getPortWidget(edge.getSourceOutputIndex(), false);
-        final PortWidget input = target == null ? null : target.getPortWidget(edge.getTargetInputIndex(), true);
+        if (hovered instanceof PartWidget widget && widget.getPart() != null) {
+            final ArrowPart part = widget.getPart();
+            final RoutedNet net = hovered.getParent() instanceof NetWidget netWidget ? routed.get(netWidget.getKey())
+                : null;
+            if (part.isTrunk() && net != null) {
+                for (final Polyline route : net.routes()) hoveredEdges.add(route.edge.id());
+            } else hoveredEdges.addAll(part.edgeIds());
+        } else if (hovered instanceof PortWidget port) {
+            for (final Int2ObjectMap.Entry<Edge> entry : edges.int2ObjectEntrySet()) {
+                if (portOf(entry.getValue(), port.isInput()) == port) hoveredEdges.add(entry.getIntKey());
+            }
+        }
+        hoveredEdges.unstableSort(IntComparators.NATURAL_COMPARATOR);
+    }
+
+    private @Nullable PortWidget portOf(final Edge edge, final boolean isInput) {
+        final UUID nodeId = isInput ? edge.getTargetNodeId() : edge.getSourceNodeId();
+        final IntIntPair index = isInput ? edge.getTargetInputIndex() : edge.getSourceOutputIndex();
+        final NodeWidget node = canvas.getNodeWidgets()
+            .get(nodeId);
+        return node == null ? null : node.getPortWidget(index, isInput);
+    }
+
+    /**
+     * Add the path from the pin of the input of {@code edge} to the icon to {@code toIcons}, and the path from the icon
+     * of the output to the pin to {@code fromIcons}. Add the slots of both icons to {@code slots} when {@code slots}
+     * isn't null.
+     */
+    private void addEscapes(@Nullable final Edge edge, final List<Polyline> toIcons, final List<Polyline> fromIcons,
+        @Nullable final List<Area> slots) {
+        final PortWidget output = edge == null ? null : portOf(edge, false);
+        final PortWidget input = edge == null ? null : portOf(edge, true);
         if (output == null || input == null) return;
 
-        escapes.add(escapeOf(source, output, slots));
-        escapes.add(escapeOf(target, input, slots));
+        fromIcons.add(escapeOf(output));
+        toIcons.add(escapeOf(input));
+        if (slots == null) return;
+
+        slots.add(slotOf(output));
+        slots.add(slotOf(input));
     }
 
     /**
      * The path from the icon of {@code port} to the pin: straight to the side for a pin at the height of the icon, or
-     * up to the height of the pin first. The path runs from the icon to the pin for an output, and from the pin to the
-     * icon for an input. Add the slot of the icon to {@code slots}.
+     * up to the height of the pin first. The path runs from the icon to the pin for an output. For an input, the path
+     * runs from the pin to the side of the slot when the pin is at the height of the icon, and to the icon otherwise.
      */
-    private Polyline escapeOf(final NodeWidget node, final PortWidget port, final List<Area> slots) {
+    private Polyline escapeOf(final PortWidget port) {
+        final NodeWidget node = nodeOf(port);
         final boolean isInput = port.isInput();
         final Anchor anchor = anchorOf(node, port, isInput);
         final Area nodeBox = placeNode(node, new Area());
-        final Area portArea = port.getArea();
-        final Area nodeArea = node.getArea();
-
-        final Area slot = new Area(
-            nodeBox.x + portArea.x - nodeArea.x,
-            nodeBox.y + portArea.y - nodeArea.y,
-            portArea.w(),
-            portArea.h());
-        slots.add(slot);
+        final Area slot = slotOf(port);
 
         final int iconX = slot.x + slot.w() / 2;
         final int iconY = slot.y + slot.h() / 2;
         final int pinX = nodeBox.x + anchor.dx();
         final int pinY = nodeBox.y + anchor.dy();
-        final IntList points = isInput ? IntArrayList.of(pinX, pinY, iconX, pinY, iconX, iconY)
-            : IntArrayList.of(iconX, iconY, iconX, pinY, pinX, pinY);
+        final IntList points;
+        if (!isInput) points = IntArrayList.of(iconX, iconY, iconX, pinY, pinX, pinY);
+        else if (pinY == iconY) points = IntArrayList.of(pinX, pinY, slot.x, pinY);
+        else points = IntArrayList.of(pinX, pinY, iconX, pinY, iconX, iconY);
         return new Polyline(NetWidget.OVERLAY, RouteKind.CLEAR, points);
+    }
+
+    /** @return the area of {@code port} on the canvas. The area has the position of the node in this frame */
+    private Area slotOf(final PortWidget port) {
+        final NodeWidget node = nodeOf(port);
+        final Area nodeBox = placeNode(node, new Area());
+        final Area portArea = port.getArea();
+        final Area nodeArea = node.getArea();
+        return new Area(
+            nodeBox.x + portArea.x - nodeArea.x,
+            nodeBox.y + portArea.y - nodeArea.y,
+            portArea.w(),
+            portArea.h());
+    }
+
+    private @Nullable NodeWidget nodeOf(final PortWidget port) {
+        final UUID nodeId = port.getNode()
+            .getId();
+        return canvas.getNodeWidgets()
+            .get(nodeId);
     }
 
     /**
@@ -390,19 +506,12 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         else line = lineBetween(pinX, pinY, mouseX, mouseY);
 
         if (preview == null) {
-            preview = new NetWidget(this, NetWidget.OVERLAY, settings.headLength(), false);
+            preview = new NetWidget(this, NetWidget.OVERLAY, settings.headLength(), NetWidget.Shown.LINES);
             canvas.child(preview);
         }
         final int fill = port.getPort()
             .getArrowColor();
         preview.show(new NetParts(List.of(line)), fill);
-    }
-
-    private @Nullable NodeWidget nodeOf(final PortWidget port) {
-        final UUID nodeId = port.getNode()
-            .getId();
-        return canvas.getNodeWidgets()
-            .get(nodeId);
     }
 
     /** A line from the output end to the input end. The head of the line points east into the input end. */
@@ -443,5 +552,15 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         final Graph graph = canvas.getGraph();
         PlanAPI.recordEdit(graph, () -> graph.removeEdge(edge.getId()));
         PlanAPI.save();
+    }
+
+    private record ShownNet(NetWidget lines, NetWidget dots, NetWidget escapes) {
+
+        /** Disable the widgets outside {@code visible}. The draw pass of MUI2 skips a disabled widget. */
+        private void cull(final Area visible) {
+            lines.setEnabled(lines.bounds.isTouching(visible));
+            dots.setEnabled(dots.bounds.isTouching(visible));
+            escapes.setEnabled(escapes.bounds.isTouching(visible));
+        }
     }
 }
