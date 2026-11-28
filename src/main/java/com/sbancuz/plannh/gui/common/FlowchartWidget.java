@@ -135,6 +135,7 @@ public abstract class FlowchartWidget<T extends ParentWidget<T>, D extends Graph
             }
             return;
         }
+        final IWidget parentBeforeDrop = getParent();
         if (successful) {
             if (canvas.getGraph()
                 .isSnapToGrid()) {
@@ -153,7 +154,8 @@ public abstract class FlowchartWidget<T extends ParentWidget<T>, D extends Graph
         PlanAPI.undoHistory()
             .commitEdit(dragEditToken, canvas.getGraph());
         if (successful) {
-            canvas.getGraph()
+            // the balancer doesn't read positions. Joining or leaving a group can alter the balance
+            if (getParent() != parentBeforeDrop) canvas.getGraph()
                 .bumpVersion();
             PlanAPI.save();
         }

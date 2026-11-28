@@ -32,10 +32,11 @@ import it.unimi.dsi.fastutil.ints.IntSet;
  * <li>a moved node crosses a drawn route of the net</li>
  * <li>after {@link #settle}, when a node moved within the reach of the search windows of the net</li>
  * </ul>
- * {@link #update} routes dirty nets on the calling thread until the budget runs out, and starts one background job on
- * {@code worker} for the nets left over. The job routes against a snapshot of the chart. {@link #update} drops the
- * result of the job for a net whose edges changed after the snapshot, and for a net that {@link #update} routed on the
- * calling thread after the snapshot.
+ * A drawn net whose terminals moved is routed on the calling thread in the same {@link #update}, whatever the budget,
+ * so the arrows of a dragged node stay on the terminals. {@link #update} routes the other dirty nets on the calling
+ * thread until the budget runs out, and starts one background job on {@code worker} for the nets left over. The job
+ * routes against a snapshot of the chart. {@link #update} drops the result of the job for a net whose edges changed
+ * after the snapshot, and for a net that {@link #update} routed on the calling thread after the snapshot.
  *
  * <p>
  * The lanes of one net depend on the routes of the other nets. So when {@link #update} changes a route, the router
@@ -64,6 +65,7 @@ public final class ChartRouter {
     private Int2IntMap obstacleOf = new Int2IntOpenHashMap();
     private final Int2ObjectMap<NetState> nets = new Int2ObjectOpenHashMap<>();
     private final IntSet dirty = new IntLinkedOpenHashSet();
+    private final IntSet terminalsMoved = new IntLinkedOpenHashSet();
     private @Nullable CompletableFuture<JobResult> job;
 
     public ChartRouter(final RouteSettings settings, final Executor worker) {
@@ -160,7 +162,7 @@ public final class ChartRouter {
     }
 
     public boolean isBusy() {
-        return job != null || !dirty.isEmpty();
+        return job != null || !dirty.isEmpty() || !terminalsMoved.isEmpty();
     }
 
     /**
@@ -201,7 +203,7 @@ public final class ChartRouter {
             if (ends != null) resolved.add(ends);
         }
 
-        // nets with new or changed edges are dirty. Nets that are gone are removed
+        // a new net is dirty, and a drawn net with changed edges is in `terminalsMoved`. Nets that are gone are removed
         final IntSet present = new IntLinkedOpenHashSet();
         for (final List<EdgeEnds> netEdges : new NetPartition(resolved).nets()) {
             final int key = netEdges.get(0)
@@ -210,7 +212,9 @@ public final class ChartRouter {
             final NetState net = nets.computeIfAbsent(key, unused -> new NetState(key));
             if (net.edges.equals(netEdges)) continue;
             net.edges = netEdges;
-            if (!netEdges.equals(net.routedEdges)) dirty.add(key);
+            if (netEdges.equals(net.routedEdges)) continue;
+            if (net.drawn.isEmpty()) dirty.add(key);
+            else terminalsMoved.add(key);
         }
 
         final IntList gone = new IntArrayList();
@@ -218,6 +222,7 @@ public final class ChartRouter {
         for (int k = 0; k < gone.size(); k++) {
             nets.remove(gone.getInt(k));
             dirty.remove(gone.getInt(k));
+            terminalsMoved.remove(gone.getInt(k));
             listener.netRemoved(gone.getInt(k));
         }
         return !gone.isEmpty();
@@ -283,7 +288,14 @@ public final class ChartRouter {
 
     /** @return true when a net was routed */
     private boolean routeInPlace(final long deadline) {
-        boolean isRouted = false;
+        boolean isRouted = !terminalsMoved.isEmpty();
+        for (final int key : terminalsMoved) {
+            final NetState net = nets.get(key);
+            dirty.remove(key);
+            net.setRoutes(foreground.route(net.edges, obstacles, tightObstacles), revision);
+        }
+        terminalsMoved.clear();
+
         final IntIterator keys = dirty.iterator();
         while (keys.hasNext() && System.nanoTime() < deadline) {
             final NetState net = nets.get(keys.nextInt());

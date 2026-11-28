@@ -133,6 +133,52 @@ public final class ChartRouterTest {
     }
 
     @Test
+    public void theArrowsOfAMovedNodeEndOnTheNewTerminalsAfterOneUpdate() {
+        final Random random = new Random(11);
+        for (int seed = 0; seed < CHARTS; seed++) {
+            final Chart chart = new Chart(new SceneGenerator(seed, SETTINGS).generate(30));
+            final Queue<Runnable> queued = new ArrayDeque<>();
+            final Drawn drawn = new Drawn();
+            final ChartRouter router = new ChartRouter(SETTINGS, queued::add);
+            chart.putAll(router);
+            do {
+                router.update(UNLIMITED, drawn);
+                while (!queued.isEmpty()) queued.remove()
+                    .run();
+            } while (router.isBusy());
+
+            // one update with no budget, and the job of that update doesn't run
+            final int node = random.nextInt(chart.nodes.size());
+            chart.move(node, random.nextInt(81) - 40, random.nextInt(81) - 40);
+            router.putNode(node, chart.nodes.get(node));
+            router.update(0, drawn);
+
+            for (final EdgeSpec edge : chart.edges) {
+                final Anchor source = edge.source();
+                final Anchor target = edge.target();
+                if (!(source.node() == node || target.node() == node)) continue;
+
+                final Polyline line = lineOf(drawn, edge.id());
+                final Area sourceNode = chart.nodes.get(source.node());
+                final Area targetNode = chart.nodes.get(target.node());
+                final int last = line.size() - 1;
+                final String context = "seed " + seed + " edge " + edge.id() + " " + line;
+                assertEquals(sourceNode.x() + source.dx(), line.x(0), context);
+                assertEquals(sourceNode.y() + source.dy(), line.y(0), context);
+                assertEquals(targetNode.x() + target.dx(), line.x(last), context);
+                assertEquals(targetNode.y() + target.dy(), line.y(last), context);
+            }
+        }
+    }
+
+    private Polyline lineOf(final Drawn drawn, final int edgeId) {
+        for (final RoutedNet net : drawn.nets.values()) {
+            for (final Polyline route : net.routes()) if (route.edge.id() == edgeId) return route;
+        }
+        throw new AssertionError("edge " + edgeId + " has no route");
+    }
+
+    @Test
     public void aSingleEdgeGetsTheRouteOfTheSameEdgeAloneInTheChart() {
         for (int seed = 0; seed < CHARTS; seed++) {
             final Chart chart = new Chart(new SceneGenerator(seed, SETTINGS).generate(20));
