@@ -47,7 +47,7 @@ public final class LaneNudger {
     }
 
     /**
-     * @param tightObstacles the nodes padded by the clearance of {@link RouteSettings#tightened}
+     * @param tightObstacles the nodes padded by {@link RouteSettings#tightClearance}
      * @return the routes of each net in the order of {@code nets}. Blocked routes are unchanged
      */
     public List<List<Polyline>> nudge(final List<List<Polyline>> nets, final AreaIndex tightObstacles) {
@@ -137,8 +137,7 @@ public final class LaneNudger {
      */
     private void boundChannel(final Piece piece, final AreaIndex obstacles, final boolean vertical) {
         final int line = piece.segment.line();
-        final int extraClearance = settings.clearance() - settings.tightened()
-            .clearance();
+        final int extraClearance = settings.clearance() - settings.tightClearance();
         final int start = piece.low - extraClearance;
         final int span = piece.high - piece.low + 2 * extraClearance;
         final Area reach = vertical ? new Area(line - CHANNEL_REACH, start, 2 * CHANNEL_REACH, span)

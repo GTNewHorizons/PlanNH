@@ -18,7 +18,6 @@ import com.sbancuz.plannh.gui.route.NetParts;
 public final class FocusOverlay extends ParentWidget<FocusOverlay> {
 
     private final ArrowLayer layer;
-    private final int headLength;
 
     // the paths from the icons are under the routes, the routes under the junction dots, and the dots under the slots
     private final NetLayer escapes = new NetLayer("arrow.focus.escapes", NetWidget.Shown.DIMMED_LINES);
@@ -29,9 +28,8 @@ public final class FocusOverlay extends ParentWidget<FocusOverlay> {
         .size(0, 0);
     private final List<PartWidget> slots = new ArrayList<>();
 
-    public FocusOverlay(final ArrowLayer layer, final int headLength) {
+    public FocusOverlay(final ArrowLayer layer) {
         this.layer = layer;
-        this.headLength = headLength;
         name("arrow.focus");
         pos(0, 0);
         size(0, 0);
@@ -99,7 +97,7 @@ public final class FocusOverlay extends ParentWidget<FocusOverlay> {
         /** @return the widget {@code k}, enabled */
         private NetWidget widgetAt(final int k) {
             if (k == widgets.size()) {
-                final NetWidget widget = new NetWidget(layer, NetWidget.OVERLAY, headLength, shown);
+                final NetWidget widget = new NetWidget(layer, NetWidget.OVERLAY, shown);
                 widgets.add(widget);
                 parent.child(widget);
             }

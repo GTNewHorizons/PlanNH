@@ -385,9 +385,9 @@ plannh.solver.boundary_nothing=nothing crosses the boundary
 nei.options.plannh=PlanNH
 nei.options.plannh.appearance=Appearance
 nei.options.plannh.appearance.item_columns=Item Columns
-nei.options.plannh.appearance.item_columns.tip=NEI item-panel columns.\nMin: 6
+nei.options.plannh.appearance.item_columns.tip=NEI item-panel columns.\n§7Min: §e6
 nei.options.plannh.appearance.blur_strength=Blur Strength
-nei.options.plannh.appearance.blur_strength.tip=Background blur.\nRange: 0-255 (0 = off)
+nei.options.plannh.appearance.blur_strength.tip=Background blur.\n§7Range: §e0§7-§e255§7 (§e0§7 = off)
 nei.options.keys.plannh=PlanNH
 nei.options.keys.plannh.undo=Undo (Ctrl + key)
 nei.options.keys.plannh.redo=Redo (Ctrl + Shift + key)
@@ -403,14 +403,35 @@ nei.options.plannh.solver=Solver
 nei.options.plannh.solver.free_ingredients=Free Ingredients
 nei.options.plannh.solver.free_ingredients.tip=Skip missing-wire warnings for these ingredients.\nNames ignore case. Separate with semicolons.
 nei.options.plannh.solver.effort_percent=Solver Effort (%%)
-nei.options.plannh.solver.effort_percent.tip=Solver time budget. Higher takes longer.\nRange: 25-200%% (100%% = default)
+nei.options.plannh.solver.effort_percent.tip=Solver time budget. Higher takes longer.\n§7Range: §e25§7-§e200%%§7 (§e100%%§7 = default)
 nei.options.plannh.layout=Auto-Layout
 nei.options.plannh.layout.node_spacing=Node Spacing
-nei.options.plannh.layout.node_spacing.tip=Gap between machines in a column.\nRange: 10-80
+nei.options.plannh.layout.node_spacing.tip=Gap between machines in a column.\n§7Range: §e10§7-§e80
 nei.options.plannh.layout.layer_spacing=Layer Spacing
-nei.options.plannh.layout.layer_spacing.tip=Column gap. Raised if arrows need more room.\nRange: 40-200
+nei.options.plannh.layout.layer_spacing.tip=Column gap. Raised if arrows need more room.\n§7Range: §e40§7-§e200
 nei.options.plannh.layout.thoroughness=Thoroughness
-nei.options.plannh.layout.thoroughness.tip=Untangling effort. Higher takes longer.\nRange: 1-30
+nei.options.plannh.layout.thoroughness.tip=Untangling effort. Higher takes longer.\n§7Range: §e1§7-§e30
+nei.options.plannh.arrows=Arrows
+nei.options.plannh.arrows.width=Arrow Thickness
+nei.options.plannh.arrows.width.tip=How thick an arrow is, border included.\n§7Range: §e2§7-§e8
+nei.options.plannh.arrows.outline=Arrow Border
+nei.options.plannh.arrows.outline.tip=Thickness of the dark border on each side of an arrow.\n0 turns the border off.\n§7Range: §e0§7-§e2
+nei.options.plannh.arrows.corner_radius=Bend Roundness
+nei.options.plannh.arrows.corner_radius.tip=How round the bends of an arrow are.\n0 makes square bends.\n§7Range: §e0§7-§e12
+nei.options.plannh.arrows.head_length=Arrowhead Length
+nei.options.plannh.arrows.head_length.tip=How long the tip at the end of an arrow is.\n§7Range: §e3§7-§e16
+nei.options.plannh.arrows.head_width=Arrowhead Width
+nei.options.plannh.arrows.head_width.tip=How wide the tip at the end of an arrow is.\n§7Range: §e4§7-§e20
+nei.options.plannh.arrows.junction_radius=Split Dot Size
+nei.options.plannh.arrows.junction_radius.tip=Size of the dot where one arrow splits into several.\n§7Range: §e2§7-§e8
+nei.options.plannh.arrows.covered_opacity=Hidden Arrow Opacity (%%)
+nei.options.plannh.arrows.covered_opacity.tip=How visible the parts of an arrow under a machine are,\nwhen the hidden arrows are shown or an arrow is hovered.\n§7Range: §e10§7-§e100%%
+nei.options.plannh.arrows.clearance=Distance From Machines
+nei.options.plannh.arrows.clearance.tip=Space an arrow keeps from the machines it passes.\nBetween machines closer than this, arrows pass closer.\n§7Range: §e4§7-§e24
+nei.options.plannh.arrows.stub_length=Straight Start and End
+nei.options.plannh.arrows.stub_length.tip=How far an arrow runs straight out of an output,\nand straight into an input, before it turns.\n§7Range: §e4§7-§e40
+nei.options.plannh.arrows.lane_spacing=Distance Between Arrows
+nei.options.plannh.arrows.lane_spacing.tip=Space between arrows that run side by side.\n§7Range: §e2§7-§e16
 
 ## Summary panel
 plannh.summary.title.summary=Summary

@@ -56,10 +56,7 @@ public final class LaneNudgerTest {
     @Test
     public void twoNetsOnOneLineGetLanesOneSpacingApart() {
         // two edges whose routes both turn down at x = 207. The turn is far from both nodes
-        final AreaIndex padded = new AreaIndex(
-            NODES_APART,
-            SETTINGS.tightened()
-                .clearance());
+        final AreaIndex padded = new AreaIndex(NODES_APART, SETTINGS.tightClearance());
         final Polyline upper = new Polyline(0, RouteKind.CLEAR, zigzag(100, 40, 207, 340, 500));
         final Polyline lower = new Polyline(1, RouteKind.CLEAR, zigzag(100, 80, 207, 380, 500));
 
@@ -74,10 +71,7 @@ public final class LaneNudgerTest {
 
     @Test
     public void tightRoutesOnOneLineGetLanesToo() {
-        final AreaIndex padded = new AreaIndex(
-            NODES_APART,
-            SETTINGS.tightened()
-                .clearance());
+        final AreaIndex padded = new AreaIndex(NODES_APART, SETTINGS.tightClearance());
         final Polyline upper = new Polyline(0, RouteKind.TIGHT, zigzag(100, 40, 207, 340, 500));
         final Polyline lower = new Polyline(1, RouteKind.TIGHT, zigzag(100, 80, 207, 380, 500));
 
@@ -95,10 +89,7 @@ public final class LaneNudgerTest {
         // four nets turn down on one line in a gap that fits three lanes outside the clearance and four inside
         final int gap = 40;
         final List<Area> nodes = List.of(new Area(0, 0, 100, 300), new Area(100 + gap, 0, 100, 300));
-        final AreaIndex padded = new AreaIndex(
-            nodes,
-            SETTINGS.tightened()
-                .clearance());
+        final AreaIndex padded = new AreaIndex(nodes, SETTINGS.tightClearance());
         final List<List<Polyline>> nets = new ArrayList<>();
         for (int net = 0; net < 4; net++) {
             final IntList points = zigzag(100, 40 + net * 10, 100 + gap / 2, 200 + net * 10, 100 + gap);
@@ -119,10 +110,7 @@ public final class LaneNudgerTest {
 
     @Test
     public void aSingleNetStaysWhereTheRouterPutIt() {
-        final AreaIndex padded = new AreaIndex(
-            NODES_APART,
-            SETTINGS.tightened()
-                .clearance());
+        final AreaIndex padded = new AreaIndex(NODES_APART, SETTINGS.tightClearance());
         final Polyline line = new Polyline(0, RouteKind.CLEAR, zigzag(100, 40, 207, 340, 500));
         final List<List<Polyline>> nudged = new LaneNudger(SETTINGS).nudge(List.of(List.of(line)), padded);
 
@@ -135,10 +123,7 @@ public final class LaneNudgerTest {
     public void lanesOnSeparateLinesStayWhereTheRouterPutThem() {
         // two zigzags turn down on lines 90 apart. Both lines are in the gap between the nodes, and the zigzags don't
         // cross
-        final AreaIndex padded = new AreaIndex(
-            NODES_APART,
-            SETTINGS.tightened()
-                .clearance());
+        final AreaIndex padded = new AreaIndex(NODES_APART, SETTINGS.tightClearance());
         final Polyline near = new Polyline(0, RouteKind.CLEAR, zigzag(100, 80, 200, 380, 500));
         final Polyline far = new Polyline(1, RouteKind.CLEAR, zigzag(100, 40, 290, 340, 500));
         final List<List<Polyline>> nets = List.of(List.of(near), List.of(far));
@@ -161,12 +146,8 @@ public final class LaneNudgerTest {
         final Polyline stub = new Polyline(0, RouteKind.CLEAR, stubPoints);
         final Polyline loop = new Polyline(1, RouteKind.CLEAR, loopPoints);
         final List<List<Polyline>> nets = List.of(List.of(stub), List.of(loop));
-        final List<List<Polyline>> nudged = new LaneNudger(SETTINGS).nudge(
-            nets,
-            new AreaIndex(
-                List.of(),
-                SETTINGS.tightened()
-                    .clearance()));
+        final List<List<Polyline>> nudged = new LaneNudger(SETTINGS)
+            .nudge(nets, new AreaIndex(List.of(), SETTINGS.tightClearance()));
 
         final Polyline middle = nudged.get(1)
             .get(0);

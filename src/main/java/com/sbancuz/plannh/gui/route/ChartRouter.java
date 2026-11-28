@@ -192,10 +192,7 @@ public final class ChartRouter {
             obstacleOf.put(nodeIds.getInt(k), k);
         }
         obstacles = new AreaIndex(sortedNodes, settings.clearance());
-        tightObstacles = new AreaIndex(
-            sortedNodes,
-            settings.tightened()
-                .clearance());
+        tightObstacles = new AreaIndex(sortedNodes, settings.tightClearance());
 
         final List<EdgeEnds> resolved = new ArrayList<>();
         for (final EdgeSpec edge : edges.values()) {

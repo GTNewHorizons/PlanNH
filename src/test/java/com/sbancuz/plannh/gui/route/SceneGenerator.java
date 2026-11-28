@@ -63,14 +63,7 @@ public final class SceneGenerator {
         }
 
         final AreaIndex padded = new AreaIndex(nodes, settings.clearance());
-        return new Scene(
-            nodes,
-            padded,
-            new AreaIndex(
-                nodes,
-                settings.tightened()
-                    .clearance()),
-            edges);
+        return new Scene(nodes, padded, new AreaIndex(nodes, settings.tightClearance()), edges);
     }
 
     private List<Terminal> terminalsOf(final Area node, final int id, final Terminal.Side side, final int count) {
@@ -96,7 +89,7 @@ public final class SceneGenerator {
 
     /**
      * A chart to route. The padded areas are the nodes grown by {@link RouteSettings#clearance}, and the tight areas by
-     * the clearance of {@link RouteSettings#tightened}.
+     * {@link RouteSettings#tightClearance}.
      */
     public record Scene(List<Area> nodes, AreaIndex padded, AreaIndex tightPadded, List<EdgeEnds> edges) {
 

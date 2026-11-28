@@ -24,6 +24,7 @@ public final class NEISettings {
         AppearanceConfig.register();
         SolverConfig.register();
         LayoutConfig.register();
+        ArrowsConfig.register();
         KeybindsConfig.register();
         registered = true;
     }

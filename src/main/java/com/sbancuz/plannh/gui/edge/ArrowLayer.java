@@ -28,6 +28,7 @@ import com.sbancuz.plannh.gui.route.RouteKind;
 import com.sbancuz.plannh.gui.route.RouteListener;
 import com.sbancuz.plannh.gui.route.RouteSettings;
 import com.sbancuz.plannh.gui.route.RoutedNet;
+import com.sbancuz.plannh.nei.config.ArrowsConfig;
 
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -63,8 +64,10 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     private static final int SETTLE_FRAMES = 10;
 
     private final CanvasWidget canvas;
-    private final RouteSettings settings = RouteSettings.DEFAULT;
-    private final ChartRouter router = new ChartRouter(settings, ForkJoinPool.commonPool());
+    private RouteSettings settings = ArrowsConfig.routeSettings();
+    private ChartRouter router = new ChartRouter(settings, ForkJoinPool.commonPool());
+    @Getter
+    private ArrowStyle style = ArrowsConfig.style();
 
     // each node and edge of the chart has an int id in the router
     private final Object2IntMap<UUID> nodeIds = new Object2IntOpenHashMap<>();
@@ -122,6 +125,13 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
      */
     public void sync() {
         frame++;
+        // `resetRouter()` routes every net again when the route settings change
+        final RouteSettings configured = ArrowsConfig.routeSettings();
+        if (!configured.equals(settings)) resetRouter(configured);
+        final ArrowStyle configuredStyle = ArrowsConfig.style();
+        final boolean isRestyled = !configuredStyle.equals(style);
+        style = configuredStyle;
+
         final boolean isMoved = putNodes();
         removeMissingNodes();
 
@@ -135,8 +145,9 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         final boolean isCoveredShown = graph.isShowCoveredArrows();
         final boolean isToggled = isCoveredShown != covered.isEnabled();
         covered.setEnabled(isCoveredShown);
-        if (isToggled) {
+        if (isToggled || isRestyled) {
             for (final RoutedNet net : routed.values()) showNet(net, nets.get(net.key()));
+            isFocusStale = true;
         }
         router.update(ROUTE_BUDGET_NANOS, this);
 
@@ -147,6 +158,17 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
 
         cullNets();
         updateFocus();
+    }
+
+    /** Route every net again with {@code configured}. The nodes and the edges go to a new router on this sync. */
+    private void resetRouter(final RouteSettings configured) {
+        settings = configured;
+        router = new ChartRouter(configured, ForkJoinPool.commonPool());
+        final IntList keys = new IntArrayList(nets.keySet());
+        for (int k = 0; k < keys.size(); k++) netRemoved(keys.getInt(k));
+        nodeSizes.clear();
+        syncedGraph = null;
+        previewTarget = null;
     }
 
     /** @return true when the size of a node changed, so the anchors of the pins of the node can change */
@@ -274,13 +296,9 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     public void netChanged(final RoutedNet net) {
         ShownNet shown = nets.get(net.key());
         if (shown == null) {
-            final NetWidget netLines = new NetWidget(this, net.key(), settings.headLength(), NetWidget.Shown.LINES);
-            final NetWidget netDots = new NetWidget(this, net.key(), settings.headLength(), NetWidget.Shown.DOTS);
-            final NetWidget netEscapes = new NetWidget(
-                this,
-                NetWidget.OVERLAY,
-                settings.headLength(),
-                NetWidget.Shown.DIMMED_LINES);
+            final NetWidget netLines = new NetWidget(this, net.key(), NetWidget.Shown.LINES);
+            final NetWidget netDots = new NetWidget(this, net.key(), NetWidget.Shown.DOTS);
+            final NetWidget netEscapes = new NetWidget(this, NetWidget.OVERLAY, NetWidget.Shown.DIMMED_LINES);
             shown = new ShownNet(netLines, netDots, netEscapes);
             nets.put(net.key(), shown);
             lines.child(netLines);
@@ -374,7 +392,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         }
 
         if (focus == null) {
-            focus = new FocusOverlay(this, settings.headLength());
+            focus = new FocusOverlay(this);
             canvas.child(focus);
         }
         focus.show(shown, slots);
@@ -506,7 +524,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         else line = lineBetween(pinX, pinY, mouseX, mouseY);
 
         if (preview == null) {
-            preview = new NetWidget(this, NetWidget.OVERLAY, settings.headLength(), NetWidget.Shown.LINES);
+            preview = new NetWidget(this, NetWidget.OVERLAY, NetWidget.Shown.LINES);
             canvas.child(preview);
         }
         final int fill = port.getPort()
