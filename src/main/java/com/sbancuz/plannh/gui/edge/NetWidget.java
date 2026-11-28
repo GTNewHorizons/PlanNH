@@ -10,6 +10,7 @@ import java.util.Set;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.drawable.Circle;
 import com.cleanroommc.modularui.drawable.Rectangle;
+import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.gui.PlannhColors;
@@ -22,6 +23,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import lombok.Getter;
 
 /**
  * The widgets of one net. Each {@link ArrowPart} of the net has one {@link PartWidget}. {@link #show} keeps the widget
@@ -33,25 +35,36 @@ import it.unimi.dsi.fastutil.longs.LongSet;
  */
 public final class NetWidget extends ParentWidget<NetWidget> {
 
+    /** The key of a net that is drawn over the nodes. The parts of the net aren't interactive. */
+    public static final int OVERLAY = -1;
+
     private static final int STROKE = 4;
     private static final int OUTLINE = 1;
     private static final int CORNER_RADIUS = 4;
     private static final int HEAD_HALF_WIDTH = 4;
     private static final int JUNCTION_RADIUS = 3;
+    private static final float COVERED_ALPHA = 0.45f;
 
     private final ArrowLayer layer;
+    @Getter
+    private final int key;
     private final int headLength;
+    private final boolean isDimmed;
 
     private final Map<ArrowPart, PartWidget> shown = new HashMap<>();
+    private int color;
     private int fill;
     private int outline;
 
     /** The bounds of the shown parts. Callers must not change the area. */
     public final RouteArea bounds = new RouteArea(new Area());
 
-    public NetWidget(final ArrowLayer layer, final int headLength) {
+    /** @param isDimmed true to show the parts at {@link #COVERED_ALPHA} */
+    public NetWidget(final ArrowLayer layer, final int key, final int headLength, final boolean isDimmed) {
         this.layer = layer;
+        this.key = key;
         this.headLength = headLength;
+        this.isDimmed = isDimmed;
         name("arrow.net");
         pos(0, 0);
         size(0, 0);
@@ -62,9 +75,14 @@ public final class NetWidget extends ParentWidget<NetWidget> {
      * {@link PlannhColors#outlineFor}.
      */
     public void show(final NetParts parts, final int color) {
-        final boolean isRecoloured = color != fill;
+        final boolean isRecoloured = color != this.color;
+        this.color = color;
         fill = color;
         outline = PlannhColors.outlineFor(color);
+        if (isDimmed) {
+            fill = Color.withAlpha(fill, COVERED_ALPHA);
+            outline = Color.withAlpha(outline, COVERED_ALPHA);
+        }
 
         // widgets of parts that are gone, or of every part when the colours changed
         final Set<ArrowPart> next = new HashSet<>(parts.segments());
@@ -105,7 +123,7 @@ public final class NetWidget extends ParentWidget<NetWidget> {
             PartWidget widget = kept;
             if (widget == null && !spare.isEmpty()) widget = spare.remove(spare.size() - 1);
             if (widget == null) {
-                widget = new PartWidget(layer);
+                widget = new PartWidget(layer, key != OVERLAY);
                 child(widget);
             }
             shown.put(part, widget);

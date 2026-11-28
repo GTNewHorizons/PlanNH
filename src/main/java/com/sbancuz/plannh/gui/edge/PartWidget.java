@@ -13,25 +13,37 @@ import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.gui.route.ArrowPart;
 
+import lombok.Getter;
+
 /**
  * The widget of one {@link ArrowPart}. A left click on a part of one edge removes the edge. A trunk belongs to more
  * than one edge, so a left click on a trunk doesn't remove an edge. The player gets a message with the number of edges
  * on the trunk instead.
+ *
+ * <p>
+ * A widget that isn't interactive is drawn over the nodes. Such a widget is a part of the edges under the mouse or of
+ * the preview, and the mouse passes through the widget to the widgets below.
  */
 public final class PartWidget extends Widget<PartWidget> implements Interactable {
 
     private final ArrowLayer layer;
+    private final boolean isInteractive;
+    @Getter
     private @Nullable ArrowPart part;
     private final Area placed = new Area();
 
-    public PartWidget(final ArrowLayer layer) {
+    public PartWidget(final ArrowLayer layer, final boolean isInteractive) {
         this.layer = layer;
+        this.isInteractive = isInteractive;
         name("arrow.part");
-        tooltipBuilder(this::writeTooltip);
+        if (isInteractive) tooltipBuilder(this::writeTooltip);
     }
 
-    /** Show {@code shownPart} in {@code box}. {@code layers} draw from the bottom up. */
-    public void show(final ArrowPart shownPart, final Area box, final IDrawable... layers) {
+    /**
+     * Show {@code shownPart} in {@code box}. {@code layers} are drawn from the bottom up. {@code shownPart} is null for
+     * a widget that isn't a part of a net, such as the light over the slot of an icon.
+     */
+    public void show(@Nullable final ArrowPart shownPart, final Area box, final IDrawable... layers) {
         part = shownPart;
         placed.set(box.x, box.y, box.w(), box.h());
         // `drawTree()` of MUI2 calls `drawBackground()` on each child before the layout of any child, and
@@ -57,7 +69,7 @@ public final class PartWidget extends Widget<PartWidget> implements Interactable
 
     @Override
     public @NotNull Result onMousePressed(final int mouseButton) {
-        if (mouseButton != 0 || part == null) return Result.IGNORE;
+        if (!(mouseButton == 0 && isInteractive && part != null)) return Result.IGNORE;
 
         if (part.isTrunk()) PlanAPI.showMessage(
             "plannh.gui.arrow.shared",
@@ -71,6 +83,6 @@ public final class PartWidget extends Widget<PartWidget> implements Interactable
 
     @Override
     public boolean canHover() {
-        return !getContext().hasDraggable();
+        return isInteractive && !getContext().hasDraggable();
     }
 }

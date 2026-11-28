@@ -1,11 +1,13 @@
 package com.sbancuz.plannh.gui.edge;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ForkJoinPool;
 
 import javax.annotation.Nullable;
 
+import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.api.PlanAPI;
@@ -17,6 +19,7 @@ import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.node.PortWidget;
 import com.sbancuz.plannh.gui.route.Anchor;
+import com.sbancuz.plannh.gui.route.ArrowPart;
 import com.sbancuz.plannh.gui.route.ChartRouter;
 import com.sbancuz.plannh.gui.route.EdgeSpec;
 import com.sbancuz.plannh.gui.route.NetParts;
@@ -43,7 +46,8 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
  *
  * <p>
  * The layer is the first child of the canvas, so the arrows are under the nodes. The layer stays when the canvas
- * rebuilds the other widgets, so an undo reroutes only the nets that the undo changed.
+ * rebuilds the other widgets, so an undo reroutes only the nets that the undo changed. The edges under the mouse and
+ * the preview of a new edge are children of the canvas after the nodes, so they are drawn over the nodes.
  */
 public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteListener {
 
@@ -72,6 +76,14 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     private long syncedVersion;
 
     private final Int2ObjectMap<NetWidget> nets = new Int2ObjectOpenHashMap<>();
+    private final Int2ObjectMap<RoutedNet> routed = new Int2ObjectOpenHashMap<>();
+
+    // the part under the mouse, and whether the net of the part changed since the focus was shown
+    private @Nullable FocusOverlay focus;
+    private @Nullable ArrowPart focusedPart;
+    private int focusedNet = NetWidget.OVERLAY;
+    private boolean isFocusStale;
+
     private @Nullable NetWidget preview;
 
     public ArrowLayer(final CanvasWidget canvas) {
@@ -99,40 +111,43 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         router.update(ROUTE_BUDGET_NANOS, this);
 
         cullNets();
+        updateFocus();
     }
 
     /** @return true when the size of a node changed, so the anchors of the pins of the node can change */
     private boolean putNodes() {
-        final Area canvasArea = canvas.getArea();
         boolean isResized = false;
         for (final FlowchartWidget<?, ?> widget : canvas.getFlowchartWidgets()
             .values()) {
             final Area area = widget.getArea();
             if (!(widget.isObstacle() && area.w() > 0 && area.h() > 0)) continue;
 
-            // the data has the position of this frame. The area of the parent is from the last layout
             final int id = idOf(
                 nodeIds,
                 widget.getData()
                     .getId());
-            box.set(
-                area.x - area.rx
-                    + widget.getData()
-                        .getX()
-                    - canvasArea.x,
-                area.y - area.ry
-                    + widget.getData()
-                        .getY()
-                    - canvasArea.y,
-                area.w(),
-                area.h());
-            router.putNode(id, box);
+            router.putNode(id, placeNode(widget, box));
             nodeSeenAt.put(id, frame);
 
             final long size = ((long) area.w() << Integer.SIZE) | area.h();
             if (nodeSizes.put(id, size) != size) isResized = true;
         }
         return isResized;
+    }
+
+    /**
+     * Set {@code into} to the area of {@code widget} on the canvas. The data has the position of this frame. The area
+     * of the parent is from the last layout.
+     */
+    private Area placeNode(final FlowchartWidget<?, ?> widget, final Area into) {
+        final Area area = widget.getArea();
+        final Area canvasArea = canvas.getArea();
+        final int x = widget.getData()
+            .getX();
+        final int y = widget.getData()
+            .getY();
+        into.set(area.x - area.rx + x - canvasArea.x, area.y - area.ry + y - canvasArea.y, area.w(), area.h());
+        return into;
     }
 
     private void removeMissingNodes() {
@@ -224,10 +239,12 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     public void netChanged(final RoutedNet net) {
         NetWidget widget = nets.get(net.key());
         if (widget == null) {
-            widget = new NetWidget(this, settings.headLength());
+            widget = new NetWidget(this, net.key(), settings.headLength(), false);
             nets.put(net.key(), widget);
             child(widget);
         }
+        routed.put(net.key(), net);
+        if (net.key() == focusedNet) isFocusStale = true;
 
         // the net has the colour of the ingredient of the edge with the lowest id
         final int fill = arrowColorOf(edges.get(net.key()));
@@ -238,6 +255,8 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     public void netRemoved(final int key) {
         final NetWidget widget = nets.remove(key);
         if (widget != null) remove(widget);
+        routed.remove(key);
+        if (key == focusedNet) isFocusStale = true;
     }
 
     private int arrowColorOf(@Nullable final Edge edge) {
@@ -249,6 +268,89 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         return output == null ? PlannhColors.OUTLINE_DARK.getColor()
             : output.getPort()
                 .getArrowColor();
+    }
+
+    /**
+     * Show the edge under the mouse over the nodes. When the mouse is on a part of one edge, the overlay has the whole
+     * edge. When the mouse is on a trunk, the overlay has the whole net.
+     */
+    private void updateFocus() {
+        final IWidget hovered = getContext().getHovered();
+        // the hovered widgets are from the start of the frame. A reroute since then can remove the hovered part
+        final ArrowPart part = hovered instanceof PartWidget widget && widget.isValid() ? widget.getPart() : null;
+        if (part == focusedPart && !isFocusStale) return;
+
+        focusedPart = part;
+        isFocusStale = false;
+        final RoutedNet net = part != null && hovered.getParent() instanceof NetWidget netWidget
+            ? routed.get(netWidget.getKey())
+            : null;
+        focusedNet = net == null ? NetWidget.OVERLAY : net.key();
+        if (net == null) {
+            if (focus != null) focus.setEnabled(false);
+            return;
+        }
+
+        // the routes of the focused edges, and the paths from the icons to the pins
+        final List<Polyline> routes = new ArrayList<>();
+        final List<Polyline> escapes = new ArrayList<>();
+        final List<Area> slots = new ArrayList<>();
+        for (final Polyline route : net.routes()) {
+            if (!(part.isTrunk() || part.edgeIds()
+                .contains(route.edge.id()))) continue;
+            routes.add(route);
+            addEscapes(edges.get(route.edge.id()), escapes, slots);
+        }
+
+        if (focus == null) {
+            focus = new FocusOverlay(this, settings.headLength());
+            canvas.child(focus);
+        }
+        focus.show(new NetParts(routes), new NetParts(escapes, false), arrowColorOf(edges.get(net.key())), slots);
+    }
+
+    /** Add the paths from the icons of {@code edge} to the pins, and the slots of the icons. */
+    private void addEscapes(@Nullable final Edge edge, final List<Polyline> escapes, final List<Area> slots) {
+        if (edge == null) return;
+
+        final NodeWidget source = canvas.getNodeWidgets()
+            .get(edge.getSourceNodeId());
+        final NodeWidget target = canvas.getNodeWidgets()
+            .get(edge.getTargetNodeId());
+        final PortWidget output = source == null ? null : source.getPortWidget(edge.getSourceOutputIndex(), false);
+        final PortWidget input = target == null ? null : target.getPortWidget(edge.getTargetInputIndex(), true);
+        if (output == null || input == null) return;
+
+        escapes.add(escapeOf(source, output, slots));
+        escapes.add(escapeOf(target, input, slots));
+    }
+
+    /**
+     * The path from the icon of {@code port} to the pin: straight to the side for a pin at the height of the icon, or
+     * up to the height of the pin first. The path runs from the icon to the pin for an output, and from the pin to the
+     * icon for an input. Add the slot of the icon to {@code slots}.
+     */
+    private Polyline escapeOf(final NodeWidget node, final PortWidget port, final List<Area> slots) {
+        final boolean isInput = port.isInput();
+        final Anchor anchor = anchorOf(node, port, isInput);
+        final Area nodeBox = placeNode(node, new Area());
+        final Area portArea = port.getArea();
+        final Area nodeArea = node.getArea();
+
+        final Area slot = new Area(
+            nodeBox.x + portArea.x - nodeArea.x,
+            nodeBox.y + portArea.y - nodeArea.y,
+            portArea.w(),
+            portArea.h());
+        slots.add(slot);
+
+        final int iconX = slot.x + slot.w() / 2;
+        final int iconY = slot.y + slot.h() / 2;
+        final int pinX = nodeBox.x + anchor.dx();
+        final int pinY = nodeBox.y + anchor.dy();
+        final IntList points = isInput ? IntArrayList.of(pinX, pinY, iconX, pinY, iconX, iconY)
+            : IntArrayList.of(iconX, iconY, iconX, pinY, pinX, pinY);
+        return new Polyline(NetWidget.OVERLAY, RouteKind.CLEAR, points);
     }
 
     /**
@@ -274,13 +376,10 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         final int targetY = isInput ? pinY : mouseY;
         final int middleX = (sourceX + targetX) / 2;
         final IntList points = IntArrayList.of(sourceX, sourceY, middleX, sourceY, middleX, targetY, targetX, targetY);
-
-        // the preview isn't an edge of the chart
-        final int PREVIEW_EDGE = -1;
-        final Polyline line = new Polyline(PREVIEW_EDGE, RouteKind.CLEAR, points);
+        final Polyline line = new Polyline(NetWidget.OVERLAY, RouteKind.CLEAR, points);
 
         if (preview == null) {
-            preview = new NetWidget(this, settings.headLength());
+            preview = new NetWidget(this, NetWidget.OVERLAY, settings.headLength(), false);
             canvas.child(preview);
         }
         final int fill = PlannhColors.OUTLINE_LIGHT.getColor();

@@ -31,6 +31,13 @@ public final class NetParts {
     private final Long2ObjectMap<List<int[]>> runs = new Long2ObjectOpenHashMap<>();
 
     public NetParts(final List<Polyline> routes) {
+        this(routes, true);
+    }
+
+    /**
+     * @param hasHeads false for routes that don't end on an input terminal, such as the path from an icon to a terminal
+     */
+    public NetParts(final List<Polyline> routes, final boolean hasHeads) {
         // runs per line, and the bends of every route
         final LongList bends = new LongArrayList();
         for (final Polyline line : routes) {
@@ -65,7 +72,7 @@ public final class NetParts {
             }
         }
 
-        addHeads(routes);
+        if (hasHeads) addHeads(routes);
         cutSegments();
         points.sort(
             Comparator.comparing(ArrowPart.Point::kind)

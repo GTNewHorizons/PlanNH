@@ -77,6 +77,21 @@ public final class NetPartsTest {
     }
 
     @Test
+    public void partsWithoutHeadsAreThePartsWithHeadsLessTheHeads() {
+        for (int seed = 0; seed < CHARTS; seed++) {
+            for (final List<Polyline> net : routedNets(seed)) {
+                final NetParts withHeads = new NetParts(net);
+                final NetParts withoutHeads = new NetParts(net, false);
+                final List<ArrowPart.Point> expected = new ArrayList<>(withHeads.points());
+                expected.removeIf(point -> point.kind() == ArrowPart.PointKind.HEAD);
+
+                assertEquals(withHeads.segments(), withoutHeads.segments(), "seed " + seed);
+                assertEquals(expected, withoutHeads.points(), "seed " + seed);
+            }
+        }
+    }
+
+    @Test
     public void fanOutHasOneJunctionAndAShortTrunk() {
         // one output at (100, 50). Both branches share the trunk to x = 200. The lower branch turns south at x = 200
         final Terminal output = new Terminal(100, 50, Terminal.Side.OUTPUT, 0);
