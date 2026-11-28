@@ -35,7 +35,10 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
  */
 public final class NetRouter {
 
-    private static final int[] WINDOW_MARGINS = { 48, 160, 480 };
+    /** How far the widest search window reaches past the stub ends of a net. */
+    public static final int MAX_WINDOW_MARGIN = 480;
+
+    private static final int[] WINDOW_MARGINS = { 48, 160, MAX_WINDOW_MARGIN };
 
     private static final Comparator<Terminal> TERMINAL_ORDER = Comparator.comparingInt(Terminal::x)
         .thenComparingInt(Terminal::y)

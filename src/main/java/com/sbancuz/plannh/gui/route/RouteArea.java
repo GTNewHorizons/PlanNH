@@ -27,4 +27,8 @@ public final class RouteArea extends Area {
         }
         return true;
     }
+
+    public boolean isTouching(final Area other) {
+        return x <= other.ex() && other.x <= ex() && y <= other.ey() && other.y <= ey();
+    }
 }
