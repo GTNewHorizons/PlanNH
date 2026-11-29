@@ -6,4 +6,13 @@ repositories {
     maven {
         url "https://maven.neoforged.net/releases/"
     }
+    // GTNH's spark fork is published only as GitHub release assets
+    ivy {
+        url "https://github.com/"
+        patternLayout {
+            artifact "[organisation]/[module]/releases/download/[revision]/spark-forge1710-1.10-SNAPSHOT-[classifier].[ext]"
+        }
+        metadataSources { artifact() }
+        content { includeModule("GTNewHorizons", "spark") }
+    }
 }

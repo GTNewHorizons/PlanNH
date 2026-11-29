@@ -13,6 +13,7 @@ import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.menu.Menu;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
+import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.gui.summary.SummaryWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.nei.config.AppearanceConfig;
@@ -168,6 +169,12 @@ public class FlowchartScreen extends ModularScreen {
             else canvas.redoGraph();
             return true;
         }
-        return super.onKeyPressed(typedChar, keyCode);
+        // a focused text field takes the key first
+        if (super.onKeyPressed(typedChar, keyCode)) return true;
+        if (!KeybindsConfig.isCoveredArrowsToggle(keyCode)) return false;
+
+        final Graph graph = canvas.getGraph();
+        graph.setShowCoveredArrows(!graph.isShowCoveredArrows());
+        return true;
     }
 }

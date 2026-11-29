@@ -1,9 +1,7 @@
 package com.sbancuz.plannh.gui;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -24,14 +22,15 @@ import com.cleanroommc.modularui.drawable.Stencil;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
+import com.cleanroommc.modularui.utils.HoveredWidgetList;
 import com.cleanroommc.modularui.widget.ParentWidget;
+import com.cleanroommc.modularui.widget.WidgetTree;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.cleanroommc.modularui.widgets.menu.Menu;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.client.ScreenEffect;
 import com.sbancuz.plannh.client.UIBlurEffect;
-import com.sbancuz.plannh.data.flowchart.Edge;
 import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.GraphData;
 import com.sbancuz.plannh.data.flowchart.Group;
@@ -42,7 +41,7 @@ import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.UndoHistory;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.drawable.ButtonFrame;
-import com.sbancuz.plannh.gui.edge.ArrowWidget;
+import com.sbancuz.plannh.gui.edge.ArrowLayer;
 import com.sbancuz.plannh.gui.group.GroupAreaWidget;
 import com.sbancuz.plannh.gui.group.GroupWidget;
 import com.sbancuz.plannh.gui.layout.ChartLayouter;
@@ -53,7 +52,6 @@ import com.sbancuz.plannh.gui.node.PortWidget;
 import com.sbancuz.plannh.gui.note.NoteWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.nei.config.AppearanceConfig;
-import com.sbancuz.plannh.nei.config.DebugConfig;
 
 import codechicken.nei.recipe.IRecipeHandler;
 import lombok.Getter;
@@ -76,25 +74,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     private static final float ZOOM_MIN = 0.1f;
     private static final float ZOOM_MAX = 5.0f;
 
-    // Orthogonal arrow routing (world-space units).
-    /** Arrow-router granularity and node clearance, in world units. Both are the router's to define. */
-    public static final int ROUTE_CELL = 6;
-    public static final int ROUTE_MARGIN = 12;
-    private static final ArrowRouter ARROW_ROUTER = new ArrowRouter(ROUTE_CELL, ROUTE_MARGIN);
-
-    /**
-     * The narrowest gap between two columns of machines the arrow router can still turn in.
-     *
-     * <p>
-     * Asked of the router rather than restated, because these are its numbers. Auto-layout needs the
-     * figure to size its inter-column spacing, and an earlier attempt transcribed the answer into the layout
-     * settings as 24 - commented as "twice the margin plus one cell", which is 30 - and then never called
-     * the check from anywhere in production.
-     */
-    public static int requiredRouteCorridor() {
-        return ARROW_ROUTER.requiredCorridor();
-    }
-
     /**
      * Arranges the chart. Constructed with the engine so nothing here names a concrete implementation.
      */
@@ -110,7 +89,14 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     @Getter
     private final Map<UUID, FlowchartWidget<?, ?>> flowchartWidgets = new HashMap<>();
     @Getter
-    private final Map<UUID, ArrowWidget> arrowWidgets = new HashMap<>();
+    private final ArrowLayer arrows = new ArrowLayer(this);
+    /**
+     * The notes, groups and nodes. In MUI2, the backgrounds of all children of a widget are drawn before the contents
+     * of any child, so the nodes are in {@code content} to be drawn over the whole {@link #arrows}.
+     */
+    @Getter
+    private final ParentWidget<?> content = new ParentWidget<>().name("canvas.content")
+        .size(0);
 
     private boolean panning = false;
     private int panStartMouseX, panStartMouseY;
@@ -128,8 +114,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     private final ModularPanel panel;
 
     private final ScreenEffect effect = new UIBlurEffect();
-
-    private boolean needsReroute = true;
 
     public CanvasWidget(Menu<?> menu, ModularPanel panel) {
         this(menu, panel, new ElkLayoutStrategy());
@@ -153,6 +137,9 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         widgetTheme(PlannhThemes.CANVAS);
 
         contextMenu = menu;
+        child(arrows);
+        child(content);
+        child(arrows.getCovered());
         rebuildWidgets();
 
         background(new DynamicDrawable(() -> new Rectangle().color(getBackgroundColor())));
@@ -171,7 +158,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
             addedFeedsOrigin ? origin.getX() - originW - AUTO_PLACE_GAP_X : origin.getX() + originW + AUTO_PLACE_GAP_X);
         final int baseY = Math.round(origin.getY());
 
-        final int[] spot = findFreeSpot(baseX, baseY, NODE_W_ESTIMATE, NODE_H_ESTIMATE, this, null);
+        final int[] spot = findFreeSpot(baseX, baseY, NODE_W_ESTIMATE, NODE_H_ESTIMATE, content, null);
         added.setX(spot[0]);
         added.setY(spot[1]);
     }
@@ -278,16 +265,17 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     }
 
     /**
-     * One entry point, not three: removeAll() drops every child, so a partial rebuild loses the rest.
+     * Rebuild the notes, groups and nodes in one call. The rebuild empties {@link #content}, so a rebuild of one kind
+     * of widget would lose the other kinds.
      */
     private void rebuildWidgets() {
-        removeAll();
+        arrows.hidePreview();
+        content.removeAll();
         flowchartWidgets.clear();
         nodeWidgets.clear(); // needs to be here since groups can also add nodes
         rebuildNoteWidgets();
         rebuildGroupWidgets();
         rebuildNodeWidgets();
-        rebuildArrowWidgets();
     }
 
     public void undoGraph() {
@@ -331,6 +319,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         restored.setPanX(graph.getPanX());
         restored.setPanY(graph.getPanY());
         restored.setSnapToGrid(graph.isSnapToGrid());
+        restored.setShowCoveredArrows(graph.isShowCoveredArrows());
         restored.setBalanceMode(graph.getBalanceMode());
         restored.setUndoHistory(graph.getUndoHistory());
         try {
@@ -369,36 +358,19 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     public void rebuildNoteWidgets() {
         for (final Note note : graph.getNotes()
-            .values()) child(new NoteWidget(this, note));
+            .values()) content.child(new NoteWidget(this, note));
     }
 
     public void rebuildGroupWidgets() {
         for (final Group group : graph.getGroups()
-            .values()) child(GroupWidget.of(this, group));
+            .values()) content.child(GroupWidget.of(this, group));
     }
 
     public void rebuildNodeWidgets() {
         for (final Node node : graph.getNodes()
             .values()) {
-            child(new NodeWidget(this, node));
+            content.child(new NodeWidget(this, node));
         }
-    }
-
-    public void rebuildArrowWidgets() {
-        arrowWidgets.clear();
-        for (final Edge edge : graph.getEdges()
-            .values()) {
-            if (hasVisibleEndpoints(edge)) child(new ArrowWidget(this, edge));
-        }
-    }
-
-    private boolean hasVisibleEndpoints(final Edge edge) {
-        final NodeWidget source = nodeWidgets.get(edge.getSourceNodeId());
-        final NodeWidget target = nodeWidgets.get(edge.getTargetNodeId());
-        return source != null && target != null
-            && edge.isActive(source.getData(), target.getData())
-            && source.getPortWidget(edge.getSourceOutputIndex(), false) != null
-            && target.getPortWidget(edge.getTargetInputIndex(), true) != null;
     }
 
     public int getBackgroundColor() {
@@ -474,130 +446,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         return absPosY - getArea().y;
     }
 
-    /**
-     * Recomputes orthogonal arrow routes when the graph layout changes.
-     * Routes are stored in world space so panning does not invalidate them.
-     */
-    private void ensureRoutes() {
-        if (!needsReroute) return;
-
-        final List<ArrowRouter.Rect> obstacles = flowchartWidgets.values()
-            .stream()
-            .filter(FlowchartWidget::isObstacle)
-            .map(flowchartWidget -> {
-                Area widgetArea = flowchartWidget.getArea();
-                return new ArrowRouter.Rect(
-                    getCanvasPosX(widgetArea.x),
-                    getCanvasPosY(widgetArea.y),
-                    widgetArea.width,
-                    widgetArea.height,
-                    flowchartWidget.getData()
-                        .getId());
-            })
-            .toList();
-
-        final List<ArrowRouter.Request> requests = new ArrayList<>();
-        for (final Edge edge : graph.getEdges()
-            .values()) {
-            if (!hasVisibleEndpoints(edge) || !arrowWidgets.containsKey(edge.getId())) continue;
-            final NodeWidget src = nodeWidgets.get(edge.getSourceNodeId());
-            final NodeWidget dst = nodeWidgets.get(edge.getTargetNodeId());
-            if (src == null || dst == null) continue;
-
-            Area srcArea = src.getPortWidget(edge.getSourceOutputIndex(), false)
-                .getArea();
-            Area dstArea = dst.getPortWidget(edge.getTargetInputIndex(), true)
-                .getArea();
-
-            requests.add(
-                new ArrowRouter.Request(
-                    edge.getId(),
-                    getCanvasPosX(srcArea.x + srcArea.width / 2),
-                    getCanvasPosY(srcArea.y + srcArea.height / 2),
-                    getCanvasPosX(dstArea.x + dstArea.width / 2),
-                    getCanvasPosY(dstArea.y + dstArea.height / 2),
-                    src.getData()
-                        .getId(),
-                    dst.getData()
-                        .getId()));
-        }
-
-        // todo refresh this comment
-        // Chips are no-turn zones rather than obstacles: a chip sits directly on the approach to
-        // its own port, so blocking it would seal the only way in and drop the edge to a
-        // straight-line fallback that ignores everything. Passing behind a label is fine; turning
-        // under one is what reads as the arrow terminating there.
-        final Set<UUID> fellBack = new HashSet<>();
-        Map<UUID, List<int[]>> edgeRoutes = ARROW_ROUTER.route(obstacles, new ArrayList<>(), requests, fellBack);
-        edgeRoutes.forEach(
-            (uuid, coords) -> arrowWidgets.get(uuid)
-                .setCoords(coords));
-
-        // A fallback ignores every obstacle, so it is the one route that can end up crossing a
-        // node or cornering under a label however the zones are set up. Worth saying out loud
-        // rather than leaving someone to infer it from a screenshot.
-        if (!fellBack.isEmpty()) {
-            PlanNH.LOG
-                .info("Arrow routing fell back for {} of {} edges: {}", fellBack.size(), requests.size(), fellBack);
-        }
-
-        needsReroute = false;
-
-        if (!DebugConfig.routeDump()) return;
-
-        // The routing input replays headlessly (ArrowRouter is Minecraft-free); dump it on
-        // every recompute so any bad-looking route can be rebuilt from the dev log.
-        PlanNH.LOG.info(reproDump(obstacles, requests));
-
-        // A route several times longer than its direct distance means the router wrapped
-        // around the chart; call it out so the dump above gets looked at.
-        for (final ArrowRouter.Request q : requests) {
-            final List<int[]> path = edgeRoutes.get(q.key());
-            if (path == null) continue;
-            int len = 0;
-            for (int i = 1; i < path.size(); i++) {
-                len += Math.abs(path.get(i)[0] - path.get(i - 1)[0]) + Math.abs(path.get(i)[1] - path.get(i - 1)[1]);
-            }
-            final int direct = Math.abs(q.dx() - q.sx()) + Math.abs(q.dy() - q.sy());
-            if (len <= direct * 3 + 200) continue;
-            PlanNH.LOG.info(
-                "Arrow route wrapped: edge {} ({},{})->({},{}) len={} direct={}",
-                q.key(),
-                q.sx(),
-                q.sy(),
-                q.dx(),
-                q.dy(),
-                len,
-                direct);
-        }
-    }
-
-    private static String reproDump(final List<ArrowRouter.Rect> obstacles, final List<ArrowRouter.Request> requests) {
-        final StringBuilder sb = new StringBuilder("Route repro: obstacles=");
-        for (final ArrowRouter.Rect r : obstacles) {
-            sb.append(r.x())
-                .append(',')
-                .append(r.y())
-                .append(',')
-                .append(r.w())
-                .append(',')
-                .append(r.h())
-                .append(';');
-        }
-        sb.append(" requests=");
-        for (final ArrowRouter.Request r : requests) {
-            sb.append(r.sx())
-                .append(',')
-                .append(r.sy())
-                .append(',')
-                .append(r.dx())
-                .append(',')
-                .append(r.dy())
-                .append(';');
-        }
-        return sb.toString();
-    }
-
     @Override
     public @NotNull Result onMousePressed(final int mouseButton) {
         // Close context menu on any click
@@ -664,7 +512,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
             graph.getNotes()
                 .put(note.getId(), note);
-            child(new NoteWidget(this, note));
+            content.child(new NoteWidget(this, note));
         });
 
         menuOpen = false;
@@ -686,7 +534,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
             graph.getGroups()
                 .put(group.getId(), group);
-            child(GroupWidget.of(this, group));
+            content.child(GroupWidget.of(this, group));
         });
 
         menuOpen = false;
@@ -712,14 +560,14 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
                     .isEdgeSource();
                 placeBesideOrigin(node, origin, addedFeedsOrigin);
             } else {
-                final int[] spot = findFreeSpot(x, y, NODE_W_ESTIMATE, NODE_H_ESTIMATE, this, null);
+                final int[] spot = findFreeSpot(x, y, NODE_W_ESTIMATE, NODE_H_ESTIMATE, content, null);
                 node.setX(spot[0]);
                 node.setY(spot[1]);
             }
 
             NodeWidget nodeWidget = new NodeWidget(this, node);
             graph.addNode(node);
-            child(nodeWidget);
+            content.child(nodeWidget);
 
             if (neiTransferSource != null) {
                 PortWidget portWidget = neiTransferSource;
@@ -782,28 +630,13 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
             } catch (final Exception | LinkageError cleanupFailure) {
                 failure.addSuppressed(cleanupFailure);
             }
-            final ArrowWidget arrow = arrowWidgets.remove(edgeId);
-            if (arrow == null) continue;
-            try {
-                nodeWidgets.values()
-                    .forEach(
-                        widget -> widget.getArrowWidgets()
-                            .remove(arrow));
-            } catch (final Exception | LinkageError cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
-            }
-            try {
-                if (arrow.getParent() == this) remove(arrow);
-            } catch (final Exception | LinkageError cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
-            }
         }
 
         final FlowchartWidget<?, ?> widget = flowchartWidgets.remove(node.getId());
         nodeWidgets.remove(node.getId());
         if (widget != null) {
             try {
-                if (widget.getParent() == this) remove(widget);
+                if (widget.getParent() == content) content.remove(widget);
                 else widget.dispose();
             } catch (final Exception | LinkageError cleanupFailure) {
                 failure.addSuppressed(cleanupFailure);
@@ -811,11 +644,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         }
         try {
             graph.bumpVersion();
-        } catch (final Exception | LinkageError cleanupFailure) {
-            failure.addSuppressed(cleanupFailure);
-        }
-        try {
-            needsReroute();
         } catch (final Exception | LinkageError cleanupFailure) {
             failure.addSuppressed(cleanupFailure);
         }
@@ -827,10 +655,25 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         stack.scale(graph.getZoom(), graph.getZoom());
     }
 
+    // the hit test of a child in MUI2 isn't clipped to the canvas, so a node under the toolbar would take the hover of
+    // a button. Gather the children only when the mouse is over the canvas
+    @Override
+    public void getWidgetsAt(IViewportStack stack, HoveredWidgetList widgets, int x, int y) {
+        if (widgets.peek() == this) IViewport.super.getWidgetsAt(stack, widgets, x, y);
+    }
+
     @Override
     public void preDraw(ModularGuiContext context, boolean transformed) {
         if (!transformed) {
             Stencil.apply(2, 2, Math.max(0, getArea().width - 4), Math.max(0, getArea().height - 4), context);
+            // `drawTree()` of MUI2 calls `drawBackground()` on each child before the layout of any child. Lay out the
+            // moved nodes before the draw
+            for (final FlowchartWidget<?, ?> widget : flowchartWidgets.values()) {
+                if (widget.requiresResize()) WidgetTree.resizeInternal(widget.resizer(), false);
+            }
+
+            // the children of the canvas draw after this call, so the arrows have the positions of this frame
+            arrows.sync();
         }
     }
 
@@ -897,16 +740,5 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     @Override
     public @NotNull ModularPanel getPanel() {
         return panel;
-    }
-
-    @Override
-    public void postResize() {
-        ensureRoutes();
-    }
-
-    public void needsReroute() {
-        needsReroute = true;
-        // Routing runs in postResize, after port positions have been updated.
-        scheduleResize();
     }
 }

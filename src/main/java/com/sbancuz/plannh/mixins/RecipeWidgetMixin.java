@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.sbancuz.plannh.gui.node.RecipeWidgetAccessor;
 
 import codechicken.nei.PositionedStack;
+import codechicken.nei.recipe.GuiRecipeButton;
 import codechicken.nei.recipe.HandlerInfo;
 import codechicken.nei.recipe.widget.RecipeWidget;
 
@@ -42,6 +43,14 @@ public abstract class RecipeWidgetMixin implements RecipeWidgetAccessor {
     @Inject(method = "getOutputs", at = @At("HEAD"), cancellable = true)
     private void plannh$getOutputs(CallbackInfoReturnable<List<PositionedStack>> cir) {
         if (plannh$outputs != null) cir.setReturnValue(plannh$outputs);
+    }
+
+    // `GuiOverlayButton.drawItemOverlay()` marks the inputs missing from the inventory. In widget mode,
+    // `RecipeWidget.draw()` calls `drawItemOverlay()` on each frame. `RecipeAreaWidget` doesn't draw the buttons of a
+    // recipe
+    @Inject(method = "getRecipeButtons", at = @At("HEAD"), cancellable = true)
+    private void plannh$getRecipeButtons(CallbackInfoReturnable<List<GuiRecipeButton>> cir) {
+        if (plannh$inputs != null) cir.setReturnValue(List.of());
     }
 
     @Override
