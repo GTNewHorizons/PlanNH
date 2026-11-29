@@ -22,6 +22,7 @@ import com.cleanroommc.modularui.drawable.Stencil;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
+import com.cleanroommc.modularui.utils.HoveredWidgetList;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.WidgetTree;
 import com.cleanroommc.modularui.widget.sizer.Area;
@@ -654,6 +655,14 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     public void transformChildren(IViewportStack stack) {
         stack.translate(graph.getPanX(), graph.getPanY());
         stack.scale(graph.getZoom(), graph.getZoom());
+    }
+
+    // MUI2 hit-tests a child against the area of the child, and doesn't clip the test to the canvas. A node panned
+    // under the toolbar or under the NEI buttons would then be hovered in place of the button. Gather the children only
+    // when the mouse is over the canvas
+    @Override
+    public void getWidgetsAt(IViewportStack stack, HoveredWidgetList widgets, int x, int y) {
+        if (widgets.peek() == this) IViewport.super.getWidgetsAt(stack, widgets, x, y);
     }
 
     @Override
