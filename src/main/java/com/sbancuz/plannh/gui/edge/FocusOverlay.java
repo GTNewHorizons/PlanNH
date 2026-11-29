@@ -23,15 +23,13 @@ public final class FocusOverlay extends ParentWidget<FocusOverlay> {
     private final NetLayer routes = new NetLayer("arrow.focus.routes", NetWidget.Shown.LINES);
     private final NetLayer dots = new NetLayer("arrow.focus.dots", NetWidget.Shown.DOTS);
     private final ParentWidget<?> slotLayer = new ParentWidget<>().name("arrow.focus.slots")
-        .pos(0, 0)
-        .size(0, 0);
+        .size(0);
     private final List<PartWidget> slots = new ArrayList<>();
 
     public FocusOverlay(final ArrowLayer layer) {
         this.layer = layer;
         name("arrow.focus");
-        pos(0, 0);
-        size(0, 0);
+        size(0);
         child(escapes.parent);
         child(routes.parent);
         child(dots.parent);
@@ -84,8 +82,7 @@ public final class FocusOverlay extends ParentWidget<FocusOverlay> {
 
         private NetLayer(final String name, final NetWidget.Shown shown) {
             this.parent = new ParentWidget<>().name(name)
-                .pos(0, 0)
-                .size(0, 0);
+                .size(0);
             this.shown = shown;
         }
 

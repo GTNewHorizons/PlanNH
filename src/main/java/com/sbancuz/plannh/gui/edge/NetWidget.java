@@ -59,8 +59,7 @@ public final class NetWidget extends ParentWidget<NetWidget> {
         this.style = layer.getStyle();
         this.shown = shown;
         name("arrow.net");
-        pos(0, 0);
-        size(0, 0);
+        size(0);
     }
 
     /**

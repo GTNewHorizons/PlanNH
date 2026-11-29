@@ -81,15 +81,12 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     private long syncedVersion;
 
     private final ParentWidget<?> lines = new ParentWidget<>().name("arrows.lines")
-        .pos(0, 0)
-        .size(0, 0);
+        .size(0);
     private final ParentWidget<?> dots = new ParentWidget<>().name("arrows.dots")
-        .pos(0, 0)
-        .size(0, 0);
+        .size(0);
     @Getter
     private final ParentWidget<?> covered = new ParentWidget<>().name("arrows.covered")
-        .pos(0, 0)
-        .size(0, 0);
+        .size(0);
     private final Int2ObjectMap<ShownNet> nets = new Int2ObjectOpenHashMap<>();
     private final Int2ObjectMap<RoutedNet> routed = new Int2ObjectOpenHashMap<>();
 
@@ -107,8 +104,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     public ArrowLayer(final CanvasWidget canvas) {
         this.canvas = canvas;
         name("arrows");
-        pos(0, 0);
-        size(0, 0);
+        size(0);
         child(lines);
         child(dots);
     }

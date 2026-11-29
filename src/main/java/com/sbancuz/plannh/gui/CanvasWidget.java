@@ -96,8 +96,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
      */
     @Getter
     private final ParentWidget<?> content = new ParentWidget<>().name("canvas.content")
-        .pos(0, 0)
-        .size(0, 0);
+        .size(0);
 
     private boolean panning = false;
     private int panStartMouseX, panStartMouseY;
