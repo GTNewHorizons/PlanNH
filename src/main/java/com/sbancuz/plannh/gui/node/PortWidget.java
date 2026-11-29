@@ -231,7 +231,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         return ((PositionedStackAccessor) stack).getPermutated();
     }
 
-    private void writeTooltip(final RichTooltip tooltip) {
+    public void writeTooltip(final RichTooltip tooltip) {
         refreshInactiveState();
         final EffectResult tooltipEffect = currentEffect();
         if (stack.item != null && stack.item.getItem() != null) tooltip.addFromItem(stack.item);

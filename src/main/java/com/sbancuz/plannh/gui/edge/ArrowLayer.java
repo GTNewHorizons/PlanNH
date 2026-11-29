@@ -572,6 +572,12 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         PlanAPI.save();
     }
 
+    /** @return the output port of the edge with the router id {@code edgeId} */
+    public @Nullable PortWidget sourcePortOf(final int edgeId) {
+        final Edge edge = edges.get(edgeId);
+        return edge == null ? null : portOf(edge, false);
+    }
+
     private record ShownNet(NetWidget lines, NetWidget dots, NetWidget escapes) {
 
         /** Disable the widgets outside {@code visible}. The draw pass of MUI2 skips a disabled widget. */

@@ -11,8 +11,10 @@ import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.api.PlanAPI;
+import com.sbancuz.plannh.gui.node.PortWidget;
 import com.sbancuz.plannh.gui.route.ArrowPart;
 
+import it.unimi.dsi.fastutil.ints.IntList;
 import lombok.Getter;
 
 /**
@@ -36,7 +38,7 @@ public final class PartWidget extends Widget<PartWidget> implements Interactable
         this.layer = layer;
         this.isInteractive = isInteractive;
         name("arrow.part");
-        if (isInteractive) tooltipBuilder(this::writeTooltip);
+        if (isInteractive) tooltipBuilder(this::writeTooltip).tooltipAutoUpdate(true);
     }
 
     /**
@@ -58,11 +60,15 @@ public final class PartWidget extends Widget<PartWidget> implements Interactable
         return placed.x == box.x && placed.y == box.y && placed.w() == box.w() && placed.h() == box.h();
     }
 
+    /** The tooltip of the output port of the arrow, then the click hint. The edges of a net share the output. */
     private void writeTooltip(final RichTooltip tooltip) {
         if (part == null) return;
 
-        final int edgeCount = part.edgeIds()
-            .size();
+        final IntList edgeIds = part.edgeIds();
+        final PortWidget source = layer.sourcePortOf(edgeIds.getInt(0));
+        if (source != null) source.writeTooltip(tooltip);
+
+        final int edgeCount = edgeIds.size();
         tooltip.addLine(
             part.isTrunk() ? IKey.lang("plannh.gui.arrow.shared", edgeCount) : IKey.lang("plannh.gui.arrow.remove"));
     }
