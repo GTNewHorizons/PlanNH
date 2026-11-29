@@ -21,13 +21,17 @@ tasks.matching { it.name == 'shadowJar' }.configureEach {
     exclude 'model/**'
     exclude 'schema/**'
     exclude 'docs/**'
-    exclude 'about.*'
     exclude 'plugin.xml'
     exclude 'plugin.properties'
     exclude 'modeling32.png'
     exclude 'META-INF/maven/**'
-    exclude 'META-INF/LICENSE*'
-    exclude 'META-INF/NOTICE*'
+
+    // Minecraft puts guava 17 on the classpath ahead of this jar, and ELK calls methods that guava 17 doesn't have.
+    // Minecraft.func_152344_a() and the AE2 API return guava 17 types, so those types keep their names.
+    relocate('com.google.common', 'com.sbancuz.plannh.shadow.com.google.common') {
+        exclude 'com.google.common.util.concurrent.ListenableFuture'
+        exclude 'com.google.common.base.Optional'
+    }
 }
 
 // ELK declares guava as the open range [15.0,), which re-resolves to the newest guava on
