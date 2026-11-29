@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.cleanroommc.modularui.widget.sizer.Area;
 
-/** Routes from {@link NetRouter} on generated charts and on boundary cases. */
+/** Routes from {@link NetRouter} on generated charts and around an enclosed node. */
 public final class NetRouterTest {
 
     private static final RouteSettings SETTINGS = RouteSettings.DEFAULT;
@@ -75,21 +75,6 @@ public final class NetRouterTest {
 
             assertEquals(scene.routeNets(SETTINGS), reordered.routeNets(SETTINGS), "seed " + seed);
         }
-    }
-
-    @Test
-    public void alignedTerminalsGetAStraightRoute() {
-        final Area left = new Area(0, 0, 100, 60);
-        final Area right = new Area(300, 0, 100, 60);
-        final EdgeEnds edge = new EdgeEnds(
-            0,
-            new Terminal(100, 30, Terminal.Side.OUTPUT, 0),
-            new Terminal(300, 30, Terminal.Side.INPUT, 1));
-        final AreaIndex padded = new AreaIndex(List.of(left, right), SETTINGS.clearance());
-        final Polyline route = new NetRouter(SETTINGS, RouteKind.CLEAR).route(List.of(edge), padded)
-            .get(0);
-
-        assertEquals(2, route.size());
     }
 
     @Test

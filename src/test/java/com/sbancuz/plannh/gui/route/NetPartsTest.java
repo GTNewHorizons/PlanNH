@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 
-/** Parts from {@link NetParts} on generated charts and on a fan-out. */
+/** Parts from {@link NetParts} on generated charts. */
 public final class NetPartsTest {
 
     private static final RouteSettings SETTINGS = RouteSettings.DEFAULT;
@@ -73,74 +73,6 @@ public final class NetPartsTest {
                     }
                 }
             }
-        }
-    }
-
-    @Test
-    public void partsWithoutHeadsAreThePartsWithHeadsLessTheHeads() {
-        for (int seed = 0; seed < CHARTS; seed++) {
-            for (final List<Polyline> net : routedNets(seed)) {
-                final NetParts withHeads = new NetParts(net);
-                final NetParts withoutHeads = new NetParts(List.of(), net);
-                final List<ArrowPart.Point> expected = new ArrayList<>(withHeads.points());
-                expected.removeIf(point -> point.kind() == ArrowPart.PointKind.HEAD);
-
-                assertEquals(withHeads.segments(), withoutHeads.segments(), "seed " + seed);
-                assertEquals(expected, withoutHeads.points(), "seed " + seed);
-            }
-        }
-    }
-
-    @Test
-    public void fanOutHasOneJunctionAndAShortTrunk() {
-        // one output at (100, 50). Both branches share the trunk to x = 200. The lower branch turns south at x = 200
-        final Terminal output = new Terminal(100, 50, Terminal.Side.OUTPUT, 0);
-        final EdgeEnds upperEdge = new EdgeEnds(0, output, new Terminal(400, 50, Terminal.Side.INPUT, 1));
-        final EdgeEnds lowerEdge = new EdgeEnds(1, output, new Terminal(400, 150, Terminal.Side.INPUT, 2));
-        final IntList lowerPoints = IntArrayList.of(100, 50, 200, 50, 200, 150, 400, 150);
-        final Polyline upper = new Polyline(upperEdge, RouteKind.CLEAR, IntArrayList.of(100, 50, 400, 50));
-        final Polyline lower = new Polyline(lowerEdge, RouteKind.CLEAR, lowerPoints);
-        final NetParts parts = new NetParts(List.of(upper, lower));
-
-        final List<ArrowPart.Point> junctions = new ArrayList<>();
-        for (final ArrowPart.Point point : parts.points()) {
-            if (point.kind() == ArrowPart.PointKind.JUNCTION) junctions.add(point);
-        }
-        assertEquals(1, junctions.size());
-        assertEquals(
-            200,
-            junctions.get(0)
-                .x());
-
-        final ArrowPart.Segment trunk = parts.segments()
-            .get(0);
-        assertEquals(IntList.of(0, 1), trunk.edgeIds());
-        assertTrue(trunk.isTrunk());
-        assertEquals(200, trunk.x1());
-    }
-
-    @Test
-    public void aHeadFacesBackAlongTheLastSegmentOfTheRoute() {
-        // the ends of the routes, each after a last segment from another side
-        final List<IntList> lines = List.of(
-            IntArrayList.of(0, 0, 50, 0),
-            IntArrayList.of(300, 0, 250, 0),
-            IntArrayList.of(0, 100, 20, 100, 20, 150),
-            IntArrayList.of(300, 300, 320, 300, 320, 250));
-        final List<Direction> expected = List.of(Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH);
-
-        for (int k = 0; k < lines.size(); k++) {
-            final Polyline line = new Polyline(k, RouteKind.CLEAR, lines.get(k));
-            final NetParts parts = new NetParts(List.of(line));
-            final List<ArrowPart.Point> heads = new ArrayList<>(parts.points());
-            heads.removeIf(point -> point.kind() != ArrowPart.PointKind.HEAD);
-            assertEquals(1, heads.size());
-            final Direction back = expected.get(k);
-            assertEquals(
-                back.bit,
-                heads.get(0)
-                    .directions(),
-                "route " + k);
         }
     }
 

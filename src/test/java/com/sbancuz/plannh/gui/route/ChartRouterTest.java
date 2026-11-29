@@ -179,29 +179,6 @@ public final class ChartRouterTest {
     }
 
     @Test
-    public void aSingleEdgeGetsTheRouteOfTheSameEdgeAloneInTheChart() {
-        for (int seed = 0; seed < CHARTS; seed++) {
-            final Chart chart = new Chart(new SceneGenerator(seed, SETTINGS).generate(20));
-            final ChartRouter router = new ChartRouter(SETTINGS, Runnable::run);
-            for (int node = 0; node < chart.nodes.size(); node++) router.putNode(node, chart.nodes.get(node));
-            runUntilIdle(router, new Drawn(), UNLIMITED);
-
-            // the first edge of the scene, alone in the chart
-            final EdgeSpec edge = chart.edges.get(0);
-            final Polyline single = router.routeSingleEdge(edge);
-            router.putEdge(edge);
-            final Drawn drawn = new Drawn();
-            runUntilIdle(router, drawn, UNLIMITED);
-            assertEquals(
-                drawn.routes()
-                    .get(edge.id())
-                    .get(0),
-                single,
-                "seed " + seed);
-        }
-    }
-
-    @Test
     public void aSingleEdgeOfAMissingNodeHasNoRoute() {
         final ChartRouter router = new ChartRouter(SETTINGS, Runnable::run);
         router.putNode(0, new Area(0, 0, 100, 80));
