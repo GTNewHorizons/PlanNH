@@ -28,13 +28,9 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * The widgets of the lines or of the junction dots of one net. Each {@link ArrowPart} that the widget shows has one
- * {@link PartWidget}. {@link #show} keeps the widget of each part that stays, and reuses the widgets of the parts that
- * are gone for the new parts.
- *
- * <p>
- * A line is {@link ArrowStyle#width} wide. The width includes the outline. A segment stops short of a corner by the
- * radius of the corner, and short of a head by the length of the head, so the corner and the head draw that piece.
+ * The widgets of the lines or of the junction dots of one net. Each {@link ArrowPart} has one {@link PartWidget}, and
+ * {@link #show} reuses the widgets of the parts that are gone. A segment stops short of a corner by the radius of the
+ * corner, and short of a head by the length of the head.
  */
 public final class NetWidget extends ParentWidget<NetWidget> {
 
@@ -68,8 +64,7 @@ public final class NetWidget extends ParentWidget<NetWidget> {
     }
 
     /**
-     * Show {@code parts} in the colour {@code color} of the net and in {@link ArrowLayer#getStyle}. The outline has the
-     * colour of {@link PlannhColors#outlineFor}. The parts of {@link Shown#DIMMED_LINES} are at
+     * Show {@code parts} in the colour of the net. The parts of {@link Shown#DIMMED_LINES} are at
      * {@link ArrowStyle#coveredAlpha}.
      */
     public void show(final NetParts parts, final int color) {
@@ -257,11 +252,8 @@ public final class NetWidget extends ParentWidget<NetWidget> {
     /** The kinds of the parts of one {@link NetWidget}. */
     public enum Shown {
 
-        /** The segments, the corners and the heads. */
         LINES(false, false),
-        /** The junction dots. */
         DOTS(true, false),
-        /** The segments, the corners and the heads at {@link ArrowStyle#coveredAlpha}. */
         DIMMED_LINES(false, true);
 
         private final boolean isJunctions;

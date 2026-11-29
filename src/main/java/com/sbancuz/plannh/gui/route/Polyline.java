@@ -9,9 +9,8 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 
 /**
- * A {@code Polyline} is the route of one edge from the source terminal to the target terminal. The points form an
- * orthogonal path. The constructor drops repeated points and the middle point of three collinear points, so each point
- * after the first and before the last is a bend.
+ * The orthogonal route of one edge from the source terminal to the target terminal. The constructor drops repeated
+ * points and collinear middle points, so each inner point is a bend.
  */
 public final class Polyline {
 

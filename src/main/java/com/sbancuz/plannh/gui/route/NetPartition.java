@@ -27,7 +27,6 @@ public final class NetPartition {
         for (final EdgeEnds edge : edges)
             sets.union(terminalIds.getInt(edge.source()), terminalIds.getInt(edge.target()));
 
-        // one list per root
         final List<List<EdgeEnds>> byRoot = new ArrayList<>();
         for (int terminal = 0; terminal < terminalIds.size(); terminal++) byRoot.add(null);
         for (final EdgeEnds edge : edges) {

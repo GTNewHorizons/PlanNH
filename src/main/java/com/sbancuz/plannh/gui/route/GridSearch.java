@@ -10,11 +10,8 @@ import it.unimi.dsi.fastutil.ints.IntList;
 /**
  * A* over the states of a {@link SparseGrid}. A state is a vertex and the {@link Direction} the route arrived with,
  * packed as {@code vertex * HEADINGS + direction.ordinal()}, so the search can add {@link RouteSettings#turnPenalty}
- * for each bend. The heuristic is the Manhattan distance plus a lower bound on the remaining bends, so the heuristic is
- * admissible.
- *
- * <p>
- * The buffers are reused across searches and only grow. Call an instance from one thread only.
+ * for each bend. The heuristic is the Manhattan distance plus a lower bound on the remaining bends. Call an instance
+ * from one thread.
  */
 public final class GridSearch {
 

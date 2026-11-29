@@ -11,9 +11,8 @@ import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.route.NetParts;
 
 /**
- * The overlay of the edges under the mouse. The overlay is a child of the canvas after the nodes, so the edges are
- * drawn over the nodes. The paths from the icons of the edges to the pins are under the nodes when the edges aren't
- * under the mouse, so these paths are dimmed in the overlay. The slots of the icons are lit.
+ * Draws the edges under the mouse over the nodes. The paths from the icons to the pins are dimmed, and the slots of the
+ * icons are lit.
  */
 public final class FocusOverlay extends ParentWidget<FocusOverlay> {
 
@@ -54,7 +53,6 @@ public final class FocusOverlay extends ParentWidget<FocusOverlay> {
         routes.hideFrom(nets.size());
         dots.hideFrom(nets.size());
 
-        // one lit widget per slot
         final IDrawable light = new Rectangle().color(PlannhColors.HIGHLIGHT.getColor());
         for (int k = 0; k < slotBoxes.size(); k++) {
             if (k == slots.size()) {
@@ -71,10 +69,7 @@ public final class FocusOverlay extends ParentWidget<FocusOverlay> {
         setEnabled(true);
     }
 
-    /**
-     * The focused edges of one net. {@code escapeParts} are the paths from the icons of the edges to the pins.
-     * {@code fill} is the colour of the net.
-     */
+    /** The focused edges of one net. {@code escapeParts} are the paths from the icons of the edges to the pins. */
     public record FocusedNet(NetParts routeParts, NetParts escapeParts, int fill) {}
 
     /**

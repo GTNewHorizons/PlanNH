@@ -18,13 +18,9 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import lombok.Getter;
 
 /**
- * The widget of one {@link ArrowPart}. A left click on a part of one edge removes the edge. A trunk belongs to more
- * than one edge, so a left click on a trunk doesn't remove an edge. The player gets a message with the number of edges
- * on the trunk instead.
- *
- * <p>
- * A widget that isn't interactive is drawn over the nodes. Such a widget is a part of the edges under the mouse or of
- * the preview, and the mouse passes through the widget to the widgets below.
+ * The widget of one {@link ArrowPart}. A left click on a part of one edge removes the edge. A left click on a trunk
+ * doesn't remove an edge, and the player gets a message with the number of edges of the trunk. The mouse passes through
+ * a widget that isn't interactive.
  */
 public final class PartWidget extends Widget<PartWidget> implements Interactable {
 

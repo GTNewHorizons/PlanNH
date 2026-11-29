@@ -17,24 +17,17 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 /**
- * Spreads the overlapping parallel segments of different nets into lanes {@link RouteSettings#laneSpacing} apart.
- * Segments share a channel when their spans overlap and each lies in the free gap between the nodes beside the other. A
- * channel takes a segment only when one gap has the lines of every segment of the channel. The lanes of a channel stay
- * inside the gap, closer together when the gap is narrow. The segments of one net on one line move together, so a trunk
- * stays one line.
+ * Spreads the overlapping parallel segments of different nets into lanes {@link RouteSettings#laneSpacing} apart. A
+ * channel is a group of overlapping segments in one free gap between the nodes. The segments of one net on one line
+ * move together, so a trunk stays one line. The first and the last segment of a route stay on the terminal.
  *
  * <p>
- * The gap of a channel is between the nodes padded by the tight clearance, so the lanes of tight routes spread too. A
- * lane is {@link RouteSettings#clearance} from the nodes when the lanes fit one spacing apart there. Otherwise a lane
- * can be in the clearance, and the spacing is smaller when the lanes don't fit in the clearance either.
- *
- * <p>
- * Vertical segments move first, then horizontal ones. The first and last segment of a route stay on the terminal, and
- * other lanes move around them. A shift leaves {@link #MIN_SOURCE_STUB} of the source stub and room for the arrow head
- * before the target terminal.
+ * A lane stays {@link RouteSettings#clearance} from the nodes when the lanes fit there. Otherwise the lanes move into
+ * the clearance, and closer together when the lanes don't fit in the clearance either.
  */
 public final class LaneNudger {
 
+    /** The length of the source stub that a lane shift leaves. */
     public static final int MIN_SOURCE_STUB = 4;
 
     /** How far from a segment a node can bound the channel of the segment. */
@@ -90,9 +83,8 @@ public final class LaneNudger {
             }
         }
 
-        // union-find over the pairs, nearest lines first. The gap of each root is the gap of the cluster.
-        // `Gap.canJoin()` is false when the joined gap doesn't have every line of both clusters. The pairs on one line
-        // join first, so the overlapping pieces on one line share a cluster
+        // union-find over the pairs, nearest lines first, so the overlapping pieces on one line share a cluster. The
+        // gap of each root is the gap of the cluster
         pairs.sort(Comparator.comparingInt(pair -> pair[2]));
         final UnionFind sets = new UnionFind(pieces.size());
         final Gap[] gaps = new Gap[pieces.size()];
@@ -179,34 +171,6 @@ public final class LaneNudger {
         }
     }
 
-    /**
-     * Pool adjacent violators. Each pool of adjacent values takes the mean of the pool.
-     *
-     * @return the non-decreasing sequence with the least sum of squared distances to {@code values}
-     */
-    private double[] fitNonDecreasing(final double[] values) {
-        final double[] sums = new double[values.length];
-        final int[] sizes = new int[values.length];
-        int pools = 0;
-        for (final double value : values) {
-            sums[pools] = value;
-            sizes[pools] = 1;
-            pools++;
-            while (pools > 1 && sums[pools - 2] * sizes[pools - 1] > sums[pools - 1] * sizes[pools - 2]) {
-                sums[pools - 2] += sums[pools - 1];
-                sizes[pools - 2] += sizes[pools - 1];
-                pools--;
-            }
-        }
-
-        final double[] fitted = new double[values.length];
-        int k = 0;
-        for (int pool = 0; pool < pools; pool++) {
-            for (int member = 0; member < sizes[pool]; member++) fitted[k++] = sums[pool] / sizes[pool];
-        }
-        return fitted;
-    }
-
     /** Merge the overlapping pieces of one net on one line into a group that moves together. */
     private List<Group> groupByNetLine(final List<Piece> cluster) {
         cluster.sort(Comparator.comparingInt(piece -> piece.low));
@@ -272,10 +236,6 @@ public final class LaneNudger {
         return ordered;
     }
 
-    /**
-     * One route. {@link #moveSegment} moves a segment of {@link #coordinates}, and {@link #applyMoves} makes the moved
-     * coordinates the new {@link #polyline}.
-     */
     private static final class Route {
 
         private final int net;
@@ -300,16 +260,12 @@ public final class LaneNudger {
         }
     }
 
-    /**
-     * A segment of a route along the axis being spread, and how far the segment can move. A segment on a terminal is
-     * fixed, so the lanes of other nets move around the segment.
-     */
+    /** A segment of a route along the spread axis, and how far the segment can move. */
     private static final class Piece {
 
         private final Route route;
         private final Polyline.Segment segment;
 
-        // the ends of the segment in coordinate order
         private final int low;
         private final int high;
 
@@ -493,6 +449,34 @@ public final class LaneNudger {
             final double[] lanes = fitNonDecreasing(shifted);
             for (int k = 0; k < count; k++) lanes[k] = Math.clamp(lanes[k], lower[k], upper[k]) + k * spacing;
             return lanes;
+        }
+
+        /**
+         * Pool adjacent violators. Each pool of adjacent values takes the mean of the pool.
+         *
+         * @return the non-decreasing sequence with the least sum of squared distances to {@code values}
+         */
+        private double[] fitNonDecreasing(final double[] values) {
+            final double[] sums = new double[values.length];
+            final int[] sizes = new int[values.length];
+            int pools = 0;
+            for (final double value : values) {
+                sums[pools] = value;
+                sizes[pools] = 1;
+                pools++;
+                while (pools > 1 && sums[pools - 2] * sizes[pools - 1] > sums[pools - 1] * sizes[pools - 2]) {
+                    sums[pools - 2] += sums[pools - 1];
+                    sizes[pools - 2] += sizes[pools - 1];
+                    pools--;
+                }
+            }
+
+            final double[] fitted = new double[values.length];
+            int k = 0;
+            for (int pool = 0; pool < pools; pool++) {
+                for (int member = 0; member < sizes[pool]; member++) fitted[k++] = sums[pool] / sizes[pool];
+            }
+            return fitted;
         }
     }
 }

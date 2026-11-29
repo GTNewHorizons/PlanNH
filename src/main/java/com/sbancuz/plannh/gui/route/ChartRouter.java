@@ -22,26 +22,16 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.ints.IntSet;
 
 /**
- * The routes of a whole chart, kept up to date as nodes and edges change. {@link #update} routes the nets that changes
- * to the chart made dirty.
- *
- * <p>
- * A net is dirty in these cases:
+ * The routes of a whole chart, kept up to date as nodes and edges change. {@link #update} routes the dirty nets. A net
+ * is dirty in these cases:
  * <ul>
  * <li>the terminals of an edge of the net move</li>
  * <li>a moved node crosses a drawn route of the net</li>
  * <li>after {@link #settle}, when a node moved within the reach of the search windows of the net</li>
  * </ul>
- * A drawn net whose terminals moved is routed on the calling thread in the same {@link #update}, whatever the budget,
- * so the arrows of a dragged node stay on the terminals. {@link #update} routes the other dirty nets on the calling
- * thread until the budget runs out, and starts one background job on {@code worker} for the nets left over. The job
- * routes against a snapshot of the chart. {@link #update} drops the result of the job for a net whose edges changed
- * after the snapshot, and for a net that {@link #update} routed on the calling thread after the snapshot.
- *
- * <p>
- * The lanes of one net depend on the routes of the other nets. So when {@link #update} changes a route, the router
- * spreads the lanes of all nets again and passes each net whose drawn routes changed to
- * {@link RouteListener#netChanged}. Call every method from one thread.
+ * {@link #update} routes the nets with moved terminals whatever the budget, so the arrows of a dragged node stay on the
+ * terminals. The nets left over at the end of the budget go to one background job on {@code worker}. Call every method
+ * from one thread.
  */
 public final class ChartRouter {
 
@@ -127,11 +117,7 @@ public final class ChartRouter {
         revision++;
     }
 
-    /**
-     * Mark the nets whose routes can improve after the moves of nodes since the last settle. During a drag,
-     * {@link #update} reroutes the nets that the node touches or crosses. Call {@code settle()} after the drag to mark
-     * the nets whose search windows reach the path of the node.
-     */
+    /** Mark the nets whose search windows reach the path of a node moved since the last settle. Call after a drag. */
     public void settle() {
         if (sweptSinceSettle == null) return;
 
@@ -339,11 +325,10 @@ public final class ChartRouter {
     }
 
     /**
-     * Whether the routes that aren't blocked stay out of the padded nodes. A tight route has the padding of the tight
-     * settings.
+     * Whether the routes that aren't blocked stay out of the padded nodes. A tight route has the tight padding.
      *
-     * @param isDrawn true for the routes after {@link LaneNudger}. The nudger moves a crowded lane into the clearance,
-     *                so each drawn route has the padding of the tight settings
+     * @param isDrawn true for the routes after {@link LaneNudger}. The nudger can move a lane into the clearance, so a
+     *                drawn route has the tight padding
      */
     private boolean isClear(final List<Polyline> routes, final boolean isDrawn) {
         for (final Polyline line : routes) {

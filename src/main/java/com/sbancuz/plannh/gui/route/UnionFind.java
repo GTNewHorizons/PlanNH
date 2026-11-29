@@ -16,7 +16,6 @@ public final class UnionFind {
         parent[root] = find(into);
     }
 
-    /** @return the root of the set of {@code member} */
     public int find(final int member) {
         int root = member;
         while (parent[root] != root) {

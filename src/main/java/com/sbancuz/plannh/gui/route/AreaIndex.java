@@ -13,8 +13,8 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 /**
  * A spatial hash of padded nodes for overlap queries. The id of an area is the position of the node in the source list.
- * The constructor copies the nodes, and the index doesn't change after construction, so threads may share the index.
- * Callers must not change an area that {@link #get} returns.
+ * The index doesn't change after construction, so threads may share the index. Callers must not change an area that
+ * {@link #get} returns.
  */
 public final class AreaIndex {
 
@@ -72,7 +72,7 @@ public final class AreaIndex {
 
     /**
      * Visit each area whose interior overlaps {@code query} once, until {@code stop} returns true. The visit order
-     * isn't fixed. {@link RouteArea#overlapsInterior} has the overlap test.
+     * isn't fixed.
      *
      * @return the id of the area that stopped the visit, or -1 when {@code stop} returned false for each area
      */

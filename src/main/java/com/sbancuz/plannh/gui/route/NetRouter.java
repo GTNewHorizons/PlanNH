@@ -24,14 +24,10 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
 /**
- * Routes one net: the edges that share terminals. The edges of a net share one tree, so a fan-out or a fan-in draws as
- * one trunk with branches. A net of one edge gets a route from {@link ShapeRouter} when a shape is clear. Other nets
- * get grid searches in windows of growing size around the terminals.
- *
- * <p>
- * The tree grows from the busiest output terminal, and adds the other terminals nearest first. Each terminal joins the
- * tree with one search that starts from every vertex of the tree. An instance has the buffers of one search, so call an
- * instance from one thread only.
+ * Routes the edges that share terminals as one tree, so a fan-out or a fan-in draws as one trunk with branches. A net
+ * of one edge gets a route from {@link ShapeRouter} when a shape is clear. The tree of another net starts at the
+ * busiest output terminal. Grid searches in windows of growing size add the other terminals nearest first. Call an
+ * instance from one thread.
  */
 public final class NetRouter {
 

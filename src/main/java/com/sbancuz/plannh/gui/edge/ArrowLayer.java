@@ -47,15 +47,12 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import lombok.Getter;
 
 /**
- * The arrows of a canvas. {@link #sync} reads the nodes and edges of the canvas, hands the changes to a
- * {@link ChartRouter}, and shows each routed net as a {@link NetWidget}.
+ * The arrows of a canvas. {@link #sync} hands the changes of the chart to a {@link ChartRouter} and shows each routed
+ * net as a {@link NetWidget}.
  *
  * <p>
- * The layer is the first child of the canvas, so the arrows are under the nodes. The junction dots of every net are
- * over the lines of every net. The layer stays when the canvas rebuilds the other widgets, so an undo reroutes only the
- * nets that the undo changed. The edges under the mouse and the preview of a new edge are children of the canvas after
- * the nodes, so they are drawn over the nodes. The paths from the icons to the pins are in {@link #covered}, a child of
- * the canvas after the nodes. {@link #sync} enables {@link #covered} when the graph shows the covered arrows.
+ * The layer is the first child of the canvas, so the arrows are under the nodes. The focus, the preview and
+ * {@link #covered} are children of the canvas after the nodes.
  */
 public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteListener {
 
@@ -73,7 +70,6 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     private final Object2IntMap<UUID> edgeIds = new Object2IntOpenHashMap<>();
     private final Int2ObjectMap<Edge> edges = new Int2ObjectOpenHashMap<>();
 
-    // the nodes the router has, with the size of each node and the frame of the last sync that put the node
     private final Int2LongMap nodeSizes = new Int2LongOpenHashMap();
     private final Int2IntMap nodeSeenAt = new Int2IntOpenHashMap();
     private final Area box = new Area();
@@ -97,14 +93,12 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     private final Int2ObjectMap<ShownNet> nets = new Int2ObjectOpenHashMap<>();
     private final Int2ObjectMap<RoutedNet> routed = new Int2ObjectOpenHashMap<>();
 
-    // the edges under the mouse, and whether a net of the edges changed since the focus was shown
     private @Nullable FocusOverlay focus;
     private final IntList hoveredEdges = new IntArrayList();
     private final IntList focusedEdges = new IntArrayList();
     private final IntSet focusedNets = new IntOpenHashSet();
     private boolean isFocusStale;
 
-    // the preview of a new edge. `previewRoute` is the route to `previewTarget`, the port under the mouse
     private @Nullable NetWidget preview;
     private @Nullable NetWidget previewEscapes;
     private @Nullable PortWidget previewTarget;
@@ -125,7 +119,6 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
      */
     public void sync() {
         frame++;
-        // `resetRouter()` routes every net again when the route settings change
         final RouteSettings configured = ArrowsConfig.routeSettings();
         if (!configured.equals(settings)) resetRouter(configured);
         final ArrowStyle configuredStyle = ArrowsConfig.style();
@@ -171,7 +164,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         previewTarget = null;
     }
 
-    /** @return true when the size of a node changed, so the anchors of the pins of the node can change */
+    /** @return true when a node changed size */
     private boolean putNodes() {
         boolean isResized = false;
         for (final FlowchartWidget<?, ?> widget : canvas.getFlowchartWidgets()
@@ -248,10 +241,9 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     }
 
     /**
-     * The pin of a port is on the left side of the node for an input and on the right side for an output. A port in the
-     * column nearest to the side has the pin at the height of the icon. A port with {@code k} ports of the same row
-     * between the port and the side has the pin {@code 2 * (k - 1)} pixels above the top of the port, so two pins of
-     * one row get different heights.
+     * The pin of an input is on the left side of the node, and the pin of an output on the right side. The port nearest
+     * the side has the pin at the height of the icon. The pins of the other ports of the row are 2 pixels apart above
+     * the ports.
      */
     private Anchor anchorOf(final NodeWidget node, final PortWidget port, final boolean isInput) {
         final Area nodeArea = node.getArea();
@@ -279,7 +271,6 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         return ids.getInt(id);
     }
 
-    /** Disable the nets outside the visible part of the canvas. */
     private void cullNets() {
         final Graph graph = canvas.getGraph();
         final Area canvasArea = canvas.getArea();
@@ -322,7 +313,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         showEscapes(net, shown);
     }
 
-    /** Show the paths from the icons of the edges of {@code net} to the pins, dimmed. */
+    /** Show the paths between the icons of the edges of {@code net} and the pins. */
     private void showEscapes(final RoutedNet net, final ShownNet shown) {
         final List<Polyline> toIcons = new ArrayList<>();
         final List<Polyline> fromIcons = new ArrayList<>();
@@ -353,10 +344,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
                 .getArrowColor();
     }
 
-    /**
-     * Show the edges under the mouse over the nodes. The edges of a part are the edges of the part, or the whole net
-     * for a trunk. The edges of a port are the edges that end on the port.
-     */
+    /** Show the edges under the mouse over the nodes. */
     private void updateFocus() {
         findHoveredEdges();
         if (hoveredEdges.equals(focusedEdges) && !isFocusStale) return;
@@ -428,11 +416,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         return node == null ? null : node.getPortWidget(index, isInput);
     }
 
-    /**
-     * Add the path from the pin of the input of {@code edge} to the icon to {@code toIcons}, and the path from the icon
-     * of the output to the pin to {@code fromIcons}. Add the slots of both icons to {@code slots} when {@code slots}
-     * isn't null.
-     */
+    /** Add the paths between the pins and the icons of {@code edge}, and the slots of the icons to {@code slots}. */
     private void addEscapes(@Nullable final Edge edge, final List<Polyline> toIcons, final List<Polyline> fromIcons,
         @Nullable final List<Area> slots) {
         final PortWidget output = edge == null ? null : portOf(edge, false);
@@ -448,9 +432,8 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     }
 
     /**
-     * The path from the icon of {@code port} to the pin: straight to the side for a pin at the height of the icon, or
-     * up to the height of the pin first. The path runs from the icon to the pin for an output. For an input, the path
-     * runs from the pin to the side of the slot when the pin is at the height of the icon, and to the icon otherwise.
+     * The path of the arrow between the pin and the icon of {@code port}. The path of an input ends on the side of the
+     * slot when the pin is at the height of the icon.
      */
     private Polyline escapeOf(final PortWidget port) {
         final NodeWidget node = nodeOf(port);

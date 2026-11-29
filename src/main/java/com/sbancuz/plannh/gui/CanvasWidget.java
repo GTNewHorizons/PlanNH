@@ -92,8 +92,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     private final ArrowLayer arrows = new ArrowLayer(this);
     /**
      * The notes, groups and nodes. In MUI2, the backgrounds of all children of a widget are drawn before the contents
-     * of any child. If the nodes were children of the canvas, the arrows would be drawn over the backgrounds of the
-     * nodes. The nodes in {@code content} are drawn after the whole {@link #arrows}.
+     * of any child, so the nodes are in {@code content} to be drawn over the whole {@link #arrows}.
      */
     @Getter
     private final ParentWidget<?> content = new ParentWidget<>().name("canvas.content")
@@ -268,7 +267,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     /**
      * Rebuild the notes, groups and nodes in one call. The rebuild empties {@link #content}, so a rebuild of one kind
-     * of widget would lose the other kinds. {@link #arrows} stays, so the router reroutes only the nets that changed.
+     * of widget would lose the other kinds.
      */
     private void rebuildWidgets() {
         arrows.hidePreview();
@@ -657,9 +656,8 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         stack.scale(graph.getZoom(), graph.getZoom());
     }
 
-    // MUI2 hit-tests a child against the area of the child, and doesn't clip the test to the canvas. A node panned
-    // under the toolbar or under the NEI buttons would then be hovered in place of the button. Gather the children only
-    // when the mouse is over the canvas
+    // the hit test of a child in MUI2 isn't clipped to the canvas, so a node under the toolbar would take the hover of
+    // a button. Gather the children only when the mouse is over the canvas
     @Override
     public void getWidgetsAt(IViewportStack stack, HoveredWidgetList widgets, int x, int y) {
         if (widgets.peek() == this) IViewport.super.getWidgetsAt(stack, widgets, x, y);

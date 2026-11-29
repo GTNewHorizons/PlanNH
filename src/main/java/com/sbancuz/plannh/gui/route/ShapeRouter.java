@@ -16,7 +16,6 @@ public final class ShapeRouter {
     private final RouteSettings settings;
     private final RouteKind kind;
 
-    /** @param kind the kind of each route that {@link #route} returns */
     public ShapeRouter(final RouteSettings settings, final RouteKind kind) {
         this.settings = settings;
         this.kind = kind;

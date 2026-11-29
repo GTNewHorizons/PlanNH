@@ -16,13 +16,9 @@ import it.unimi.dsi.fastutil.longs.LongComparators;
 import it.unimi.dsi.fastutil.longs.LongList;
 
 /**
- * The drawn parts of one net. Routes that run on one line merge into one run, and the run is cut at each corner and
- * junction of the net, so each {@link ArrowPart.Segment} is straight between two points of the net. Each input terminal
- * gets one head, however many edges end there.
- *
- * <p>
- * Segments sort by (line, vertical, start), and points by (kind, x, y), so two {@code NetParts} of equal routes have
- * equal lists.
+ * The drawn parts of one net. Routes on one line merge into one run, and the run is cut at each corner and junction, so
+ * each {@link ArrowPart.Segment} is straight between two points of the net. Each input terminal gets one head. Segments
+ * sort by (line, vertical, start), and points by (kind, x, y).
  */
 public final class NetParts {
 

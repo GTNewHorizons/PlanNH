@@ -9,12 +9,10 @@ import it.unimi.dsi.fastutil.ints.IntComparators;
 import it.unimi.dsi.fastutil.ints.IntList;
 
 /**
- * The search graph of the router: a grid of the lines along the sides of the padded nodes, the midlines of the gaps
- * between them, the route terminals, and the border of the frame. A vertex is {@code row * columnCount() + column}. The
- * weight of a column or row on a node side is {@code 1 + hugPenalty} per pixel, and 1 elsewhere.
- *
- * <p>
- * One instance is rebuilt for each search window, and the arrays only grow. Call an instance from one thread only.
+ * The search graph of the router. The grid lines run along the sides of the padded nodes, the midlines of the gaps
+ * between the nodes, the terminals, and the border of the frame. A vertex is {@code row * columnCount() + column}. A
+ * column or a row on a node side weighs {@code 1 + hugPenalty} per pixel, and 1 elsewhere. Call an instance from one
+ * thread.
  */
 public final class SparseGrid {
 
