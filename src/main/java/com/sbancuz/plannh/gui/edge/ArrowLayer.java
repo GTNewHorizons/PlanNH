@@ -106,6 +106,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
 
     // the preview of a new edge. `previewRoute` is the route to `previewTarget`, the port under the mouse
     private @Nullable NetWidget preview;
+    private @Nullable NetWidget previewEscapes;
     private @Nullable PortWidget previewTarget;
     private @Nullable Polyline previewRoute;
 
@@ -522,12 +523,24 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         else if (isInput) line = lineBetween(mouseX, mouseY, pinX, pinY);
         else line = lineBetween(pinX, pinY, mouseX, mouseY);
 
-        if (preview == null) {
+        // while the covered arrows show, the heads are on the icons
+        final List<Polyline> toIcons = new ArrayList<>();
+        final List<Polyline> fromIcons = new ArrayList<>();
+        if (covered.isEnabled()) {
+            (isInput ? toIcons : fromIcons).add(escapeOf(port));
+            if (target != null && previewRoute != null) (isInput ? fromIcons : toIcons).add(escapeOf(target));
+        }
+
+        if (preview == null || previewEscapes == null) {
+            previewEscapes = new NetWidget(this, NetWidget.OVERLAY, NetWidget.Shown.DIMMED_LINES);
             preview = new NetWidget(this, NetWidget.OVERLAY, NetWidget.Shown.LINES);
+            canvas.child(previewEscapes);
             canvas.child(preview);
         }
         final int fill = port.getPort()
             .getArrowColor();
+        previewEscapes.show(new NetParts(toIcons, fromIcons), fill);
+        preview.setHeadShown(toIcons.isEmpty());
         preview.show(new NetParts(List.of(line)), fill);
     }
 
@@ -553,10 +566,12 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     public void hidePreview() {
         previewTarget = null;
         previewRoute = null;
-        if (preview == null) return;
+        if (preview == null || previewEscapes == null) return;
 
         canvas.remove(preview);
+        canvas.remove(previewEscapes);
         preview = null;
+        previewEscapes = null;
     }
 
     /**
