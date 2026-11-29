@@ -432,6 +432,13 @@ nei.options.plannh.arrows.stub_length=Straight Start and End
 nei.options.plannh.arrows.stub_length.tip=How far an arrow runs straight out of an output,\nand straight into an input, before it turns.\n§7Range: §e4§7-§e40
 nei.options.plannh.arrows.lane_spacing=Distance Between Arrows
 nei.options.plannh.arrows.lane_spacing.tip=Space between arrows that run side by side.\n§7Range: §e2§7-§e16
+nei.options.plannh.arrows.route_budget=Rerouting Speed
+nei.options.plannh.arrows.route_budget.tip=Time each frame spends rerouting arrows after a change.\nThe other arrows are rerouted in the background,\nand show up a few frames later.\nHigher redraws arrows sooner, lower keeps the frame rate up.\n§7From §e1 ms§7 to §e8 ms§7 per frame (§eMedium§7 = default)
+nei.options.plannh.arrows.route_budget.0=Lowest
+nei.options.plannh.arrows.route_budget.1=Low
+nei.options.plannh.arrows.route_budget.2=Medium
+nei.options.plannh.arrows.route_budget.3=High
+nei.options.plannh.arrows.route_budget.4=Highest
 
 ## Summary panel
 plannh.summary.title.summary=Summary

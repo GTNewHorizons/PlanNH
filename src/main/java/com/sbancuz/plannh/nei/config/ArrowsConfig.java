@@ -1,5 +1,8 @@
 package com.sbancuz.plannh.nei.config;
 
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
 import com.sbancuz.plannh.gui.edge.ArrowStyle;
 import com.sbancuz.plannh.gui.route.RouteSettings;
 
@@ -10,6 +13,8 @@ import codechicken.nei.api.API;
 public final class ArrowsConfig {
 
     private static final float PERCENT = 100f;
+    private static final String ROUTE_BUDGET_KEY = "plannh.arrows.route_budget";
+    private static final List<RouteBudget> ROUTE_BUDGETS = List.of(RouteBudget.values());
 
     private ArrowsConfig() {}
 
@@ -19,6 +24,18 @@ public final class ArrowsConfig {
                 .setDefaultValue(Integer.toString(setting.defaultValue));
             API.addOption(new ConfigOptions.IntegerField(setting.key, setting.min, setting.max));
         }
+
+        // NEI saves the index of the chosen preset. Keep the order of `RouteBudget`, or NEI loads another preset for a
+        // saved choice
+        NEIClientConfig.global.config.getTag(ROUTE_BUDGET_KEY)
+            .setDefaultValue(Integer.toString(RouteBudget.MEDIUM.ordinal()));
+        API.addOption(new ConfigOptions.Cycled(ROUTE_BUDGET_KEY, ROUTE_BUDGETS.size()));
+    }
+
+    public static RouteBudget routeBudget() {
+        final int index = NEISettings.setting(ROUTE_BUDGET_KEY)
+            .getIntValue(RouteBudget.MEDIUM.ordinal());
+        return ROUTE_BUDGETS.get(Math.clamp(index, 0, ROUTE_BUDGETS.size() - 1));
     }
 
     public static ArrowStyle style() {
@@ -47,6 +64,22 @@ public final class ArrowsConfig {
             Setting.LANE_SPACING.read(),
             Setting.HEAD_LENGTH.read(),
             tightClearance);
+    }
+
+    /** The routing time per frame on the client thread. The nets left over are routed in a background job. */
+    public enum RouteBudget {
+
+        LOWEST(1),
+        LOW(2),
+        MEDIUM(3),
+        HIGH(5),
+        HIGHEST(8);
+
+        public final long nanos;
+
+        RouteBudget(final int millis) {
+            this.nanos = TimeUnit.MILLISECONDS.toNanos(millis);
+        }
     }
 
     /** One integer setting, with the range the setting is clamped to. */

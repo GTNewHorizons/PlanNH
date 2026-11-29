@@ -59,7 +59,6 @@ import lombok.Getter;
  */
 public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteListener {
 
-    private static final long ROUTE_BUDGET_NANOS = 3_000_000;
     /** Frames without a node move before the nets near the moved nodes are routed again. */
     private static final int SETTLE_FRAMES = 10;
 
@@ -149,7 +148,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
             for (final RoutedNet net : routed.values()) showNet(net, nets.get(net.key()));
             isFocusStale = true;
         }
-        router.update(ROUTE_BUDGET_NANOS, this);
+        router.update(ArrowsConfig.routeBudget().nanos, this);
 
         // the slots of the icons can move when a node changes size
         if (isMoved) {
