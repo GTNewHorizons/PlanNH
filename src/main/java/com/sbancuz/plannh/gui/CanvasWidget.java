@@ -66,8 +66,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     private static final int NODE_W_ESTIMATE = 120;
     private static final int NODE_H_ESTIMATE = 80;
     private static final int AUTO_PLACE_GAP_X = 80;
-    private static final int PORT_SPACING = 18;
-    private static final int PORT_ORIGIN = 10;
     private static final int MIN_GRID_SPACING = 4;
 
     private static final float ZOOM_STEP = 0.15f;
@@ -415,13 +413,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         }
     }
 
-    /**
-     * World-space (un-zoomed) Y of a port relative to the node's top-left corner.
-     */
-    private static int portWorldY(final int index) {
-        return (index + 1) * PORT_SPACING + PORT_ORIGIN;
-    }
-
     public int getCanvasMouseX() {
         return Math.round((getCanvasPosX(getContext().getAbsMouseX()) - graph.getPanX()) / graph.getZoom());
     }
@@ -489,7 +480,12 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         // menuOpen = false;
 
         float delta = direction == UpOrDown.UP ? ZOOM_STEP : -ZOOM_STEP;
-        delta *= Math.max(1, Math.abs(amount));
+
+        // IMPORTANT DO NOT REMOVE
+        // This fixes a bug in java 8 (lwjgl2 clients) where scrolling jumps rapidly to max and min values
+        final int magnitude = Math.abs(amount);
+        delta *= Math.max(1, magnitude >= 120 ? magnitude / 120 : magnitude);
+
         final float oldZoom = graph.getZoom();
         graph.setZoom(Math.clamp(graph.getZoom() + delta, ZOOM_MIN, ZOOM_MAX));
         final float ratio = graph.getZoom() / oldZoom;
