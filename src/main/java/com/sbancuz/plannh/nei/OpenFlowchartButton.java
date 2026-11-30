@@ -36,7 +36,7 @@ public class OpenFlowchartButton extends Button {
             if (mc.currentScreen instanceof final FlowchartGui flowchart) {
                 flowchart.returnToPreviousScreen();
             } else {
-                FlowchartGui.openFlowchart(mc.currentScreen);
+                mc.displayGuiScreen(FlowchartGui.create(mc.currentScreen));
             }
             return true;
         }

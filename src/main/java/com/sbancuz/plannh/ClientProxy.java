@@ -89,7 +89,8 @@ public class ClientProxy extends CommonProxy {
     @SubscribeEvent
     public void onKeyInput(final InputEvent.KeyInputEvent event) {
         if (openFlowchartKey.isPressed()) {
-            FlowchartGui.openFlowchart(null);
+            Minecraft.getMinecraft()
+                .displayGuiScreen(FlowchartGui.create(null));
         }
     }
 }

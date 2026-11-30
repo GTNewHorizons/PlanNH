@@ -1,5 +1,6 @@
 package com.sbancuz.plannh.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 
@@ -39,7 +40,8 @@ public class ImportCommand extends CommandBase {
         }
 
         PlanAPI.importGraph(graph);
-        FlowchartGui.openFlowchart(null);
+        Minecraft.getMinecraft()
+            .displayGuiScreen(FlowchartGui.create(null));
     }
 
     @Override
