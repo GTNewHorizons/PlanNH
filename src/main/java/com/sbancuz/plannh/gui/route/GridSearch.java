@@ -106,7 +106,8 @@ public final class GridSearch {
 
     /**
      * Return a lower bound on the bends from {@code heading} at an offset (dx, dy) from the goal to arrival with
-     * {@link #goalHeading}. A reversal has two bends, and a reversal with a side step has four.
+     * {@link #goalHeading}. A reversal has two bends, and a reversal toward a goal behind on the line of the heading
+     * has four. The turn into the arrival heading at the goal counts as bends.
      */
     private int bendsLowerBound(final Direction heading, final int dx, final int dy) {
         if (dx == 0 && dy == 0) return heading.quarterTurnsTo(goalHeading);
@@ -116,7 +117,7 @@ public final class GridSearch {
         final int sideways = heading.dx == 0 ? dx : dy;
         final int turns = heading.quarterTurnsTo(goalHeading);
         if (turns == 0) return isGoalAhead && sideways == 0 ? 0 : 2;
-        if (turns == 2) return sideways == 0 ? 4 : 2;
+        if (turns == 2) return sideways == 0 && !isGoalAhead ? 4 : 2;
 
         // a quarter turn takes one bend when the goal is ahead along both headings
         final boolean isGoalAheadOfArrival = goalHeading.dx * dx + goalHeading.dy * dy >= 0;
