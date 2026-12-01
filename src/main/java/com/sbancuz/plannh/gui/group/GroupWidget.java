@@ -5,7 +5,6 @@ import static com.sbancuz.plannh.data.flowchart.Group.GROUP_MIN_W;
 import java.util.SortedMap;
 import java.util.UUID;
 
-import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.layout.IViewportStack;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
@@ -15,10 +14,8 @@ import com.cleanroommc.modularui.utils.TreeUtil;
 import com.cleanroommc.modularui.value.BoolValue;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
-import com.cleanroommc.modularui.widgets.ColorPickerDialog;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.flowchart.Group;
 import com.sbancuz.plannh.data.flowchart.MachineGroup;
 import com.sbancuz.plannh.gui.CanvasWidget;
@@ -66,14 +63,6 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                 areaWidget.child(widget);
             });
 
-        IPanelHandler colorPicker = IPanelHandler.simple(
-            canvas.getPanel(),
-            (_, _) -> new ColorPickerDialog(
-                color -> PlanAPI.recordEdit(canvas.getGraph(), () -> data.setColor(color)),
-                data.getColor(),
-                true),
-            true);
-
         name("group");
 
         Flow mainColumn = Flow.col()
@@ -82,7 +71,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
             .collapseDisabledChild();
 
         Flow topRow = getTopRow();
-        Flow buttonRow = getButtonRow(colorPicker);
+        Flow buttonRow = getButtonRow();
 
         topRow.child(buttonRow);
 
@@ -109,7 +98,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                     .setScale(1.5f));
     }
 
-    protected Flow getButtonRow(IPanelHandler colorPicker) {
+    protected Flow getButtonRow() {
         return FlowchartFlow.row(this)
             .name("group.buttons")
             .coverChildren()
@@ -137,8 +126,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                         GuiTextures.COLOR_WHEEL.asIcon()
                             .size(10))
                     .onMousePressed(_ -> {
-                        if (!colorPicker.isPanelOpen()) colorPicker.openPanel();
-                        else colorPicker.closePanel();
+                        canvas.toggleColorPicker(data);
                         return true;
                     })
                     .addTooltipLine("Open Color Picker"));

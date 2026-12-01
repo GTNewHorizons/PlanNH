@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -112,8 +111,8 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
     }
 
     @Override
-    protected Flow getButtonRow(IPanelHandler colorPicker) {
-        return super.getButtonRow(colorPicker).child(capacityButton("+", 1))
+    protected Flow getButtonRow() {
+        return super.getButtonRow().child(capacityButton("+", 1))
             .child(capacityButton("-", -1))
             .child(loadLabel());
     }

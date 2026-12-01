@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.layout.IViewport;
 import com.cleanroommc.modularui.api.layout.IViewportStack;
@@ -26,6 +27,7 @@ import com.cleanroommc.modularui.utils.HoveredWidgetList;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.WidgetTree;
 import com.cleanroommc.modularui.widget.sizer.Area;
+import com.cleanroommc.modularui.widgets.ColorPickerDialog;
 import com.cleanroommc.modularui.widgets.menu.Menu;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
@@ -113,6 +115,14 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     private final ScreenEffect effect = new UIBlurEffect();
 
+    /**
+     * The color picker of all groups. MUI2 opens each panel name through the first handler that opened the name, so the
+     * groups share this handler.
+     */
+    private final IPanelHandler colorPicker;
+    @Nullable
+    private Group colorTarget;
+
     public CanvasWidget(Menu<?> menu, ModularPanel panel) {
         this(menu, panel, new ElkLayoutStrategy());
     }
@@ -128,6 +138,13 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         this.layouter = new ChartLayouter(this, strategy);
         this.graph = Plan.getActiveGraph();
         this.panel = panel;
+        this.colorPicker = IPanelHandler.simple(panel, (_, _) -> {
+            final Group group = colorTarget;
+            return new ColorPickerDialog(
+                color -> PlanAPI.recordEdit(graph, () -> group.setColor(color)),
+                group.getColor(),
+                true);
+        }, true);
 
         fullWidth();
         expanded();
@@ -515,6 +532,17 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     public void addGroup(int x, int y) {
         addGroup(x, y, new Group());
+    }
+
+    public void toggleColorPicker(final Group group) {
+        if (colorPicker.isPanelOpen()) {
+            colorPicker.closePanel();
+            return;
+        }
+        // openPanel() builds the picker again from the current color of `group`
+        colorTarget = group;
+        colorPicker.deleteCachedPanel();
+        colorPicker.openPanel();
     }
 
     /** A group whose recipes share one machine; see {@link MachineGroup}. */

@@ -1,10 +1,13 @@
 package com.sbancuz.plannh.gui;
 
+import org.lwjgl.input.Keyboard;
+
 import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.ModularScreen;
+import com.cleanroommc.modularui.screen.PanelManager;
 import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
@@ -171,6 +174,14 @@ public class FlowchartScreen extends ModularScreen {
         }
         // a focused text field takes the key first
         if (super.onKeyPressed(typedChar, keyCode)) return true;
+
+        // in a world, MUI2 closes the whole planner on Esc. This screen closes the top popup, such as a picker, first
+        final PanelManager panels = getPanelManager();
+        if (keyCode == Keyboard.KEY_ESCAPE && !panels.getTopMostPanel()
+            .isMainPanel()) {
+            panels.closeTopPanel();
+            return true;
+        }
         if (!KeybindsConfig.isCoveredArrowsToggle(keyCode)) return false;
 
         final Graph graph = canvas.getGraph();
