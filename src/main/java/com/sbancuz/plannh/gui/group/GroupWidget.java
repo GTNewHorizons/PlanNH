@@ -6,12 +6,14 @@ import java.util.SortedMap;
 import java.util.UUID;
 
 import com.cleanroommc.modularui.api.IPanelHandler;
+import com.cleanroommc.modularui.api.layout.IViewportStack;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.utils.TreeUtil;
 import com.cleanroommc.modularui.value.BoolValue;
+import com.cleanroommc.modularui.widget.sizer.Area;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.ColorPickerDialog;
 import com.cleanroommc.modularui.widgets.ToggleButton;
@@ -74,7 +76,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
 
         name("group");
 
-        Flow mainColumn = FlowchartFlow.col(this)
+        Flow mainColumn = Flow.col()
             .name("group.column")
             .coverChildren(GROUP_MIN_W, 0)
             .collapseDisabledChild();
@@ -179,5 +181,20 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
     @Override
     public boolean isObstacle() {
         return false;
+    }
+
+    @Override
+    public boolean isInside(final IViewportStack stack, final int mx, final int my, final boolean absolute) {
+        if (!super.isInside(stack, mx, my, absolute)) return false;
+
+        // Ignore the GroupAreaWidget
+        final int x = absolute ? stack.unTransformX(mx, my) : mx;
+        final int y = absolute ? stack.unTransformY(mx, my) : my;
+        final Area groupArea = getArea();
+        final Area contentArea = areaWidget.getArea();
+        final int left = contentArea.x - groupArea.x;
+        final int top = contentArea.y - groupArea.y;
+        final boolean isInContent = x >= left && x < left + contentArea.w() && y >= top && y < top + contentArea.h();
+        return !isInContent;
     }
 }
