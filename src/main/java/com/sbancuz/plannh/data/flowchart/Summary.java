@@ -191,7 +191,6 @@ public final class Summary extends GraphData {
 
     transient private long atVersion = -1;
 
-    /** The {@link Graph} of the current rows. {@link #recompute} derives the rows again for another graph. */
     transient private Graph atGraph = null;
 
     /** The {@link Mode} the current {@link #lines} were derived for; a switch re-derives. */
@@ -322,10 +321,7 @@ public final class Summary extends GraphData {
         .amountFormatter(GuiHelper::formatCount)
         .build();
 
-    /**
-     * Filter and aggregate the full-chart balance for the selected recipes. The balance is {@link Graph#balance()},
-     * which can be older than the last edit. Scope and display changes reuse the existing per-node contributions.
-     */
+    /** Filter and aggregate the full-chart balance for the selected recipes. */
     public Summary recompute(final Graph graph) {
         final BalanceResult result = graph.balance();
         final List<GraphData> selectedScopes = graph.allData()

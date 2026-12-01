@@ -104,11 +104,7 @@ public final class GridSearch {
         return Math.abs(dx) + Math.abs(dy) + turnPenalty * bendsLowerBound(heading, dx, dy);
     }
 
-    /**
-     * Return a lower bound on the bends from {@code heading} at an offset (dx, dy) from the goal to arrival with
-     * {@link #goalHeading}. A reversal has two bends, and a reversal toward a goal behind on the line of the heading
-     * has four. The turn into the arrival heading at the goal counts as bends.
-     */
+    /** Return a lower bound on the bends from {@code heading} to arrival at the goal with {@link #goalHeading}. */
     private int bendsLowerBound(final Direction heading, final int dx, final int dy) {
         if (dx == 0 && dy == 0) return heading.quarterTurnsTo(goalHeading);
 

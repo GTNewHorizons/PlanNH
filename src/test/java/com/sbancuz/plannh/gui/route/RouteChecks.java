@@ -42,11 +42,7 @@ public final class RouteChecks {
         assertTrue(padded.isRouteClear(line), where);
     }
 
-    /**
-     * A route of any kind joins the terminals of the edge of {@code line}. Each segment runs along one axis and has a
-     * nonzero length. The route leaves the source heading east, and enters the target heading east with room for the
-     * head.
-     */
+    /** The route joins the terminals of its edge with axis-aligned segments, leaving and entering heading east. */
     public void assertDrawable(final Polyline line, final String context) {
         final String where = context + " " + line;
         assertTrue(line.size() >= 2, where);
@@ -70,11 +66,7 @@ public final class RouteChecks {
         assertTrue(isEnteringEast, where + " enters the target");
     }
 
-    /**
-     * The parts of {@code routes} have one head on each target terminal, pointing east. Each segment runs from low to
-     * high along one axis and lists at least one edge. Each corner and junction has the number of directions of the
-     * kind.
-     */
+    /** Each target terminal has one head, and each segment has at least one edge. */
     public void assertPartsFit(final NetParts parts, final List<Polyline> routes, final String context) {
         final Set<List<Integer>> targets = new HashSet<>();
         for (final Polyline route : routes) {

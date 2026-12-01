@@ -10,11 +10,7 @@ import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.nei.config.SolverConfig;
 
-/**
- * The balance of one chart, solved on a worker thread of {@link PlanNH#BACKGROUND} so the client thread doesn't wait
- * for the solver. {@link #current} returns the balance of the last finished solve while a solve for a newer version of
- * the chart runs. Call every method from the thread that edits the chart.
- */
+/** Solves the balance of one chart on a worker thread. Call every method from the thread that edits the chart. */
 public final class LiveBalance {
 
     private final Graph graph;
@@ -32,10 +28,6 @@ public final class LiveBalance {
         this.graph = graph;
     }
 
-    /**
-     * The balance of the last finished solve, or {@link Balancer#unsolved} before the first solve finishes. Starts a
-     * solve when the chart or the free ingredients changed since the shown balance.
-     */
     public BalanceResult current() {
         final String freeIngredients = SolverConfig.freeIngredients();
         if (running != null && running.answer.isDone()) accept(running, freeIngredients);
@@ -59,7 +51,6 @@ public final class LiveBalance {
 
     private void accept(final Job job, final String freeIngredients) {
         running = null;
-        // the answer of a solve for an older version of the chart is dropped, and current() starts the next solve
         if (!(job.version == graph.getVersion() && job.freeIngredients.equals(freeIngredients))) return;
         show(Balancer.resolve(graph, job.mode, job.answer.join()), job.version, job.freeIngredients);
     }
@@ -72,14 +63,13 @@ public final class LiveBalance {
             return;
         }
 
-        // the context and the choice are read here, because the chart can change during the solve on the worker thread
+        // read on this thread, because an edit can change the chart during the solve
         final SolveContext context = Balancer.context(mode, graph, Map.of());
         final ChoiceKey choice = graph.getExcessChoice();
         final CompletableFuture<Balancer.Answer> answer = PlanNH.BACKGROUND
             .runOnWorker(() -> Balancer.solve(mode, context, choice))
             .exceptionally(failure -> {
-                // solve() reads the live nodes and can throw on an edit during the solve. Graph.bumpVersion() calls
-                // cancel(), and cancel() clears `running`
+                // solve() can throw on an edit during the solve
                 if (context.budget.isCancelled()) PlanNH.LOG.debug("balance.crashed.cancelled mode={}", mode, failure);
                 else PlanNH.LOG.error("balance.crashed mode={}", mode, failure);
                 return new Balancer.Answer.Failed(SolverMessage.BALANCE_FAILED.toNote(failure.getMessage()));
@@ -93,7 +83,6 @@ public final class LiveBalance {
         shownFreeIngredients = freeIngredients;
     }
 
-    /** A solve on a worker thread, and the version of the chart that the solve read. */
     private record Job(long version, String freeIngredients, BalanceMode mode, Budget budget,
         CompletableFuture<Balancer.Answer> answer) {}
 }

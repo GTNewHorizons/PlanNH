@@ -115,10 +115,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     private final ScreenEffect effect = new UIBlurEffect();
 
-    /**
-     * The color picker of all groups. MUI2 opens each panel name through the first handler that opened the name, so the
-     * groups share this handler.
-     */
     private final IPanelHandler colorPicker;
     @Nullable
     private Group colorTarget;
@@ -539,7 +535,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
             colorPicker.closePanel();
             return;
         }
-        // openPanel() builds the picker again from the current color of `group`
         colorTarget = group;
         colorPicker.deleteCachedPanel();
         colorPicker.openPanel();

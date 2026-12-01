@@ -6,10 +6,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * A wall-clock ceiling shared by every model in one solve, so separate entry points can budget
  * independently. Passed around rather than held statically; optional stages skip themselves once it
  * is spent, and the non-optional ones get a workable slice even if that overshoots.
- *
- * <p>
- * {@link #expired} returns true after {@link #cancel} on this budget or on another budget of the same {@link #split}
- * chain.
  */
 public final class Budget {
 

@@ -14,9 +14,7 @@ import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.harness.GtnhFlowLoader;
 
-/**
- * Balances solved on a worker thread, read the way the canvas reads them: with one {@link Graph#balance()} per frame.
- */
+/** Tests solves on a worker thread through {@link Graph#balance()}. */
 class LiveBalanceTest {
 
     private static Graph chart(final String name) {
@@ -24,7 +22,6 @@ class LiveBalanceTest {
             .graph();
     }
 
-    /** Calls {@link Graph#balance()} once per millisecond until a solve of the current chart finishes. */
     private static BalanceResult solved(final Graph graph) throws InterruptedException {
         final long TIMEOUT_MILLIS = 60_000;
         final long deadline = System.currentTimeMillis() + TIMEOUT_MILLIS;

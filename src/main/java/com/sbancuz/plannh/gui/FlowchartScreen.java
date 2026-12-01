@@ -175,7 +175,6 @@ public class FlowchartScreen extends ModularScreen {
         // a focused text field takes the key first
         if (super.onKeyPressed(typedChar, keyCode)) return true;
 
-        // in a world, MUI2 closes the whole planner on Esc. This screen closes the top popup, such as a picker, first
         final PanelManager panels = getPanelManager();
         if (keyCode == Keyboard.KEY_ESCAPE && !panels.getTopMostPanel()
             .isMainPanel()) {

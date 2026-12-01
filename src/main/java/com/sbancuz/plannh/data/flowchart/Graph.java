@@ -69,9 +69,6 @@ public class Graph {
      */
     private transient long version = 0;
 
-    /**
-     * The balance from {@link #balance()} comes from a solve on a worker thread and can be older than the last edit.
-     */
     @Getter(AccessLevel.NONE)
     private final transient LiveBalance liveBalance = new LiveBalance(this);
 

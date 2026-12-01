@@ -50,10 +50,6 @@ public final class ChartLayouter {
         this.strategy = strategy;
     }
 
-    /**
-     * Lays the chart out on a worker thread of {@link PlanNH#BACKGROUND}. {@link #apply} moves the nodes on a later
-     * client tick if the canvas has the same graph at the same version as at this call.
-     */
     public void autoLayout() {
         if (isRunning) return;
         final LayoutRequest request = build();
@@ -70,8 +66,6 @@ public final class ChartLayouter {
                 PlanNH.LOG.error("layout.failed positions=unchanged", failure);
                 return;
             }
-            // apply() places each node relative to the group in `parentOf`. build() fills `parentOf` before the layout
-            // starts
             final boolean isChartUnchanged = canvas.getGraph() == graph && graph.getVersion() == version;
             if (isChartUnchanged && !plan.isEmpty()) apply(plan);
         });

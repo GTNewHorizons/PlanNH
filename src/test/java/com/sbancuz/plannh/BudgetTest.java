@@ -11,9 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.sbancuz.plannh.data.flowchart.balancer.Budget;
 
-/**
- * {@link Budget#split} shares the cancel flag of a budget. {@code LiveBalance} cancels a solve on an edit.
- */
+/** Cancelling one budget of a {@link Budget#split} chain cancels the whole chain. */
 class BudgetTest {
 
     @Test

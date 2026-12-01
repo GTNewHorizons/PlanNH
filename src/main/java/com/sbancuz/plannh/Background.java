@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 
-/** Runs work on daemon worker threads named {@code plannh-worker-N}, and runs tasks on the client thread. */
+/** Runs work on worker threads and tasks on the client thread. */
 public final class Background {
 
     private final ExecutorService workers = Executors.newCachedThreadPool(
@@ -23,10 +23,6 @@ public final class Background {
         return workers;
     }
 
-    /**
-     * {@code onClientTick} gets the result of {@code work}, or the exception that {@code work} threw. An exception that
-     * {@code onClientTick} throws is logged.
-     */
     public <T> void runOnWorkerThenClient(final Supplier<T> work,
         final BiConsumer<? super T, ? super Throwable> onClientTick) {
         runOnWorker(work).handleAsync((result, failure) -> {

@@ -8,11 +8,7 @@ import java.util.Objects;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 
-/**
- * The orthogonal route of one edge from the source terminal to the target terminal. The constructor drops repeated
- * points and collinear middle points, so each inner point is a bend. The first and the last of two or more points stay,
- * so a line with both ends on one point has two points.
- */
+/** {@code Polyline} is the orthogonal route of one edge. Each inner point is a bend. */
 public final class Polyline {
 
     public final EdgeEnds edge;
@@ -31,8 +27,6 @@ public final class Polyline {
             final int x = coordinates.getInt(k);
             final int y = coordinates.getInt(k + 1);
 
-            // the constructor replaces the last point with a new point on the line of the last two points. A fold back
-            // onto the point before the last point is removed
             while (kept >= 2) {
                 final int before = kept - 2;
                 final int last = kept - 1;
@@ -48,7 +42,6 @@ public final class Polyline {
             kept++;
         }
 
-        // the kept points start on the first point and end on the last point. Both ends stay when they're equal
         if (kept == 1 && keptXs.length > 1) {
             keptXs[1] = keptXs[0];
             keptYs[1] = keptYs[0];

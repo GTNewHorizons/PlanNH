@@ -16,10 +16,8 @@ import it.unimi.dsi.fastutil.longs.LongComparators;
 import it.unimi.dsi.fastutil.longs.LongList;
 
 /**
- * The drawn parts of one net. Routes on one line merge into one run, and the run is cut at each corner, junction, and
- * end of a route on the line, so each {@link ArrowPart.Segment} is straight between two points of the net and has the
- * same edges along the segment. Each input terminal gets one head. Segments sort by (line, vertical, start), and points
- * by (kind, x, y).
+ * Splits the routes of one net into drawn parts. Each {@link ArrowPart.Segment} is straight and has the same edges
+ * along its length. Segments sort by (line, vertical, start), and points by (kind, x, y).
  */
 public final class NetParts {
 
@@ -162,9 +160,7 @@ public final class NetParts {
         final List<int[]> lineRuns) {
         final IntList stops = IntArrayList.of(start, end);
 
-        // the ends of the runs are stops too, so each part is on whole runs, and `edgeIds` of the part are the edges of
-        // those runs. When the run ends aren't stops, two runs end to end are one part, and `edgeIds` of that part are
-        // empty
+        // the run ends are stops too, so a part doesn't span two runs
         for (final int[] run : lineRuns) {
             if (run[0] > start && run[0] < end) stops.add(run[0]);
             if (run[1] > start && run[1] < end) stops.add(run[1]);

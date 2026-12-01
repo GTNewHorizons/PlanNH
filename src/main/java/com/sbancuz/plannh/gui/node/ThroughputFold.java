@@ -56,8 +56,6 @@ class ThroughputFold extends NodeFold {
         lastShift = GuiHelper.shiftHeld();
 
         onUpdateListener(w -> {
-            // A rate comes from the last solve of the chart. The solve finishes on a worker thread after the edit. The
-            // unit is the reader's choice and changes the value of each row. Shift changes the tooltips of the rows.
             final BalanceResult current = balance();
             final RateUnit unit = rateUnit();
             final boolean shift = GuiHelper.shiftHeld();

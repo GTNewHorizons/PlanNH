@@ -50,9 +50,8 @@ public final class OffscreenHandler {
     private FlowchartGui createHostedFlowchart() {
         final FlowchartGui flowchart = FlowchartGui.create(null);
 
-        // Offscreen runs `Window.update()` on the client tick before the first `Window.tryRenderFrame()` calls
-        // `setWorldAndResolution()`. NEI's `LayoutManager.layout()` reads `mc` of the `GuiContainer` in that
-        // `Window.update()`, so set `mc` here
+        // NEI's `LayoutManager.layout()` reads `mc` in the first `Window.update()`, and `setWorldAndResolution()` sets
+        // `mc` later
         flowchart.mc = Minecraft.getMinecraft();
         return flowchart;
     }

@@ -119,10 +119,7 @@ public final class Balancer {
         return Enumerator.enumerate(ctx);
     }
 
-    /**
-     * Reads the chart into the context that a mode's chain runs under. Call on the thread that edits the chart. The
-     * chain can then run on any thread.
-     */
+    /** Call on the thread that edits the chart. */
     public static SolveContext context(final BalanceMode mode, final Graph graph,
         final Map<UUID, Double> extraExtentPins) {
         return ctxOf(mode, graph, extraExtentPins, Profiler.disabled());
@@ -143,10 +140,6 @@ public final class Balancer {
         return solve(mode, context(mode, graph, extraExtentPins), choice);
     }
 
-    /**
-     * The part of {@link #solveWithAlternatives} after the chart is read. An edit of the chart while this runs can make
-     * the answer wrong, so cancel {@code ctx.budget} on an edit and drop the answer.
-     */
     public static Answer solve(final BalanceMode mode, final SolveContext ctx, @Nullable final ChoiceKey choice) {
         final long start = System.currentTimeMillis();
         if (ctx.model.machines.isEmpty()) {
@@ -211,7 +204,6 @@ public final class Balancer {
         return resolve(graph, mode, solveWithAlternatives(mode, graph, graph.getExcessChoice(), Map.of()));
     }
 
-    /** Turns an answer of {@link #solve} into the numbers of the chart. Reads the live nodes of {@code graph}. */
     @Nonnull
     public static BalanceResult resolve(final Graph graph, final BalanceMode mode, final Answer answer) {
         if (answer instanceof final Answer.Failed failed) {
@@ -243,10 +235,6 @@ public final class Balancer {
         return buildResultFractional(graph, view.copyCounts, view.notes, view, solved.alternatives());
     }
 
-    /**
-     * Builds the result of a chart without a solve. The machine counts are 0 when the mode is AUTO, and the configured
-     * counts otherwise.
-     */
     @Nonnull
     public static BalanceResult unsolved(final Graph graph, final BalanceMode mode, final List<Note> notes) {
         final Map<UUID, Double> counts = mode == BalanceMode.AUTO ? Map.of() : configuredCounts(graph);
