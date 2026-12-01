@@ -23,10 +23,20 @@ public final class Background {
         return workers;
     }
 
-    /** {@code onClientTick} gets the result of {@code work}, or the exception that {@code work} threw. */
+    /**
+     * {@code onClientTick} gets the result of {@code work}, or the exception that {@code work} threw. An exception that
+     * {@code onClientTick} throws is logged.
+     */
     public <T> void runOnWorkerThenClient(final Supplier<T> work,
         final BiConsumer<? super T, ? super Throwable> onClientTick) {
-        runOnWorker(work).whenCompleteAsync(onClientTick, this::runOnClientTick);
+        runOnWorker(work).handleAsync((result, failure) -> {
+            onClientTick.accept(result, failure);
+            return null;
+        }, this::runOnClientTick)
+            .exceptionally(failure -> {
+                PlanNH.LOG.error("background.client_tick.failed", failure);
+                return null;
+            });
     }
 
     public <T> CompletableFuture<T> runOnWorker(final Supplier<T> work) {
