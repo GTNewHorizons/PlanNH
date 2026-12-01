@@ -95,7 +95,7 @@ public final class SelectionPicker {
         @Override
         public boolean onKeyPressed(final char typedChar, final int keyCode) {
             if (super.onKeyPressed(typedChar, keyCode)) return true;
-            //  Treat this as a *fake* panel, so escapes only takes you back to the planner
+            // Treat this as a *fake* panel, so escapes only takes you back to the planner
             if (keyCode != Keyboard.KEY_ESCAPE) return false;
 
             closeIfOpen();
