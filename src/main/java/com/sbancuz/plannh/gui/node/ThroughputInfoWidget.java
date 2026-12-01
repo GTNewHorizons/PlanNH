@@ -16,9 +16,11 @@ import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.effect.EffectResult;
+import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Port;
+import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.data.flowchart.balancer.Pin;
 import com.sbancuz.plannh.data.properties.RecipeProperty;
@@ -47,7 +49,7 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
     private double lastOperations = Double.NaN;
     private int lastDuration = Integer.MIN_VALUE;
 
-    private long lastVersion = Long.MIN_VALUE;
+    private BalanceResult lastBalance;
     private boolean lastShift;
     private RateUnit lastUnit;
 
@@ -79,13 +81,13 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
     }
 
     private void invalidateTooltip() {
-        final long version = parent.getCanvas()
-            .getGraph()
-            .getVersion();
+        final Graph graph = parent.getCanvas()
+            .getGraph();
+        final BalanceResult balance = graph.balance();
         final boolean shift = GuiHelper.shiftHeld();
         final RateUnit unit = rateUnit();
-        if (version == lastVersion && shift == lastShift && unit == lastUnit) return;
-        lastVersion = version;
+        if (balance == lastBalance && shift == lastShift && unit == lastUnit) return;
+        lastBalance = balance;
         lastShift = shift;
         lastUnit = unit;
         if (row != null) row.markTooltipDirty();

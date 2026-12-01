@@ -70,12 +70,6 @@ public final class Balancer {
     /** The context after a run plus how it ended: a point, or the reason it stalled. */
     public record RunContext(SolveContext ctx, Settlement settlement) {}
 
-    /** The shared context each entry point runs its mode's chain under; see {@link #run}. */
-    private static SolveContext ctxOf(final BalanceMode mode, final Graph graph,
-        final Map<UUID, Double> extraExtentPins) {
-        return ctxOf(mode, graph, extraExtentPins, Profiler.disabled());
-    }
-
     private static SolveContext ctxOf(final BalanceMode mode, final Graph graph,
         final Map<UUID, Double> extraExtentPins, final Profiler profiler) {
         final long budgetMillis = mode.heuristics()
@@ -105,7 +99,7 @@ public final class Balancer {
      */
     public static Alternatives alternatives(final BalanceMode mode, final Graph graph,
                                             @Nullable final ChoiceKey choice, final Map<UUID, Double> extraExtentPins) {
-        final SolveContext ctx = ctxOf(mode, graph, extraExtentPins);
+        final SolveContext ctx = context(mode, graph, extraExtentPins);
         if (mode == BalanceMode.AUTO && !ctx.anyPin || ctx.model.machines.isEmpty()) {
             return new Alternatives(null, List.of(), true, List.of());
         }
@@ -126,6 +120,15 @@ public final class Balancer {
     }
 
     /**
+     * Reads the chart into the context that a mode's chain runs under. Call on the thread that edits the chart. The
+     * chain can then run on any thread.
+     */
+    public static SolveContext context(final BalanceMode mode, final Graph graph,
+        final Map<UUID, Double> extraExtentPins) {
+        return ctxOf(mode, graph, extraExtentPins, Profiler.disabled());
+    }
+
+    /**
      * The GUI entry: solves and enumerates in one pass, so the panel does not pay for the whole
      * pipeline twice - once to draw the chart and again to ask what else it could have been. Unlike
      * {@link #run}, the {@link SolutionView} is always built: the panel is a real consumer of it
@@ -137,7 +140,14 @@ public final class Balancer {
      */
     public static Answer solveWithAlternatives(final BalanceMode mode, final Graph graph,
         @Nullable final ChoiceKey choice, final Map<UUID, Double> extraExtentPins) {
-        final SolveContext ctx = ctxOf(mode, graph, extraExtentPins);
+        return solve(mode, context(mode, graph, extraExtentPins), choice);
+    }
+
+    /**
+     * The part of {@link #solveWithAlternatives} after the chart is read. An edit of the chart while this runs can make
+     * the answer wrong, so cancel {@code ctx.budget} on an edit and drop the answer.
+     */
+    public static Answer solve(final BalanceMode mode, final SolveContext ctx, @Nullable final ChoiceKey choice) {
         final long start = System.currentTimeMillis();
         if (ctx.model.machines.isEmpty()) {
             return new Answer.Failed(SolverMessage.EMPTY_GRAPH.toNote());
@@ -152,6 +162,10 @@ public final class Balancer {
         }
         if (ctx.point() == null) {
             return new Answer.Failed(SolverMessage.BALANCE_FAILED.toNote(ctx.rejection));
+        }
+        // the steps below read ports of the live nodes. An edit can change the ports under a solve on a worker thread
+        if (ctx.budget.isCancelled()) {
+            return new Answer.Failed(SolverMessage.SOLVER_BUDGET.toNote("CANCELLED"));
         }
         if (choice != null && mode.supportsAlternatives()) {
             ctx.commit(Enumerator.applyChoice(ctx, choice));
@@ -191,11 +205,16 @@ public final class Balancer {
     @Nonnull
     public static BalanceResult balance(final Graph graph, final BalanceMode mode) {
         if (mode == BalanceMode.NONE) {
-            return buildResultFractional(graph, configuredCounts(graph), List.of(), null, null);
+            return configured(graph);
         }
         // One pass produces both the chart and the answers it could have had: the panel shows the
         // alternatives unconditionally now, and re-deriving them would mean solving twice per edit.
-        final Answer answer = solveWithAlternatives(mode, graph, graph.getExcessChoice(), Map.of());
+        return resolve(graph, mode, solveWithAlternatives(mode, graph, graph.getExcessChoice(), Map.of()));
+    }
+
+    /** Turns an answer of {@link #solve} into the numbers of the chart. Reads the live nodes of {@code graph}. */
+    @Nonnull
+    public static BalanceResult resolve(final Graph graph, final BalanceMode mode, final Answer answer) {
         if (answer instanceof final Answer.Failed failed) {
             final Note reason = failed.failure();
             if (reason != null && reason.message() == SolverMessage.NO_PIN) {
@@ -226,6 +245,11 @@ public final class Balancer {
             view.openGates,
             view.wallMillis);
         return buildResultFractional(graph, view.copyCounts, view.notes, view, solved.alternatives());
+    }
+
+    @Nonnull
+    public static BalanceResult configured(final Graph graph) {
+        return buildResultFractional(graph, configuredCounts(graph), List.of(), null, null);
     }
 
     /**

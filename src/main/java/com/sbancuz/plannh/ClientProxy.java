@@ -74,10 +74,8 @@ public class ClientProxy extends CommonProxy {
             .bus()
             .register(new MessageHandler());
 
-        Minecraft.getMinecraft()
-            .func_152344_a(ElkLayoutStrategy::warmUp);
-        Minecraft.getMinecraft()
-            .func_152344_a(GPUProgram.BLUR::compile);
+        PlanNH.BACKGROUND.runOnClientTick(ElkLayoutStrategy::warmUp);
+        PlanNH.BACKGROUND.runOnClientTick(GPUProgram.BLUR::compile);
     }
 
     @Override

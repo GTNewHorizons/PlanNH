@@ -11,9 +11,11 @@ import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Port;
+import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
@@ -37,7 +39,7 @@ class ThroughputFold extends NodeFold {
     /** The rows carrying a rate, so a change of shift can reach the tooltips they own. */
     private final List<Flow> rateRows = new ArrayList<>();
 
-    private long lastVersion = Long.MIN_VALUE;
+    private BalanceResult lastBalance;
     private RateUnit lastUnit;
     private boolean lastShift;
 
@@ -49,19 +51,18 @@ class ThroughputFold extends NodeFold {
         name("fold.throughput");
 
         data = node.getData();
-        lastVersion = version();
+        lastBalance = balance();
         lastUnit = rateUnit();
         lastShift = GuiHelper.shiftHeld();
 
         onUpdateListener(w -> {
-            // A rate is a function of the chart's last solve, not of the recipe, so the version that
-            // solve bumped is what has to be watched here. The unit is the reader's choice and turns
-            // every row's value over; shift only changes what the rows say when hovered.
-            final long current = version();
+            // A rate comes from the last solve of the chart. The solve finishes on a worker thread after the edit. The
+            // unit is the reader's choice and changes the value of each row. Shift changes the tooltips of the rows.
+            final BalanceResult current = balance();
             final RateUnit unit = rateUnit();
             final boolean shift = GuiHelper.shiftHeld();
-            if (current != lastVersion || unit != lastUnit) {
-                lastVersion = current;
+            if (current != lastBalance || unit != lastUnit) {
+                lastBalance = current;
                 lastUnit = unit;
                 markStale();
             }
@@ -155,10 +156,10 @@ class ThroughputFold extends NodeFold {
         out.flush();
     }
 
-    private long version() {
-        return node.getCanvas()
-            .getGraph()
-            .getVersion();
+    private BalanceResult balance() {
+        final Graph graph = node.getCanvas()
+            .getGraph();
+        return graph.balance();
     }
 
     private static RateUnit rateUnit() {

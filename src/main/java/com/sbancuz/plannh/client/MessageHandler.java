@@ -22,9 +22,8 @@ public final class MessageHandler {
 
     public static void show(final IKey key) {
         try {
-            final Minecraft mc = Minecraft.getMinecraft();
-            if (mc == null) deliver(key);
-            else mc.func_152344_a(() -> deliver(key));
+            if (Minecraft.getMinecraft() == null) deliver(key);
+            else PlanNH.BACKGROUND.runOnClientTick(() -> deliver(key));
         } catch (final Exception | LinkageError failure) {
             PlanNH.LOG.warn("Unable to queue PlanNH message", failure);
         }

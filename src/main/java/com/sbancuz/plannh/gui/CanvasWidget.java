@@ -260,6 +260,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
             }
             throw failure;
         }
+        if (oldGraph != null && oldGraph != newGraph) oldGraph.stopBalancing();
     }
 
     /**

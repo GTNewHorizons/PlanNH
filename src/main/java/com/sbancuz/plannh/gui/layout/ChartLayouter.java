@@ -13,6 +13,7 @@ import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.flowchart.Edge;
+import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.GraphData;
 import com.sbancuz.plannh.data.flowchart.Group;
 import com.sbancuz.plannh.data.flowchart.Node;
@@ -42,28 +43,38 @@ public final class ChartLayouter {
     /** Immediate group of each group, machine and note, built by {@link #build()} and reused by apply. */
     private final Map<UUID, UUID> parentOf = new HashMap<>();
 
+    private boolean isRunning;
+
     public ChartLayouter(final CanvasWidget canvas, final LayoutStrategy strategy) {
         this.canvas = canvas;
         this.strategy = strategy;
     }
 
-    /** Entry point. The three phases below exist to be read, not to be called from elsewhere. */
+    /**
+     * Lays the chart out on a worker thread of {@link PlanNH#BACKGROUND}. {@link #apply} moves the nodes on a later
+     * client tick if the canvas has the same graph at the same version as at this call.
+     */
     public void autoLayout() {
+        if (isRunning) return;
         final LayoutRequest request = build();
         if (request.machines()
             .isEmpty()) return;
 
-        final LayoutPlan plan;
-        try {
-            plan = strategy.layout(request, settings());
-        } catch (final RuntimeException | StackOverflowError | AssertionError e) {
-            // A chart with stale positions beats a client that dies inside a click handler.
-            PlanNH.LOG.error("Auto-layout failed; node positions left unchanged", e);
-            return;
-        }
-        if (plan.isEmpty()) return;
-
-        apply(plan);
+        final LayoutSettings settings = settings();
+        final Graph graph = canvas.getGraph();
+        final long version = graph.getVersion();
+        isRunning = true;
+        PlanNH.BACKGROUND.runOnWorkerThenClient(() -> strategy.layout(request, settings), (plan, failure) -> {
+            isRunning = false;
+            if (failure != null) {
+                PlanNH.LOG.error("layout.failed positions=unchanged", failure);
+                return;
+            }
+            // apply() places each node relative to the group in `parentOf`. build() fills `parentOf` before the layout
+            // starts
+            final boolean isChartUnchanged = canvas.getGraph() == graph && graph.getVersion() == version;
+            if (isChartUnchanged && !plan.isEmpty()) apply(plan);
+        });
     }
 
     /**

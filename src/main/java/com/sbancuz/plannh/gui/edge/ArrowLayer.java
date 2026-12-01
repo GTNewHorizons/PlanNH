@@ -3,13 +3,13 @@ package com.sbancuz.plannh.gui.edge;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ForkJoinPool;
 
 import javax.annotation.Nullable;
 
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.sizer.Area;
+import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.flowchart.Edge;
 import com.sbancuz.plannh.data.flowchart.Graph;
@@ -61,7 +61,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
 
     private final CanvasWidget canvas;
     private RouteSettings settings = ArrowsConfig.routeSettings();
-    private ChartRouter router = new ChartRouter(settings, ForkJoinPool.commonPool());
+    private ChartRouter router = new ChartRouter(settings, PlanNH.BACKGROUND.getWorkers());
     @Getter
     private ArrowStyle style = ArrowsConfig.style();
 
@@ -152,7 +152,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     /** Route every net again with {@code configured}. The nodes and the edges go to a new router on this sync. */
     private void resetRouter(final RouteSettings configured) {
         settings = configured;
-        router = new ChartRouter(configured, ForkJoinPool.commonPool());
+        router = new ChartRouter(configured, PlanNH.BACKGROUND.getWorkers());
         final IntList keys = new IntArrayList(nets.keySet());
         for (int k = 0; k < keys.size(); k++) netRemoved(keys.getInt(k));
         nodeSizes.clear();
