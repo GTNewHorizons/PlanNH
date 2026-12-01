@@ -1,12 +1,15 @@
 package com.sbancuz.plannh.gui.route;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Checks of the rules for a drawn route, and measures of a set of routes. */
 public final class RouteChecks {
@@ -37,6 +40,69 @@ public final class RouteChecks {
             line.y(last - 1) == line.y(last) && line.x(last - 1) <= line.x(last) - settings.headLength() - 1,
             where);
         assertTrue(padded.isRouteClear(line), where);
+    }
+
+    /** The route joins the terminals of its edge with axis-aligned segments, leaving and entering heading east. */
+    public void assertDrawable(final Polyline line, final String context) {
+        final String where = context + " " + line;
+        assertTrue(line.size() >= 2, where);
+
+        final int last = line.size() - 1;
+        final Terminal source = line.edge.source();
+        final Terminal target = line.edge.target();
+        assertEquals(source.x(), line.x(0), where);
+        assertEquals(source.y(), line.y(0), where);
+        assertEquals(target.x(), line.x(last), where);
+        assertEquals(target.y(), line.y(last), where);
+
+        for (int k = 0; k < last; k++) {
+            final boolean isHorizontal = line.y(k) == line.y(k + 1) && line.x(k) != line.x(k + 1);
+            final boolean isVertical = line.x(k) == line.x(k + 1) && line.y(k) != line.y(k + 1);
+            assertTrue(isHorizontal || isVertical, where + " segment " + k);
+        }
+        assertTrue(line.y(1) == line.y(0) && line.x(1) > line.x(0), where + " leaves the source");
+        final boolean isEnteringEast = line.y(last - 1) == line.y(last)
+            && line.x(last - 1) <= line.x(last) - settings.headLength() - 1;
+        assertTrue(isEnteringEast, where + " enters the target");
+    }
+
+    /** Each target terminal has one head, and each segment has at least one edge. */
+    public void assertPartsFit(final NetParts parts, final List<Polyline> routes, final String context) {
+        final Set<List<Integer>> targets = new HashSet<>();
+        for (final Polyline route : routes) {
+            final Terminal target = route.edge.target();
+            targets.add(List.of(target.x(), target.y()));
+        }
+
+        final Set<List<Integer>> heads = new HashSet<>();
+        for (final ArrowPart.Point point : parts.points()) {
+            final String where = context + " " + point;
+            final int count = Integer.bitCount(point.directions());
+            switch (point.kind()) {
+                case CORNER -> assertTrue(count == 2 && !isStraight(point.directions()), where);
+                case JUNCTION -> assertTrue(count >= 3, where);
+                case HEAD -> {
+                    assertEquals(Direction.WEST.bit, point.directions(), where);
+                    assertTrue(heads.add(List.of(point.x(), point.y())), where + " is a second head");
+                }
+            }
+        }
+        assertEquals(targets, heads, context);
+
+        for (final ArrowPart.Segment segment : parts.segments()) {
+            final boolean isHorizontal = segment.y0() == segment.y1() && segment.x0() < segment.x1();
+            final boolean isVertical = segment.x0() == segment.x1() && segment.y0() < segment.y1();
+            assertTrue(isHorizontal || isVertical, context + " " + segment);
+            assertFalse(
+                segment.edgeIds()
+                    .isEmpty(),
+                context + " " + segment + " has no edge");
+        }
+    }
+
+    private boolean isStraight(final int directions) {
+        return directions == (Direction.EAST.bit | Direction.WEST.bit)
+            || directions == (Direction.NORTH.bit | Direction.SOUTH.bit);
     }
 
     /** Total length of the union of the segments of {@code lines}. A run that two lines share counts once. */

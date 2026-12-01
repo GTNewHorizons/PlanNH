@@ -6,12 +6,15 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import javax.annotation.Nullable;
+
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceMode;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceView;
 import com.sbancuz.plannh.data.flowchart.balancer.ChoiceKey;
-import com.sbancuz.plannh.nei.config.SolverConfig;
+import com.sbancuz.plannh.data.flowchart.balancer.LiveBalance;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -55,6 +58,9 @@ public class Graph {
      * boundary every frame and never the choices, which the summary reads straight from the solve.
      */
     private transient List<BalanceView.Boundary> boundaryView = null;
+    @Getter(AccessLevel.NONE)
+    @Nullable
+    private transient BalanceResult boundaryFor = null;
 
     /**
      * Monotonic counter bumped on every mutation; derived caches (the solve, the summary, the
@@ -63,11 +69,8 @@ public class Graph {
      */
     private transient long version = 0;
 
-    /**
-     * The graph version the solve caches above were built from.
-     */
-    private transient long solvedAt = -1;
-    private transient String solvedFreeIngredients;
+    @Getter(AccessLevel.NONE)
+    private final transient LiveBalance liveBalance = new LiveBalance(this);
 
     public Graph() {
         this.name = "";
@@ -152,6 +155,7 @@ public class Graph {
     public void bumpVersion() {
         version++;
         boundaryView = null;
+        liveBalance.cancel();
     }
 
     public ChoiceKey getExcessChoice() {
@@ -185,18 +189,15 @@ public class Graph {
     }
 
     public BalanceResult balance() {
-        final String freeIngredients = SolverConfig.freeIngredients();
-        if (solvedAt != version || !freeIngredients.equals(solvedFreeIngredients)) {
-            Plan.getInstance()
-                .getSummary()
-                .recompute(this);
-            solvedAt = version;
-            solvedFreeIngredients = freeIngredients;
-            boundaryView = null;
-        }
-        return Plan.getInstance()
-            .getSummary()
-            .balance();
+        return liveBalance.current();
+    }
+
+    public boolean isBalancing() {
+        return liveBalance.isRunning();
+    }
+
+    public void stopBalancing() {
+        liveBalance.cancel();
     }
 
     /**
@@ -204,8 +205,11 @@ public class Graph {
      * once per frame and the answer only moves when the chart does.
      */
     public List<BalanceView.Boundary> boundary() {
-        balance(); // drops a view built before the last edit
-        if (boundaryView == null) boundaryView = BalanceView.boundary(this);
+        final BalanceResult result = balance();
+        if (boundaryView == null || boundaryFor != result) {
+            boundaryView = BalanceView.boundary(this);
+            boundaryFor = result;
+        }
         return boundaryView;
     }
 

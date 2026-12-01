@@ -17,9 +17,8 @@ import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.Group;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
-import com.sbancuz.plannh.gui.common.IFlowchartDraggable;
 
-public class GroupAreaWidget extends ParentWidget<GroupAreaWidget> implements IFlowchartDraggable, IDragResizeable {
+public class GroupAreaWidget extends ParentWidget<GroupAreaWidget> implements IDragResizeable {
 
     private final GroupWidget<?> parent;
     private final Group data;
@@ -38,7 +37,6 @@ public class GroupAreaWidget extends ParentWidget<GroupAreaWidget> implements IF
         configureCoverChildren();
     }
 
-    @Override
     public GroupWidget<?> getFlowchartParent() {
         return parent;
     }
@@ -166,5 +164,10 @@ public class GroupAreaWidget extends ParentWidget<GroupAreaWidget> implements IF
     @Override
     protected void onChildRemove(IWidget child) {
         if (child instanceof FlowchartWidget<?, ?>flowchartWidget) parent.leaveGroup(flowchartWidget);
+    }
+
+    @Override
+    public boolean canHoverThrough() {
+        return true;
     }
 }

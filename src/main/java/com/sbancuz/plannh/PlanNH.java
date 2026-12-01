@@ -17,6 +17,8 @@ public class PlanNH {
     public static final String MODID = "plannh";
     public static final Logger LOG = LogManager.getLogger(MODID);
 
+    public static final Background BACKGROUND = new Background();
+
     @SidedProxy(clientSide = "com.sbancuz.plannh.ClientProxy", serverSide = "com.sbancuz.plannh.CommonProxy")
     public static CommonProxy proxy;
 

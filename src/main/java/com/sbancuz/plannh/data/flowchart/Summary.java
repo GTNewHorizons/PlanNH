@@ -13,13 +13,11 @@ import javax.annotation.Nullable;
 
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceView;
-import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.data.flowchart.balancer.ChoiceKey;
 import com.sbancuz.plannh.data.flowchart.balancer.Note;
 import com.sbancuz.plannh.data.flowchart.balancer.alternatives.Alternatives;
 import com.sbancuz.plannh.data.properties.SummaryProperty;
 import com.sbancuz.plannh.gui.GuiHelper;
-import com.sbancuz.plannh.nei.config.SolverConfig;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -193,10 +191,6 @@ public final class Summary extends GraphData {
 
     transient private long atVersion = -1;
 
-    @Getter(AccessLevel.NONE)
-    transient private String atFreeIngredients;
-
-    /** The {@link Graph} the current rows were derived for; a switch re-derives. */
     transient private Graph atGraph = null;
 
     /** The {@link Mode} the current {@link #lines} were derived for; a switch re-derives. */
@@ -327,36 +321,27 @@ public final class Summary extends GraphData {
         .amountFormatter(GuiHelper::formatCount)
         .build();
 
-    /**
-     * Filter and aggregate the full-chart balance for the selected recipes. Graph edits and diagnostic
-     * filter changes solve again; scope and display changes reuse the existing per-node contributions.
-     */
+    /** Filter and aggregate the full-chart balance for the selected recipes. */
     public Summary recompute(final Graph graph) {
+        final BalanceResult result = graph.balance();
         final List<GraphData> selectedScopes = graph.allData()
             .filter(GraphData::isSummaryFiltered)
             .toList();
         final boolean scopeChanged = !selectedScopes.equals(atScopes);
-        final String freeIngredients = SolverConfig.freeIngredients();
-        final boolean filterChanged = !freeIngredients.equals(atFreeIngredients);
         if (atGraph == graph && atVersion == graph.getVersion()
+            && balance == result
             && atMode == mode
             && atSettings == settingsVersion
-            && !filterChanged
             && !scopeChanged) return this;
 
-        final boolean balanceChanged = atGraph != graph || atVersion != graph.getVersion()
-            || balance == null
-            || filterChanged;
-        if (balanceChanged) {
-            balance = Balancer.balance(graph, graph.getBalanceMode());
-        }
+        final boolean balanceChanged = balance != result;
+        balance = result;
         if (scopeChanged) settingsVersion++;
 
         atGraph = graph;
         atMode = mode;
         atSettings = settingsVersion;
         atScopes = selectedScopes;
-        atFreeIngredients = freeIngredients;
 
         final boolean wholeChart = selectedScopes.isEmpty();
         final List<Node> selectedNodes = (wholeChart ? graph.allNodes()

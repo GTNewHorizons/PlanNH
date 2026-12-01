@@ -8,10 +8,7 @@ import java.util.Objects;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 
-/**
- * The orthogonal route of one edge from the source terminal to the target terminal. The constructor drops repeated
- * points and collinear middle points, so each inner point is a bend.
- */
+/** {@code Polyline} is the orthogonal route of one edge. Each inner point is a bend. */
 public final class Polyline {
 
     public final EdgeEnds edge;
@@ -29,16 +26,26 @@ public final class Polyline {
         for (int k = 0; k + 1 < coordinates.size(); k += 2) {
             final int x = coordinates.getInt(k);
             final int y = coordinates.getInt(k + 1);
-            if (kept > 0 && keptXs[kept - 1] == x && keptYs[kept - 1] == y) continue;
 
-            // the new point continues the line of the last two. Replace the last point
-            final boolean isCollinear = kept >= 2 && ((keptXs[kept - 2] == keptXs[kept - 1] && keptXs[kept - 1] == x)
-                || (keptYs[kept - 2] == keptYs[kept - 1] && keptYs[kept - 1] == y));
-            if (isCollinear) kept--;
+            while (kept >= 2) {
+                final int before = kept - 2;
+                final int last = kept - 1;
+                final boolean isOnVertical = keptXs[before] == keptXs[last] && keptXs[last] == x;
+                final boolean isOnHorizontal = keptYs[before] == keptYs[last] && keptYs[last] == y;
+                if (!(isOnVertical || isOnHorizontal)) break;
+                kept--;
+            }
+            if (kept > 0 && keptXs[kept - 1] == x && keptYs[kept - 1] == y) continue;
 
             keptXs[kept] = x;
             keptYs[kept] = y;
             kept++;
+        }
+
+        if (kept == 1 && keptXs.length > 1) {
+            keptXs[1] = keptXs[0];
+            keptYs[1] = keptYs[0];
+            kept = 2;
         }
         xs = Arrays.copyOf(keptXs, kept);
         ys = Arrays.copyOf(keptYs, kept);

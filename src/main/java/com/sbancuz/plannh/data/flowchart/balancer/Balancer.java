@@ -70,12 +70,6 @@ public final class Balancer {
     /** The context after a run plus how it ended: a point, or the reason it stalled. */
     public record RunContext(SolveContext ctx, Settlement settlement) {}
 
-    /** The shared context each entry point runs its mode's chain under; see {@link #run}. */
-    private static SolveContext ctxOf(final BalanceMode mode, final Graph graph,
-        final Map<UUID, Double> extraExtentPins) {
-        return ctxOf(mode, graph, extraExtentPins, Profiler.disabled());
-    }
-
     private static SolveContext ctxOf(final BalanceMode mode, final Graph graph,
         final Map<UUID, Double> extraExtentPins, final Profiler profiler) {
         final long budgetMillis = mode.heuristics()
@@ -105,7 +99,7 @@ public final class Balancer {
      */
     public static Alternatives alternatives(final BalanceMode mode, final Graph graph,
                                             @Nullable final ChoiceKey choice, final Map<UUID, Double> extraExtentPins) {
-        final SolveContext ctx = ctxOf(mode, graph, extraExtentPins);
+        final SolveContext ctx = context(mode, graph, extraExtentPins);
         if (mode == BalanceMode.AUTO && !ctx.anyPin || ctx.model.machines.isEmpty()) {
             return new Alternatives(null, List.of(), true, List.of());
         }
@@ -125,6 +119,12 @@ public final class Balancer {
         return Enumerator.enumerate(ctx);
     }
 
+    /** Call on the thread that edits the chart. */
+    public static SolveContext context(final BalanceMode mode, final Graph graph,
+        final Map<UUID, Double> extraExtentPins) {
+        return ctxOf(mode, graph, extraExtentPins, Profiler.disabled());
+    }
+
     /**
      * The GUI entry: solves and enumerates in one pass, so the panel does not pay for the whole
      * pipeline twice - once to draw the chart and again to ask what else it could have been. Unlike
@@ -137,7 +137,10 @@ public final class Balancer {
      */
     public static Answer solveWithAlternatives(final BalanceMode mode, final Graph graph,
         @Nullable final ChoiceKey choice, final Map<UUID, Double> extraExtentPins) {
-        final SolveContext ctx = ctxOf(mode, graph, extraExtentPins);
+        return solve(mode, context(mode, graph, extraExtentPins), choice);
+    }
+
+    public static Answer solve(final BalanceMode mode, final SolveContext ctx, @Nullable final ChoiceKey choice) {
         final long start = System.currentTimeMillis();
         if (ctx.model.machines.isEmpty()) {
             return new Answer.Failed(SolverMessage.EMPTY_GRAPH.toNote());
@@ -152,6 +155,9 @@ public final class Balancer {
         }
         if (ctx.point() == null) {
             return new Answer.Failed(SolverMessage.BALANCE_FAILED.toNote(ctx.rejection));
+        }
+        if (ctx.budget.isCancelled()) {
+            return new Answer.Failed(SolverMessage.SOLVER_BUDGET.toNote("CANCELLED"));
         }
         if (choice != null && mode.supportsAlternatives()) {
             ctx.commit(Enumerator.applyChoice(ctx, choice));
@@ -191,11 +197,15 @@ public final class Balancer {
     @Nonnull
     public static BalanceResult balance(final Graph graph, final BalanceMode mode) {
         if (mode == BalanceMode.NONE) {
-            return buildResultFractional(graph, configuredCounts(graph), List.of(), null, null);
+            return configured(graph);
         }
         // One pass produces both the chart and the answers it could have had: the panel shows the
         // alternatives unconditionally now, and re-deriving them would mean solving twice per edit.
-        final Answer answer = solveWithAlternatives(mode, graph, graph.getExcessChoice(), Map.of());
+        return resolve(graph, mode, solveWithAlternatives(mode, graph, graph.getExcessChoice(), Map.of()));
+    }
+
+    @Nonnull
+    public static BalanceResult resolve(final Graph graph, final BalanceMode mode, final Answer answer) {
         if (answer instanceof final Answer.Failed failed) {
             final Note reason = failed.failure();
             if (reason != null && reason.message() == SolverMessage.NO_PIN) {
@@ -208,11 +218,8 @@ public final class Balancer {
                     mode,
                     reason == null ? "no point" : reason.describe());
             }
-            // A stalled AUTO shows the chart without quantities and the reason; the simple modes
-            // keep the configured counts - their solve is a refinement that may be refused.
             final List<Note> failureNotes = reason == null ? List.of() : List.of(reason);
-            return mode == BalanceMode.AUTO ? buildResultFractional(graph, Map.of(), failureNotes, null, null)
-                : buildResultFractional(graph, configuredCounts(graph), failureNotes, null, null);
+            return unsolved(graph, mode, failureNotes);
         }
         final Answer.Solved solved = (Answer.Solved) answer;
         final SolutionView view = solved.solution();
@@ -226,6 +233,17 @@ public final class Balancer {
             view.openGates,
             view.wallMillis);
         return buildResultFractional(graph, view.copyCounts, view.notes, view, solved.alternatives());
+    }
+
+    @Nonnull
+    public static BalanceResult unsolved(final Graph graph, final BalanceMode mode, final List<Note> notes) {
+        final Map<UUID, Double> counts = mode == BalanceMode.AUTO ? Map.of() : configuredCounts(graph);
+        return buildResultFractional(graph, counts, notes, null, null);
+    }
+
+    @Nonnull
+    public static BalanceResult configured(final Graph graph) {
+        return buildResultFractional(graph, configuredCounts(graph), List.of(), null, null);
     }
 
     /**

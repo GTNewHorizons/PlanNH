@@ -34,9 +34,8 @@ public final class FlowchartGui extends GuiContainerWrapper {
         this.previousScreen = previousScreen;
     }
 
-    public static void openFlowchart(@Nullable final GuiScreen previousScreen) {
-        final Minecraft minecraft = Minecraft.getMinecraft();
-        final EntityPlayer player = minecraft.thePlayer;
+    public static FlowchartGui create(@Nullable final GuiScreen previousScreen) {
+        final EntityPlayer player = Minecraft.getMinecraft().thePlayer;
 
         // `GuiRecipe.firstGui` is the GUI that the recipe was looked up from
         final GuiScreen origin = previousScreen instanceof final GuiRecipe<?> recipe ? recipe.firstGui : previousScreen;
@@ -49,7 +48,7 @@ public final class FlowchartGui extends GuiContainerWrapper {
 
         final ModularContainer container = new ModularContainer();
         container.constructClientOnly();
-        minecraft.displayGuiScreen(new FlowchartGui(container, serverContainer, previousScreen));
+        return new FlowchartGui(container, serverContainer, previousScreen);
     }
 
     @Override

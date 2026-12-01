@@ -74,10 +74,8 @@ public class ClientProxy extends CommonProxy {
             .bus()
             .register(new MessageHandler());
 
-        Minecraft.getMinecraft()
-            .func_152344_a(ElkLayoutStrategy::warmUp);
-        Minecraft.getMinecraft()
-            .func_152344_a(GPUProgram.BLUR::compile);
+        PlanNH.BACKGROUND.runOnClientTick(ElkLayoutStrategy::warmUp);
+        PlanNH.BACKGROUND.runOnClientTick(GPUProgram.BLUR::compile);
     }
 
     @Override
@@ -89,7 +87,8 @@ public class ClientProxy extends CommonProxy {
     @SubscribeEvent
     public void onKeyInput(final InputEvent.KeyInputEvent event) {
         if (openFlowchartKey.isPressed()) {
-            FlowchartGui.openFlowchart(null);
+            Minecraft.getMinecraft()
+                .displayGuiScreen(FlowchartGui.create(null));
         }
     }
 }

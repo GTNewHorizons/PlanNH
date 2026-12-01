@@ -106,15 +106,22 @@ public final class NetRouter {
         return routes;
     }
 
-    /** A zigzag from stub to stub through the nodes. An edge without a route gets this zigzag. */
+    /** A zigzag through the nodes, or a loop below both stubs when the target stub is west of the source stub. */
     private Polyline throughNodes(final EdgeEnds edge) {
         final Terminal source = edge.source();
         final Terminal target = edge.target();
         final int ax = source.stubX(settings);
         final int bx = target.stubX(settings);
-        final int middle = ax + (bx - ax) / 2;
-        final IntList points = IntArrayList.of(source.x(), source.y(), ax, source.y(), middle, source.y());
-        points.addAll(IntArrayList.of(middle, target.y(), bx, target.y(), target.x(), target.y()));
+        final IntList points = IntArrayList.of(source.x(), source.y(), ax, source.y());
+
+        if (bx >= ax) {
+            final int middle = ax + (bx - ax) / 2;
+            points.addAll(IntArrayList.of(middle, source.y(), middle, target.y()));
+        } else {
+            final int loopY = Math.max(source.y(), target.y()) + settings.effectiveStub();
+            points.addAll(IntArrayList.of(ax, loopY, bx, loopY));
+        }
+        points.addAll(IntArrayList.of(bx, target.y(), target.x(), target.y()));
         return new Polyline(edge, RouteKind.BLOCKED, points);
     }
 

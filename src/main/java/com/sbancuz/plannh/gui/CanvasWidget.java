@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.layout.IViewport;
 import com.cleanroommc.modularui.api.layout.IViewportStack;
@@ -26,6 +27,7 @@ import com.cleanroommc.modularui.utils.HoveredWidgetList;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.WidgetTree;
 import com.cleanroommc.modularui.widget.sizer.Area;
+import com.cleanroommc.modularui.widgets.ColorPickerDialog;
 import com.cleanroommc.modularui.widgets.menu.Menu;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
@@ -66,8 +68,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     private static final int NODE_W_ESTIMATE = 120;
     private static final int NODE_H_ESTIMATE = 80;
     private static final int AUTO_PLACE_GAP_X = 80;
-    private static final int PORT_SPACING = 18;
-    private static final int PORT_ORIGIN = 10;
     private static final int MIN_GRID_SPACING = 4;
 
     private static final float ZOOM_STEP = 0.15f;
@@ -115,6 +115,10 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     private final ScreenEffect effect = new UIBlurEffect();
 
+    private final IPanelHandler colorPicker;
+    @Nullable
+    private Group colorTarget;
+
     public CanvasWidget(Menu<?> menu, ModularPanel panel) {
         this(menu, panel, new ElkLayoutStrategy());
     }
@@ -130,6 +134,13 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         this.layouter = new ChartLayouter(this, strategy);
         this.graph = Plan.getActiveGraph();
         this.panel = panel;
+        this.colorPicker = IPanelHandler.simple(panel, (_, _) -> {
+            final Group group = colorTarget;
+            return new ColorPickerDialog(
+                color -> PlanAPI.recordEdit(graph, () -> group.setColor(color)),
+                group.getColor(),
+                true);
+        }, true);
 
         fullWidth();
         expanded();
@@ -238,11 +249,9 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
                     (ParentWidget<?>) other.getParent(),
                     other);
 
-                PlanAPI.recordEdit(graph, () -> {
-                    dstData.setX(spot[0]);
-                    dstData.setY(spot[1]);
-                    other.reposition();
-                });
+                dstData.setX(spot[0]);
+                dstData.setY(spot[1]);
+                other.reposition();
             }
         }
     }
@@ -262,6 +271,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
             }
             throw failure;
         }
+        if (oldGraph != null && oldGraph != newGraph) oldGraph.stopBalancing();
     }
 
     /**
@@ -415,13 +425,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         }
     }
 
-    /**
-     * World-space (un-zoomed) Y of a port relative to the node's top-left corner.
-     */
-    private static int portWorldY(final int index) {
-        return (index + 1) * PORT_SPACING + PORT_ORIGIN;
-    }
-
     public int getCanvasMouseX() {
         return Math.round((getCanvasPosX(getContext().getAbsMouseX()) - graph.getPanX()) / graph.getZoom());
     }
@@ -489,7 +492,12 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         // menuOpen = false;
 
         float delta = direction == UpOrDown.UP ? ZOOM_STEP : -ZOOM_STEP;
-        delta *= Math.max(1, Math.abs(amount));
+
+        // IMPORTANT DO NOT REMOVE
+        // This fixes a bug in java 8 (lwjgl2 clients) where scrolling jumps rapidly to max and min values
+        final int magnitude = Math.abs(amount);
+        delta *= Math.max(1, magnitude >= 120 ? magnitude / 120 : magnitude);
+
         final float oldZoom = graph.getZoom();
         graph.setZoom(Math.clamp(graph.getZoom() + delta, ZOOM_MIN, ZOOM_MAX));
         final float ratio = graph.getZoom() / oldZoom;
@@ -520,6 +528,16 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     public void addGroup(int x, int y) {
         addGroup(x, y, new Group());
+    }
+
+    public void toggleColorPicker(final Group group) {
+        if (colorPicker.isPanelOpen()) {
+            colorPicker.closePanel();
+            return;
+        }
+        colorTarget = group;
+        colorPicker.deleteCachedPanel();
+        colorPicker.openPanel();
     }
 
     /** A group whose recipes share one machine; see {@link MachineGroup}. */
