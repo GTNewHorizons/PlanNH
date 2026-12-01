@@ -3,6 +3,8 @@ package com.sbancuz.plannh.gui.common;
 import java.lang.ref.WeakReference;
 import java.util.function.Supplier;
 
+import org.lwjgl.input.Keyboard;
+
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.api.widget.Interactable;
@@ -88,6 +90,16 @@ public final class SelectionPicker {
         public void onUpdate() {
             super.onUpdate();
             if (!isOwnerAvailable()) closeIfOpen();
+        }
+
+        @Override
+        public boolean onKeyPressed(final char typedChar, final int keyCode) {
+            if (super.onKeyPressed(typedChar, keyCode)) return true;
+            //  Treat this as a *fake* panel, so escapes only takes you back to the planner
+            if (keyCode != Keyboard.KEY_ESCAPE) return false;
+
+            closeIfOpen();
+            return true;
         }
 
         @Override
