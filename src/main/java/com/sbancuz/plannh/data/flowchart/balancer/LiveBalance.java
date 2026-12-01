@@ -1,5 +1,6 @@
 package com.sbancuz.plannh.data.flowchart.balancer;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -32,8 +33,8 @@ public final class LiveBalance {
     }
 
     /**
-     * The balance of the last finished solve, or the configured counts before the first solve finishes. Starts a solve
-     * when the chart or the free ingredients changed since the shown balance.
+     * The balance of the last finished solve, or {@link Balancer#unsolved} before the first solve finishes. Starts a
+     * solve when the chart or the free ingredients changed since the shown balance.
      */
     public BalanceResult current() {
         final String freeIngredients = SolverConfig.freeIngredients();
@@ -42,7 +43,7 @@ public final class LiveBalance {
             start(freeIngredients);
         }
 
-        if (shown == null) shown = Balancer.configured(graph);
+        if (shown == null) shown = Balancer.unsolved(graph, graph.getBalanceMode(), List.of());
         return shown;
     }
 
@@ -51,7 +52,9 @@ public final class LiveBalance {
     }
 
     public void cancel() {
-        if (running != null) running.budget.cancel();
+        if (running == null) return;
+        running.budget.cancel();
+        running = null;
     }
 
     private void accept(final Job job, final String freeIngredients) {
@@ -75,7 +78,10 @@ public final class LiveBalance {
         final CompletableFuture<Balancer.Answer> answer = PlanNH.BACKGROUND
             .runOnWorker(() -> Balancer.solve(mode, context, choice))
             .exceptionally(failure -> {
-                PlanNH.LOG.error("balance.crashed mode={}", mode, failure);
+                // solve() reads the live nodes and can throw on an edit during the solve. Graph.bumpVersion() calls
+                // cancel(), and cancel() clears `running`
+                if (context.budget.isCancelled()) PlanNH.LOG.debug("balance.crashed.cancelled mode={}", mode, failure);
+                else PlanNH.LOG.error("balance.crashed mode={}", mode, failure);
                 return new Balancer.Answer.Failed(SolverMessage.BALANCE_FAILED.toNote(failure.getMessage()));
             });
         running = new Job(version, freeIngredients, mode, context.budget, answer);

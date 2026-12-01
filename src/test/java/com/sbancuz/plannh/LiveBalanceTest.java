@@ -38,16 +38,24 @@ class LiveBalanceTest {
     }
 
     @Test
-    void theFirstAskReturnsTheConfiguredCountsAndStartsASolve() {
+    void theFirstAskOfAnAutoChartHasNoQuantitiesAndStartsASolve() {
         final Graph graph = chart("excess_choice");
 
         final BalanceResult first = graph.balance();
 
         assertTrue(graph.isBalancing());
         assertInstanceOf(BalanceResult.Fallback.class, first);
-        assertFalse(
-            first.nodeBalances()
-                .isEmpty());
+        assertEquals(0, first.totalOperations());
+    }
+
+    @Test
+    void aSolveCancelledBySwitchingChartsStartsAgainOnTheNextAsk() throws InterruptedException {
+        final Graph graph = chart("excess_choice");
+        graph.balance();
+
+        graph.stopBalancing();
+
+        assertInstanceOf(BalanceResult.Solved.class, solved(graph));
     }
 
     @Test
@@ -83,7 +91,6 @@ class LiveBalanceTest {
 
         graph.bumpVersion();
 
-        // a cancelled solve returns a failure, and resolve() turns a failure of AUTO into a fallback
         assertInstanceOf(BalanceResult.Solved.class, solved(graph));
     }
 

@@ -163,7 +163,6 @@ public final class Balancer {
         if (ctx.point() == null) {
             return new Answer.Failed(SolverMessage.BALANCE_FAILED.toNote(ctx.rejection));
         }
-        // the steps below read ports of the live nodes. An edit can change the ports under a solve on a worker thread
         if (ctx.budget.isCancelled()) {
             return new Answer.Failed(SolverMessage.SOLVER_BUDGET.toNote("CANCELLED"));
         }
@@ -227,11 +226,8 @@ public final class Balancer {
                     mode,
                     reason == null ? "no point" : reason.describe());
             }
-            // A stalled AUTO shows the chart without quantities and the reason; the simple modes
-            // keep the configured counts - their solve is a refinement that may be refused.
             final List<Note> failureNotes = reason == null ? List.of() : List.of(reason);
-            return mode == BalanceMode.AUTO ? buildResultFractional(graph, Map.of(), failureNotes, null, null)
-                : buildResultFractional(graph, configuredCounts(graph), failureNotes, null, null);
+            return unsolved(graph, mode, failureNotes);
         }
         final Answer.Solved solved = (Answer.Solved) answer;
         final SolutionView view = solved.solution();
@@ -245,6 +241,16 @@ public final class Balancer {
             view.openGates,
             view.wallMillis);
         return buildResultFractional(graph, view.copyCounts, view.notes, view, solved.alternatives());
+    }
+
+    /**
+     * Builds the result of a chart without a solve. The machine counts are 0 when the mode is AUTO, and the configured
+     * counts otherwise.
+     */
+    @Nonnull
+    public static BalanceResult unsolved(final Graph graph, final BalanceMode mode, final List<Note> notes) {
+        final Map<UUID, Double> counts = mode == BalanceMode.AUTO ? Map.of() : configuredCounts(graph);
+        return buildResultFractional(graph, counts, notes, null, null);
     }
 
     @Nonnull
