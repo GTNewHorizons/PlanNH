@@ -236,11 +236,9 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
                     (ParentWidget<?>) other.getParent(),
                     other);
 
-                PlanAPI.recordEdit(graph, () -> {
-                    dstData.setX(spot[0]);
-                    dstData.setY(spot[1]);
-                    other.reposition();
-                });
+                dstData.setX(spot[0]);
+                dstData.setY(spot[1]);
+                other.reposition();
             }
         }
     }
