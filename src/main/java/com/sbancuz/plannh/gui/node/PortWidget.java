@@ -39,12 +39,12 @@ import com.sbancuz.plannh.data.flowchart.resource.LongFluidStack;
 import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
+import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
 import com.sbancuz.plannh.gui.common.PickerContent;
-import com.sbancuz.plannh.gui.common.SelectionPicker;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 import com.sbancuz.plannh.mixins.PositionedStackAccessor;
@@ -93,7 +93,6 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     private final NodeWidget parent;
     private final Map<IntIntPair, PortWidget> siblingPortWidgets;
-    private SelectionPicker picker;
     private boolean inactiveDemand;
 
     /** The widget over stack {@code index.secondInt()} of port {@code index.firstInt()} of {@code parent}. */
@@ -157,7 +156,9 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
             if (itemStack == null) enablePermutations();
             else setPermutationToStack(itemStack);
         });
-        if (picker != null) picker.close();
+        final FlowchartScreen screen = (FlowchartScreen) getScreen();
+        screen.getPicker()
+            .closePanel();
     }
 
     @Override
@@ -178,8 +179,8 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     @Override
     public @NotNull Result onMousePressed(int mouseButton) {
         if (mouseButton == 1 && (portType != PortType.CATALYST || configurable())) {
-            if (picker == null) picker = new SelectionPicker(this, this::createPicker);
-            picker.toggle();
+            final FlowchartScreen screen = (FlowchartScreen) getScreen();
+            screen.togglePicker(this, this::createPicker);
             return Result.SUCCESS;
         }
         return Result.ACCEPT;
@@ -352,7 +353,10 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     @Override
     public boolean onDragStart(int button) {
-        return button == 0 && portType.supportsEdge && (picker == null || !picker.isOpen());
+        if (button != 0 || !portType.supportsEdge) return false;
+        final FlowchartScreen screen = (FlowchartScreen) getScreen();
+        return !screen.getPicker()
+            .isPanelOpen();
     }
 
     @Override
