@@ -1,6 +1,9 @@
 package com.sbancuz.plannh.gui.node;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -8,17 +11,23 @@ import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.util.StatCollector;
+
 import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.value.BoolValue;
+import com.cleanroommc.modularui.value.EnumValue;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
+import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.effect.EffectResult;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceMode;
@@ -35,13 +44,15 @@ import com.sbancuz.plannh.gui.drawable.Brackets;
 import com.sbancuz.plannh.gui.group.GroupAreaWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import it.unimi.dsi.fastutil.ints.IntIntPair;
 
 public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
     private static final String SETTINGS_LANG = "plannh.gui.node.settings";
-    private static final String TARGET_LANG = "plannh.gui.node.target.rows";
+    public static final String TARGET_LANG = "plannh.gui.node.target.button";
+    private static final String TARGET_HINT_LANG = "plannh.gui.node.target.";
     private static final String PROPERTIES_LANG = "plannh.gui.node.properties";
 
     /** Compact square toggles for the node's configuration folds. */
@@ -49,10 +60,8 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
     private final RecipeAreaWidget recipeAreaWidget;
     private final CycleButtonWidget settingsFold;
-    private final CycleButtonWidget targetFold;
     private final CycleButtonWidget propertiesFold;
     private boolean lastSettingsOpen;
-    private boolean lastTargetOpen;
     private boolean lastPropertiesOpen;
     private long effectVersion = Long.MIN_VALUE;
     private EffectResult effect;
@@ -113,7 +122,6 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
         if (data.isAvailable()) {
             propertiesFold = fold(GuiTextures.FILE, PROPERTIES_LANG, data::isPropertiesOpen, data::setPropertiesOpen);
-            targetFold = fold(GuiTextures.GRAPH, TARGET_LANG, data::isTargetOpen, data::setTargetOpen);
             settingsFold = fold(GuiTextures.GEAR, SETTINGS_LANG, data::isSettingsOpen, data::setSettingsOpen);
 
             // What this machine is, on the left as the folds that decide what else it says, and on the
@@ -131,18 +139,16 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                     .coverChildren()
                     .childPadding(4)
                     .child(propertiesFold)
-                    .child(targetFold)
+                    .child(targetSelector())
                     .child(settingsFold))
                 .child(new ExtractorWidget(this));
             mainColumn.child(optionRow);
             mainColumn.child(new ThroughputInfoWidget(this));
             mainColumn.child(
                 new ConfigurationAreaWidget().child(new PropertiesFold(this))
-                    .child(new TargetFold(this))
                     .child(new SettingsFold(this)));
         } else {
             propertiesFold = null;
-            targetFold = null;
             settingsFold = null;
             if (!data.getAvailableProfiles()
                 .isEmpty())
@@ -174,6 +180,89 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                     .flush());
     }
 
+    /**
+     * Return the cycle button for the target of the machine. The player types a {@link Pin#FIXED_COPIES} count in the
+     * copies line, and a {@link Pin#TARGET_RATE} rate in the port popup of an output.
+     */
+    private CycleButtonWidget targetSelector() {
+        final IDrawable none = new DynamicDrawable(
+            () -> GuiTextures.GRAPH.withColorOverride(PlannhColors.CARD_TEXT.getColor())
+                .asIcon());
+        final EnumValue.Dynamic<Pin> held = new EnumValue.Dynamic<>(
+            Pin.class,
+            () -> data.getMachineConfig()
+                .getTargetKind(),
+            this::selectTarget);
+
+        return new CycleButtonWidget().size(FOLD_BUTTON)
+            .name("target.selector")
+            .value(held)
+            .stateOverlay(Pin.NONE, none)
+            .stateOverlay(Pin.FIXED_COPIES, GuiTextures.LOCKED.asIcon())
+            .stateOverlay(Pin.TARGET_RATE, GuiTextures.GRAPH.asIcon())
+            .tooltipBuilder(this::writeTargetTooltip)
+            .tooltipAutoUpdate(true);
+    }
+
+    /**
+     * Step the target of the machine one pin toward {@code clicked}, past the pins that the player can't pick in
+     * {@link #balanceMode}.
+     */
+    private void selectTarget(final Pin clicked) {
+        final MachineConfig config = data.getMachineConfig();
+        final Pin held = config.getTargetKind();
+        final List<Pin> pickable = pickablePins();
+
+        // `CycleButtonWidget` moves one constant forward on a left click and one constant back on a right click
+        final boolean forward = Math.floorMod(clicked.ordinal() - held.ordinal(), Pin.VALUES.length) == 1;
+        final int from = pickable.indexOf(held);
+        final Pin next = pickable.get(Math.floorMod(from + (forward ? 1 : -1), pickable.size()));
+        if (next != held) commitEdit(() -> config.setTargetKind(next));
+    }
+
+    /** Return the pins of {@link #balanceMode} that have a widget. The list follows the order of {@link Pin}. */
+    private List<Pin> pickablePins() {
+        final Set<Pin> honoured = balanceMode().pins();
+        final List<Pin> pickable = new ArrayList<>();
+        for (final Pin pin : Pin.VALUES) {
+            if (pin.hasWidget && honoured.contains(pin)) pickable.add(pin);
+        }
+        return pickable;
+    }
+
+    private void writeTargetTooltip(final RichTooltip tooltip) {
+        final TooltipBuilder out = TooltipBuilder.create(tooltip)
+            .row(
+                IKey.lang(TARGET_LANG)
+                    .style(TooltipTheme.Role.LABEL.code()));
+        final List<Pin> pickable = pickablePins();
+        if (pickable.size() <= 1) {
+            out.langRow(TARGET_HINT_LANG + "unsupported", balanceMode().displayName())
+                .flush();
+            return;
+        }
+
+        final Pin held = data.getMachineConfig()
+            .getTargetKind();
+        for (final Pin pin : pickable) {
+            out.marker(held == pin ? ">" : " ", StatCollector.translateToLocal(pin.key()), held == pin);
+        }
+
+        final String hint = switch (held) {
+            case NONE -> "none_hint";
+            case FIXED_COPIES -> "copies_hint";
+            case TARGET_RATE -> "rates.hint";
+            case EXTENT -> "extent";
+        };
+        out.separator()
+            .langRow(TARGET_HINT_LANG + hint)
+            .separator()
+            .row(
+                IKey.lang("plannh.gui.toolbar.balance.cycle")
+                    .style(TooltipTheme.Role.TUNABLE.code()))
+            .flush();
+    }
+
     /** Records an edit to this node's machine, so undo can take it back and the chart is re-solved. */
     public void commitEdit(final Runnable change) {
         try {
@@ -190,12 +279,6 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
     @Override
     public void onUpdate() {
         super.onUpdate();
-
-        final boolean target = data.isTargetOpen();
-        if (target != lastTargetOpen) {
-            lastTargetOpen = target;
-            if (targetFold != null) targetFold.markTooltipDirty();
-        }
 
         final boolean settings = data.isSettingsOpen();
         if (settings != lastSettingsOpen) {

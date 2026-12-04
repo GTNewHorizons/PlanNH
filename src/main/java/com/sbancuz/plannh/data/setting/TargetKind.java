@@ -1,18 +1,13 @@
 package com.sbancuz.plannh.data.setting;
 
-import java.util.function.Consumer;
-
 import javax.annotation.Nullable;
 
-import com.cleanroommc.modularui.api.widget.IWidget;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.flowchart.balancer.Pin;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 public interface TargetKind {
-
-    IWidget widget(NodeWidget parent, Consumer<Runnable> edit);
 
     void tooltip(TooltipBuilder out, NodeWidget parent);
 

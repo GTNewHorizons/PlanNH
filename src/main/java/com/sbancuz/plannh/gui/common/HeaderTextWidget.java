@@ -31,6 +31,7 @@ public class HeaderTextWidget extends FlowchartTextFieldWidget {
         margin(1);
         setScale(1f);
         expanded();
+        pencil();
 
         handler.getText()
             .add(

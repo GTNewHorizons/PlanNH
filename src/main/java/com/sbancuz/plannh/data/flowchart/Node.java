@@ -46,11 +46,6 @@ public class Node extends GraphData {
     @Setter
     private transient boolean settingsOpen = true;
 
-    /** Whether the target rows are showing. Transient, like {@link #settingsOpen}. */
-    @Setter
-    private transient boolean targetOpen = true;
-
-    /** Whether the properties fold is open. Transient, like {@link #targetOpen}. */
     @Setter
     private transient boolean propertiesOpen = true;
 
