@@ -1,10 +1,14 @@
 package com.sbancuz.plannh.gui;
 
+import java.util.function.Supplier;
+
 import org.lwjgl.input.Keyboard;
 
+import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.ModularScreen;
 import com.cleanroommc.modularui.screen.PanelManager;
@@ -17,6 +21,8 @@ import com.cleanroommc.modularui.widgets.menu.Menu;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.flowchart.Graph;
+import com.sbancuz.plannh.gui.common.PickerContent;
+import com.sbancuz.plannh.gui.common.SelectionPicker;
 import com.sbancuz.plannh.gui.summary.SummaryWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.nei.config.AppearanceConfig;
@@ -32,6 +38,11 @@ public class FlowchartScreen extends ModularScreen {
 
     private final ParentWidget<?> messages;
 
+    /** One picker handler serves every widget, opening a panel built for the widget that asked. */
+    @Getter
+    private final IPanelHandler picker;
+    private SelectionPicker pickerPanel;
+
     private FlowchartScreen(final ModularPanel panel, final CanvasWidget canvas, final ParentWidget<?> messages) {
         super(PlanNH.MODID, panel);
         useTheme(PlannhThemes.FLOWCHART);
@@ -41,6 +52,7 @@ public class FlowchartScreen extends ModularScreen {
             .enable();
         this.messages = messages;
         this.canvas = canvas;
+        picker = IPanelHandler.simple(panel, (_, _) -> pickerPanel, true);
     }
 
     public static FlowchartScreen create() {
@@ -104,6 +116,17 @@ public class FlowchartScreen extends ModularScreen {
                 action.run();
                 return true;
             });
+    }
+
+    /** Closes the open picker, or opens one with {@code choices} under the mouse for {@code owner}. */
+    public void togglePicker(final IWidget owner, final Supplier<? extends PickerContent> choices) {
+        if (picker.isPanelOpen()) {
+            picker.closePanel();
+            return;
+        }
+        pickerPanel = new SelectionPicker(owner, choices.get());
+        picker.deleteCachedPanel();
+        picker.openPanel();
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.sbancuz.plannh.gui.node;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
@@ -9,9 +10,9 @@ import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.flowchart.Node;
+import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.GuiIcon;
 import com.sbancuz.plannh.gui.common.SelectionGrid;
-import com.sbancuz.plannh.gui.common.SelectionPicker;
 
 /** The selected extractor is an icon; its alternatives share the item picker's panel and layout. */
 final class ExtractorWidget extends ButtonWidget<ExtractorWidget> {
@@ -20,7 +21,7 @@ final class ExtractorWidget extends ButtonWidget<ExtractorWidget> {
 
     ExtractorWidget(final NodeWidget node) {
         data = node.getData();
-        final SelectionPicker picker = new SelectionPicker(this, () -> {
+        final Supplier<SelectionGrid> choices = () -> {
             final List<ButtonWidget<?>> buttons = new ArrayList<>();
             for (final MachineProfile profile : data.getAvailableProfiles()) {
                 final IDrawable icon = profile.getIcon(data.getHandlerRef());
@@ -51,7 +52,7 @@ final class ExtractorWidget extends ButtonWidget<ExtractorWidget> {
                         }));
             }
             return new SelectionGrid().choices(buttons);
-        });
+        };
         name("node.options.extractor");
         size(SelectionGrid.SLOT);
         background(GuiTextures.SLOT_ITEM);
@@ -65,7 +66,8 @@ final class ExtractorWidget extends ButtonWidget<ExtractorWidget> {
         onMousePressed(mouse -> {
             if (mouse != 0 && mouse != 1 || data.getAvailableProfiles()
                 .isEmpty()) return false;
-            picker.toggle();
+            final FlowchartScreen screen = (FlowchartScreen) getScreen();
+            screen.togglePicker(this, choices);
             return true;
         });
     }
