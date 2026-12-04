@@ -124,9 +124,9 @@ dependencies {
     shadowImplementation('org.ojalgo:ojalgo:57.3.1')
     // Opt-in GTNH pack recipes for the dev client: `./gradlew runClient -PgtnhRecipes`.
     // Loads the GTNH coremod (dreamcraft) so NEI shows the pack's recipe tweaks in dev.
-    if (project.hasProperty('gtnhRecipes')) {
+//    if (project.hasProperty('gtnhRecipes')) {
         runtimeOnlyNonPublishable('com.github.GTNewHorizons:NewHorizonsCoreMod:2.9.105:dev')
-    }
+//    }
 
     def elkVersion = '0.12.0'
     def elkDeps = [

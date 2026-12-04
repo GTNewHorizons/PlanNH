@@ -5,18 +5,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.widget.IWidget;
 import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
-import com.sbancuz.plannh.gui.common.FlowchartFlow;
-import com.sbancuz.plannh.gui.common.FlowchartTextWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
-import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
@@ -73,17 +67,6 @@ public final class RateTarget implements TargetKind {
             live.add(new Live(output, rate, outQty[output]));
         }
         return live;
-    }
-
-    @Override
-    public IWidget widget(final NodeWidget parent, final Consumer<Runnable> edit) {
-        final IKey hint = IKey.lang("plannh.gui.node.target.rates.hint");
-        return FlowchartFlow.row(parent)
-            .name("target.rates.hint")
-            .fullWidth()
-            .coverChildrenHeight()
-            .padding(2)
-            .child(new FlowchartTextWidget(hint, parent).widgetTheme(PlannhThemes.CARD_MUTED));
     }
 
     /** Add a row to {@code out} for each target in force. */
