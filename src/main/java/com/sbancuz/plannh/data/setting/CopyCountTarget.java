@@ -2,11 +2,10 @@ package com.sbancuz.plannh.data.setting;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.util.StatCollector;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.gui.GuiHelper;
+import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -21,7 +20,7 @@ import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
  */
 public final class CopyCountTarget implements TargetKind {
 
-    private static final String LANG = "plannh.gui.node.target.";
+    private static final LangScope TARGET = LangScope.ROOT.child("gui.node.target");
 
     private static final int MIN = 1;
     public static final int MAX = 4096;
@@ -51,8 +50,8 @@ public final class CopyCountTarget implements TargetKind {
         final IKey solved = solved(parent);
         if (solved == null) return;
 
-        out.detail(StatCollector.translateToLocal(LANG + "copies"), TooltipTheme.Role.TUNABLE, String.valueOf(copies));
-        out.detail(StatCollector.translateToLocal(LANG + "solved"), TooltipTheme.Role.IDENTITY, solved.getFormatted());
+        out.detail(TARGET.lang("copies"), TooltipTheme.TUNABLE, String.valueOf(copies));
+        out.detail(TARGET.lang("solved"), TooltipTheme.VALUE, solved.get());
     }
 
     /** What the chart would otherwise have run, or null when it has no answer. */
@@ -65,6 +64,6 @@ public final class CopyCountTarget implements TargetKind {
                 parent.getData()
                     .getId());
         if (balance == null || balance.operations() <= 0) return null;
-        return IKey.str("×" + GuiHelper.formatCount(balance.operations()));
+        return GuiHelper.multiple(balance.operations());
     }
 }
