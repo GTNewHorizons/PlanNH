@@ -257,6 +257,7 @@ key.neiflowchart.secondscreen=Toggle second screen
 ## GUI - Node throughput
 plannh.gui.node.throughput.duration=%s
 plannh.gui.node.throughput.copies_needed=Copies needed §7
+plannh.gui.node.throughput.copies_pinned=Copies x
 plannh.gui.node.throughput.unbalanced=not balanced
 plannh.gui.node.throughput.idle.no_target=needs a target
 plannh.gui.node.throughput.idle.no_target.why=The chart doesn't have a target.
@@ -293,15 +294,10 @@ plannh.gui.node.port.shift_hint=Hold §f§l[LSHIFT]§7 for the rate in every uni
 plannh.gui.node.port.configure_hint=Right-Click to Configure
 
 ## GUI - Node balancer target
-## Target selector, at the head of the target fold
-plannh.gui.node.target.label=Target
-plannh.gui.node.target.prev=Previous target
-plannh.gui.node.target.next=Next target
-## Target fold
+## Target selector button, beside the other fold toggles
+plannh.gui.node.target.button=Target
+plannh.gui.node.target.copies_hint=Type the machine count in the copies line
 plannh.gui.node.target.title=Held by
-plannh.gui.node.target.rows=Target rows
-plannh.gui.node.target.rows.hide_hint=Click to fold these rows away
-plannh.gui.node.target.rows.show_hint=Click to show the rows again
 plannh.gui.node.target.none_hint=No target selected, so the balance picks this machine's count
 plannh.gui.node.target.copies=Copies
 plannh.gui.node.target.solved=The balance asks for
