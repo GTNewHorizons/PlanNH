@@ -100,7 +100,6 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
         return super.getTopRow().child(
             0,
             GuiIcon.MACHINE.asIcon()
-                .size(12)
                 .asWidget()
                 .name("group.machine.badge")
                 .size(16)

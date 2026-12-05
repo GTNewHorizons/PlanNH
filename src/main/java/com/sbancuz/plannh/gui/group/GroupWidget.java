@@ -115,9 +115,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                         data.setCoverChildren(val);
                         areaWidget.configureCoverChildren();
                     }))
-                    .overlay(
-                        GuiIcon.COVER_CHILDREN.asIcon()
-                            .size(GuiIcon.COVER_CHILDREN.size()))
+                    .overlay(GuiIcon.COVER_CHILDREN.asIcon())
                     .addTooltipLine("Toggle Cover Children"))
             .child(
                 new ButtonWidget<>().name("group.color")

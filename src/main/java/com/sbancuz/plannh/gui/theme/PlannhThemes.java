@@ -235,7 +235,11 @@ public final class PlannhThemes {
             .iconColor(CLOSE_BUTTON, cardText)
             .hoverBackground(CLOSE_BUTTON, GuiTextures.MC_BUTTON_HOVERED)
             .iconHoverColor(CLOSE_BUTTON, PlannhColors.NEGATIVE.getColor())
-            .textColor(DANGER_BUTTON, PlannhColors.NEGATIVE.getColor());
+            .textColor(DANGER_BUTTON, PlannhColors.NEGATIVE.getColor())
+            .selectedBackground(
+                IThemeApi.TOGGLE_BUTTON,
+                GuiTextures.MC_BUTTON_PRESSED,
+                GuiTextures.MC_BUTTON_HOVERED_PRESSED);
     }
 
     private static ColorResource sectionColor(final Summary.Section section) {
@@ -276,6 +280,14 @@ public final class PlannhThemes {
         public Builder hoverBackground(final WidgetThemeKey<?> key, final IDrawable background) {
             final String hoverKey = key.getFullName() + IThemeApi.HOVER_SUFFIX;
             mergeAdd(hoverKey, new JsonBuilder().add(IThemeApi.BACKGROUND, serialize(background)));
+            return this;
+        }
+
+        public Builder selectedBackground(final WidgetThemeKey<?> key, final IDrawable background,
+            final IDrawable hoverBackground) {
+            final String hoverKey = key.getFullName() + IThemeApi.HOVER_SUFFIX;
+            mergeAdd(key.getFullName(), new JsonBuilder().add(IThemeApi.SELECTED_BACKGROUND, serialize(background)));
+            mergeAdd(hoverKey, new JsonBuilder().add(IThemeApi.SELECTED_BACKGROUND, serialize(hoverBackground)));
             return this;
         }
 

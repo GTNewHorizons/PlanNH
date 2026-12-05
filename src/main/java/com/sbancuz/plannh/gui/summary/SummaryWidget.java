@@ -212,10 +212,6 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
     private CycleButtonWidget modeToggle() {
         final Summary summary = Plan.getInstance()
             .getSummary();
-        final IDrawable cycles = GuiIcon.CYCLES.asIcon()
-            .size(SummaryHeader.ICON_SIZE);
-        final IDrawable throughput = GuiIcon.THROUGHPUT.asIcon()
-            .size(SummaryHeader.ICON_SIZE);
         return SummaryHeader.headerButton(new CycleButtonWidget())
             .name("summary.mode")
             .stateCount(Summary.Mode.values().length)
@@ -246,8 +242,8 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
                 summary.setMode(val);
                 summary.recompute(canvas.getGraph());
             }))
-            .stateOverlay(Summary.Mode.CYCLES, cycles)
-            .stateOverlay(Summary.Mode.THROUGHPUT, throughput);
+            .stateOverlay(Summary.Mode.CYCLES, GuiIcon.CYCLES.asIcon())
+            .stateOverlay(Summary.Mode.THROUGHPUT, GuiIcon.THROUGHPUT.asIcon());
     }
 
     private ButtonWidget<?> scopeClearButton() {
@@ -273,11 +269,9 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
     }
 
     private ButtonWidget<?> sectionsButton() {
-        final IDrawable icon = GuiIcon.SECTIONS.asIcon()
-            .size(SummaryHeader.ICON_SIZE);
         return SummaryHeader.headerButton(new ButtonWidget<>())
             .name("summary.sections")
-            .overlay(icon)
+            .overlay(GuiIcon.SECTIONS.asIcon())
             .tooltipPos(RichTooltip.Pos.NEXT_TO_MOUSE)
             .tooltipBuilder(
                 tooltip -> TooltipBuilder.create(tooltip)
@@ -323,7 +317,6 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
             .size(SummaryHeader.ICON_SIZE)
             .alignment(Alignment.CenterLeft);
         final IDrawable tick = GuiIcon.CHECK.asIcon()
-            .size(SummaryHeader.ICON_SIZE)
             .alignment(Alignment.CenterLeft);
         final IDrawable shownTick = new DynamicDrawable(() -> data.isSectionHidden(section) ? IDrawable.EMPTY : tick);
         final IDrawable label = IKey.lang(section.titleKey())

@@ -201,8 +201,9 @@ public final class ExtractorWidget extends ItemWidget<ExtractorWidget> {
             .tooltipAutoUpdate(true);
         if (slot.getShownItem() != null) return slot;
 
-        final IDrawable guiIcon = icon.asIcon()
-            .size(icon instanceof GuiIcon ? 12 : 16);
+        final IDrawable guiIcon = icon instanceof GuiIcon ? icon.asIcon()
+            : icon.asIcon()
+                .size(16);
         if (profile == null) return slot.overlay(guiIcon);
         return slot.overlay(guiIcon)
             .tooltipBuilder(profile::addIconTooltip);

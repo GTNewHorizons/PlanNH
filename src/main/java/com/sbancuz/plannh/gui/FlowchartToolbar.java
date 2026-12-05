@@ -197,8 +197,6 @@ public final class FlowchartToolbar extends Flow {
 
         final CycleButtonWidget balance = new CycleButtonWidget().name("edit.balanceMode")
             .size(78, BUTTON_SIZE)
-            .background(GuiTextures.MC_BUTTON)
-            .hoverBackground(GuiTextures.MC_BUTTON_HOVERED)
             .value(
                 new EnumValue.Dynamic<>(
                     BalanceMode.class,
@@ -278,17 +276,11 @@ public final class FlowchartToolbar extends Flow {
     private static CycleButtonWidget portDisplayToggle() {
         final Summary summary = Plan.getInstance()
             .getSummary();
-        final IDrawable recipe = GuiIcon.CYCLES.asIcon()
-            .size(12);
-        final IDrawable rate = GuiIcon.THROUGHPUT.asIcon()
-            .size(12);
         return new CycleButtonWidget().name("edit.portDisplay")
             .size(BUTTON_SIZE, BUTTON_SIZE)
-            .background(GuiTextures.MC_BUTTON)
-            .hoverBackground(GuiTextures.MC_BUTTON_HOVERED)
             .value(new EnumValue.Dynamic<>(Summary.PortDisplay.class, summary::getPortDisplay, summary::setPortDisplay))
-            .stateOverlay(Summary.PortDisplay.RECIPE, recipe)
-            .stateOverlay(Summary.PortDisplay.RATE, rate)
+            .stateOverlay(Summary.PortDisplay.RECIPE, GuiIcon.CYCLES.asIcon())
+            .stateOverlay(Summary.PortDisplay.RATE, GuiIcon.THROUGHPUT.asIcon())
             .tooltipBuilder(tooltip -> {
                 final Summary.PortDisplay active = summary.getPortDisplay();
                 final TooltipBuilder out = TooltipBuilder.create(tooltip)
@@ -311,17 +303,10 @@ public final class FlowchartToolbar extends Flow {
     }
 
     private static ToggleButton toggleButton(final String name, final GuiIcon icon, final BoolValue.Dynamic value) {
-        final IDrawable shownIcon = icon.asIcon()
-            .size(12);
         return new ToggleButton().name(name)
             .size(BUTTON_SIZE, BUTTON_SIZE)
-            .background(false, GuiTextures.MC_BUTTON)
-            .background(true, GuiTextures.MC_BUTTON_PRESSED)
-            .hoverBackground(false, GuiTextures.MC_BUTTON_HOVERED)
-            .hoverBackground(true, GuiTextures.MC_BUTTON_HOVERED_PRESSED)
             .value(value)
-            .overlay(false, shownIcon)
-            .overlay(true, shownIcon);
+            .overlay(icon.asIcon());
     }
 
     private static Flow addGroup(final CanvasWidget canvas) {
@@ -384,11 +369,7 @@ public final class FlowchartToolbar extends Flow {
     private static ButtonWidget<?> leftButton(final String name, final IDrawable icon, final Runnable action) {
         return new ButtonWidget<>().name(name)
             .size(BUTTON_SIZE, BUTTON_SIZE)
-            .background(GuiTextures.MC_BUTTON)
-            .hoverBackground(GuiTextures.MC_BUTTON_HOVERED)
-            .overlay(
-                icon.asIcon()
-                    .size(12))
+            .overlay(icon.asIcon())
             .onMousePressed(mouseButton -> {
                 if (mouseButton != 0) return false;
                 action.run();

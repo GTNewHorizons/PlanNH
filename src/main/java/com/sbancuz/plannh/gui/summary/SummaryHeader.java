@@ -70,14 +70,8 @@ class SummaryHeader extends ParentWidget<SummaryHeader> {
             val -> data.setSummaryFold(section, val));
         return headerButton(new CycleButtonWidget()).name("summary.fold")
             .stateCount(2)
-            .stateOverlay(
-                true,
-                GuiIcon.FOLDED.asIcon()
-                    .size(ICON_SIZE))
-            .stateOverlay(
-                false,
-                GuiIcon.UNFOLDED.asIcon()
-                    .size(ICON_SIZE))
+            .stateOverlay(true, GuiIcon.FOLDED.asIcon())
+            .stateOverlay(false, GuiIcon.UNFOLDED.asIcon())
             .value(folded);
     }
 

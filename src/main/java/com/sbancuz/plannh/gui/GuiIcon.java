@@ -45,7 +45,14 @@ public enum GuiIcon implements IDrawable {
         this.size = size;
     }
 
-    public int size() {
+    // `asIcon()` sizes the icon from the default width and height
+    @Override
+    public int getDefaultWidth() {
+        return size;
+    }
+
+    @Override
+    public int getDefaultHeight() {
         return size;
     }
 

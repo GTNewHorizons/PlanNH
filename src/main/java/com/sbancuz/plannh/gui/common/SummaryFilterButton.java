@@ -1,52 +1,35 @@
 package com.sbancuz.plannh.gui.common;
 
-import org.jetbrains.annotations.NotNull;
-
+import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
-import com.sbancuz.plannh.gui.CanvasWidget;
+import com.cleanroommc.modularui.value.BoolValue;
+import com.cleanroommc.modularui.widgets.ToggleButton;
+import com.sbancuz.plannh.data.flowchart.GraphData;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 /** Header action for scoping the summary to a flowchart widget. */
-public class SummaryFilterButton extends ButtonWidget<SummaryFilterButton> {
-
-    private final CanvasWidget canvas;
-    private final FlowchartWidget<?, ?> owner;
+public class SummaryFilterButton extends ToggleButton {
 
     public SummaryFilterButton(final FlowchartWidget<?, ?> owner) {
-        this.owner = owner;
-        this.canvas = owner.getCanvas();
-
-        name("summary.filter")
-            .background(new DynamicDrawable(() -> isActive() ? GuiTextures.MC_BUTTON_PRESSED : GuiTextures.MC_BUTTON))
-            .hoverBackground(
-                new DynamicDrawable(
-                    () -> isActive() ? GuiTextures.MC_BUTTON_HOVERED_PRESSED : GuiTextures.MC_BUTTON_HOVERED))
+        final GraphData data = owner.getData();
+        final IDrawable ownerFilter = new DynamicDrawable(
+            () -> GuiTextures.FILTER.withColorOverride(owner.getSummaryFilterColor())
+                .asIcon()
+                .size(10));
+        name("summary.filter").value(new BoolValue.Dynamic(data::isSummaryFiltered, data::setSummaryFiltered))
             .overlay(
-                new DynamicDrawable(
-                    () -> isActive() ? GuiTextures.FILTER.withColorOverride(owner.getSummaryFilterColor())
-                        .asIcon()
-                        .size(10)
-                        : GuiTextures.FILTER.asIcon()
-                            .size(10)))
+                false,
+                GuiTextures.FILTER.asIcon()
+                    .size(10))
+            .overlay(true, ownerFilter)
             .tooltipBuilder(
                 tooltip -> TooltipBuilder.create(tooltip)
-                    .langRow(isActive() ? "plannh.summary.scope.filter.remove" : "plannh.summary.scope.filter.action")
+                    .langRow(
+                        data.isSummaryFiltered() ? "plannh.summary.scope.filter.remove"
+                            : "plannh.summary.scope.filter.action")
                     .langRow("plannh.summary.scope.filter.ctrl_hint")
                     .flush())
             .tooltipAutoUpdate(true);
-    }
-
-    private boolean isActive() {
-        return owner.getData()
-            .isSummaryFiltered();
-    }
-
-    @Override
-    public @NotNull Result onMousePressed(final int mouseButton) {
-        if (mouseButton == 0 && canvas.isMouseInsideCanvas()) owner.getData()
-            .setSummaryFiltered(!isActive());
-        return Result.SUCCESS;
     }
 }
