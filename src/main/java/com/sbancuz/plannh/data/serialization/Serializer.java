@@ -27,7 +27,6 @@ import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.GraphData;
 import com.sbancuz.plannh.data.flowchart.GraphIndex;
 import com.sbancuz.plannh.data.flowchart.Plan;
-import com.sbancuz.plannh.data.flowchart.Summary;
 import com.sbancuz.plannh.data.flowchart.balancer.ChoiceKey;
 import com.sbancuz.plannh.data.flowchart.balancer.PortRef;
 import com.sbancuz.plannh.data.serialization.schema.Schema;
@@ -40,11 +39,11 @@ import it.unimi.dsi.fastutil.ints.IntIntPair;
 public final class Serializer {
 
     public static final Gson GSON = new GsonBuilder().setPrettyPrinting()
+        .serializeNulls()
         .enableComplexMapKeySerialization()
         .registerTypeAdapterFactory(new GraphAdapter())
         .registerTypeAdapter(GraphIndex.class, new GraphIndexAdapter<>())
         .registerTypeAdapter(GraphData.class, new GraphDataDeserializer())
-        .registerTypeAdapterFactory(new MachineConfigAdapter())
         .registerTypeAdapter(MachineSettingsAdapter.SETTINGS_TYPE, new MachineSettingsAdapter())
         .registerTypeAdapter(PortRef.class, new PortRefAdapter())
         .registerTypeAdapter(ChoiceKey.class, new ChoiceKeyAdapter())
@@ -125,7 +124,6 @@ public final class Serializer {
                     .isJsonArray())
                 return null;
             final Plan plan = GSON.fromJson(Schema.upgrade(root, SchemaStep::upgradePlan), Plan.class);
-            if (plan.getSummary() == null) plan.setSummary(new Summary());
             for (final JsonElement entry : root.getAsJsonArray("graphs")) {
                 Graph graph = null;
                 try {

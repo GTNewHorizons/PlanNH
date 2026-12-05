@@ -16,7 +16,7 @@ public final class Schema {
 
     public static final String VERSION_KEY = "schemaVersion";
     // the step at index i upgrades version i to version i + 1
-    private static final List<SchemaStep> STEPS = List.of(new V1ProfileConfigs());
+    private static final List<SchemaStep> STEPS = List.of(new V1ProfileConfigs(), new V2RateTargets());
     public static final int CURRENT_VERSION = STEPS.size();
 
     private Schema() {}

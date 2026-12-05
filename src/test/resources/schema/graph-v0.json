@@ -15,7 +15,10 @@
         "copies": {
           "copies": 1
         },
-        "targetKind": "NONE",
+        "rates": {
+          "0": 12.5
+        },
+        "targetKind": "TARGET_RATE",
         "inputChance": {
           "0": 0.25
         },

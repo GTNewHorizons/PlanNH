@@ -55,6 +55,11 @@ public final class SchemaTest {
             .get(new UUID(0, 2));
         assertEdits(top.getMachineConfig(), 3, 0.25, 0.75);
         assertEdits(child.getMachineConfig(), 5, 0.5, 0.125);
+        assertEquals(
+            12.5,
+            top.getMachineConfig()
+                .getRates()
+                .rate(0));
     }
 
     @Test
@@ -72,6 +77,28 @@ public final class SchemaTest {
                 final JsonObject config = after.get(i)
                     .getAsJsonObject("machineConfig");
                 assertProfileFieldsMoved(savedConfig, config);
+            }
+        }
+    }
+
+    @Test
+    public void anUpgradeMovesTheRatesOfEachNodeIntoTheRateTarget() throws IOException, SchemaException {
+        for (final JsonObject saved : version0Graphs()) {
+            final JsonObject upgraded = Schema.upgrade(copy(saved), SchemaStep::upgradeGraph);
+            final List<JsonObject> before = GraphTree.collectNodes(saved);
+            final List<JsonObject> after = GraphTree.collectNodes(upgraded);
+
+            for (int i = 0; i < before.size(); i++) {
+                final JsonElement savedRates = before.get(i)
+                    .getAsJsonObject("machineConfig")
+                    .get("rates");
+                final JsonObject config = after.get(i)
+                    .getAsJsonObject("machineConfig");
+                if (savedRates == null) assertFalse(config.has("rates"));
+                else assertEquals(
+                    savedRates,
+                    config.getAsJsonObject("rates")
+                        .get("rates"));
             }
         }
     }
@@ -144,7 +171,7 @@ public final class SchemaTest {
             .anyMatch(savedConfig::has);
         assertFalse(config.has("settings") || config.has("inputChance") || config.has("outputChance"));
         if (!hasProfileFields) {
-            assertEquals(savedConfig, config);
+            assertFalse(config.has("profileConfigs"));
             return;
         }
 
@@ -158,8 +185,8 @@ public final class SchemaTest {
     }
 
     /**
-     * The fixture, plus graphs generated from a fixed seed. The generated graphs have nodes in {@code nodes} and in
-     * nested groups. Some nodes have a profile id, and each node has a random subset of the profile fields.
+     * Return the fixture and graphs from a fixed seed. The generated graphs have nodes in {@code nodes} and in nested
+     * groups. Some nodes have a profile id, and each node has a random subset of the profile fields and the rates.
      */
     private static List<JsonObject> version0Graphs() throws IOException {
         final List<JsonObject> graphs = new ArrayList<>();
@@ -206,6 +233,11 @@ public final class SchemaTest {
             final JsonObject value = new JsonObject();
             value.addProperty(Integer.toString(random.nextInt(9)), random.nextDouble());
             config.add(field, value);
+        }
+        if (random.nextBoolean()) {
+            final JsonObject rates = new JsonObject();
+            rates.addProperty(Integer.toString(random.nextInt(9)), random.nextDouble());
+            config.add("rates", rates);
         }
 
         final JsonObject node = new JsonObject();
