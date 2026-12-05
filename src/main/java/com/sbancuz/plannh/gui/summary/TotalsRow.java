@@ -15,9 +15,9 @@ import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 /** {@code TotalsRow} has the combined workload of the selected recipes and the duration of one cycle. */
-final class TotalsRow extends SummaryFlow {
+public final class TotalsRow extends SummaryFlow {
 
-    TotalsRow(final Summary.Line.Totals totals, final Summary.Mode mode) {
+    public TotalsRow(final Summary.Line.Totals totals, final Summary.Mode mode) {
         super(GuiAxis.X);
         final String ops = GuiHelper.formatCount(totals.operations());
         final String cycle = GuiHelper.formatDuration(totals.durationTicks());

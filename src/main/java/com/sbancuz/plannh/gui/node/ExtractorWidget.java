@@ -65,7 +65,7 @@ public final class ExtractorWidget extends ItemWidget<ExtractorWidget> {
             for (final MachineProfile profile : data.getAvailableProfiles()) {
                 final IDrawable icon = readIcon(data, profile);
                 buttons.add(
-                    iconSlot(new ItemWidget<>(readItem(icon)), icon, profile).name("extractor.choice")
+                    iconSlot(new ItemWidget<>(readItem(icon)), icon, profile).name("node.extractor.choice")
                         .onMousePressed(mouse -> {
                             if (mouse != 0 && mouse != 1) return false;
                             if (profile.equals(data.getSelectedProfile())) return true;

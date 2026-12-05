@@ -23,7 +23,7 @@ public final class BeeFramesWidget extends Flow {
 
     public BeeFramesWidget(final MachineConfig cfg, final RecipeContext ctx, final Consumer<Runnable> edit) {
         super(GuiAxis.X);
-        name("bees.frames").childPadding(GuiLayout.ICON_GAP)
+        name("settings.bees.frames").childPadding(GuiLayout.ICON_GAP)
             .coverChildren();
 
         children(BeeSettings.FRAMES.size(), index -> {

@@ -27,7 +27,7 @@ public class SettingsFold extends NodeFold {
             node,
             () -> node.getData()
                 .isSettingsOpen());
-        name("fold.settings");
+        name("node.fold.settings");
 
         data = node.getData();
         savedConfig = data.getMachineConfig();
@@ -90,7 +90,7 @@ public class SettingsFold extends NodeFold {
 
         final String label = def.getEditorLabel();
         if (!def.isFullWidthEditor() || !label.isEmpty()) row.child(
-            new FlowchartTextWidget(IKey.str(label), node).name("settings.row.label")
+            new FlowchartTextWidget(IKey.str(label), node).name("node.fold.settings.label")
                 .expanded());
         row.child(editor);
         child(row);

@@ -15,7 +15,7 @@ public class HeaderTextWidget extends FlowchartTextFieldWidget {
 
     public HeaderTextWidget(FlowchartWidget<?, ?> parent) {
         super(parent);
-        name("header");
+        name("card.header");
         widgetTheme(PlannhThemes.TEXT_FIELD);
 
         height(GuiLayout.ROW_HEIGHT);

@@ -24,11 +24,12 @@ import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import codechicken.nei.item.ItemFluidDisplay;
 
-final class MeasureRow extends SummaryFlow {
+/** {@code MeasureRow} has the icon, name, and amount of one resource or property of the summary. */
+public final class MeasureRow extends SummaryFlow {
 
     private static final float NAME_RATIO = 2 / 3f;
 
-    MeasureRow(final Summary.Line.Measure<?> measure, final UnaryOperator<String> amountFormat, final double scale,
+    public MeasureRow(final Summary.Line.Measure<?> measure, final UnaryOperator<String> amountFormat, final double scale,
         final Summary.Section section, final Summary.Mode mode) {
         super(GuiAxis.X);
         name("summary.measure");

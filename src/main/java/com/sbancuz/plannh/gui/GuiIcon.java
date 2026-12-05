@@ -36,11 +36,11 @@ public enum GuiIcon implements IDrawable {
     private final UITexture texture;
     private final int size;
 
-    GuiIcon(final String asset) {
+    private GuiIcon(final String asset) {
         this(asset, 12);
     }
 
-    GuiIcon(final String asset, final int size) {
+    private GuiIcon(final String asset, final int size) {
         texture = UITexture.fullImage(PlanNH.MODID, "gui/" + asset, ColorType.ICON);
         this.size = size;
     }

@@ -66,7 +66,7 @@ public enum BalanceMode {
     @Getter
     private final String langName;
 
-    BalanceMode(final Chain<?> chain, final Heuristics heuristics, final Set<Pin> pins,
+    private BalanceMode(final Chain<?> chain, final Heuristics heuristics, final Set<Pin> pins,
         final boolean supportsAlternatives) {
         this.langName = name().toLowerCase(Locale.ROOT);
         this.chain = chain;

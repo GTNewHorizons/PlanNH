@@ -38,7 +38,7 @@ public class EnumSettingDef<E extends Enum<E>> extends SettingDef<E> {
             .orElseThrow() + 10;
     }
 
-    String displayValue(final E constant) {
+    public String displayValue(final E constant) {
         final String name = constant.name()
             .toLowerCase(Locale.ROOT);
         final String translationKey = "plannh.settings." + getKey() + "." + name;

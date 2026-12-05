@@ -14,7 +14,7 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
 /**
  * Foldable aware area part of the configuration widget
  */
-abstract class NodeFold extends FlowchartFlow {
+public abstract class NodeFold extends FlowchartFlow {
 
     protected static final float LABEL_RATIO = 2 / 3f;
 

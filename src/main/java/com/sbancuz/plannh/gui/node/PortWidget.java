@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.UUID;
+import java.util.function.IntSupplier;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
@@ -24,6 +25,7 @@ import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.PlanNH;
@@ -119,14 +121,19 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
         refreshInactiveState();
 
+        final int INACTIVE_OVERLAY_ALPHA = 0x80;
         final Rectangle inactiveFill = new Rectangle();
         final Rectangle frame = new Rectangle().hollow();
         final Rectangle highlight = new Rectangle();
+        final IntSupplier pinColor = () -> portType == PortType.CATALYST ? PlannhColors.OUTLINE_DARK.getColor()
+            : port.getPinColor(input);
         background(
             new DynamicDrawable(
-                () -> inactiveDemand ? inactiveFill.color(PlannhColors.portInactiveOverlay()) : IDrawable.EMPTY),
+                () -> inactiveDemand
+                    ? inactiveFill.color(Color.withAlpha(PlannhColors.PORT_INACTIVE.getColor(), INACTIVE_OVERLAY_ALPHA))
+                    : IDrawable.EMPTY),
             new DynamicDrawable(
-                () -> frame.color(inactiveDemand ? PlannhColors.PORT_INACTIVE.getColor() : pinColor())));
+                () -> frame.color(inactiveDemand ? PlannhColors.PORT_INACTIVE.getColor() : pinColor.getAsInt())));
         hoverOverlay(new DynamicDrawable(() -> highlight.color(PlannhColors.HIGHLIGHT.getColor())));
         pos(stack.relx + PORT_OFFSET_X, stack.rely + PORT_OFFSET_Y + yShift);
         size(stack.width + PORT_BORDER, stack.height + PORT_BORDER);
@@ -247,10 +254,6 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         return stack.items.length > 1 && !portType.edgeSource;
     }
 
-    private boolean notConfigured() {
-        return ((PositionedStackAccessor) stack).getPermutated();
-    }
-
     public void writeTooltip(final RichTooltip tooltip) {
         refreshInactiveState();
         final EffectResult tooltipEffect = currentEffect();
@@ -342,10 +345,6 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         return parent.effectSnapshot();
     }
 
-    private int pinColor() {
-        return portType == PortType.CATALYST ? PlannhColors.OUTLINE_DARK.getColor() : port.getPinColor(input);
-    }
-
     private void refreshInactiveState() {
         final boolean next = configuredInactiveDemand();
         if (next == inactiveDemand) return;
@@ -353,11 +352,11 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         markTooltipDirty();
     }
 
-    static int portRight(final PositionedStack stack) {
+    public static int portRight(final PositionedStack stack) {
         return stack.relx + PORT_OFFSET_X + stack.width + PORT_BORDER;
     }
 
-    static int portBottom(final PositionedStack stack, final int yShift) {
+    public static int portBottom(final PositionedStack stack, final int yShift) {
         return stack.rely + PORT_OFFSET_Y + yShift + stack.height + PORT_BORDER;
     }
 
@@ -419,7 +418,8 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
                         .equals(target.node.getId()))
             .toList();
         final Edge edge = new Edge(source, target);
-        if (target.notConfigured() && target.configurable()) target.setPermutationToStack(source.stack.item);
+        if (((PositionedStackAccessor) target.stack).getPermutated() && target.configurable())
+            target.setPermutationToStack(source.stack.item);
 
         for (final Edge old : replaced) canvas.getGraph()
             .removeEdge(old.getId());

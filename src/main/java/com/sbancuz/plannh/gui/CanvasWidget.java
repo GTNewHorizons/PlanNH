@@ -23,6 +23,7 @@ import com.cleanroommc.modularui.drawable.Stencil;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
+import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.utils.HoveredWidgetList;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.WidgetTree;
@@ -153,7 +154,8 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         child(arrows.getCovered());
         rebuildWidgets();
 
-        background(new DynamicDrawable(() -> new Rectangle().color(getBackgroundColor())));
+        final Rectangle backgroundFill = new Rectangle();
+        background(new DynamicDrawable(() -> backgroundFill.color(AppearanceConfig.backgroundColor())));
     }
 
     /**
@@ -383,10 +385,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         }
     }
 
-    public int getBackgroundColor() {
-        return AppearanceConfig.backgroundColor();
-    }
-
     @Override
     public void draw(final ModularGuiContext context, final WidgetThemeEntry<?> widgetTheme) {
         final int width = getArea().width;
@@ -408,7 +406,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         final float spacing = GRID_SIZE * graph.getZoom();
         if (spacing < MIN_GRID_SPACING) return;
 
-        final int majorColor = PlannhColors.gridMajor(gridColor);
+        final int majorColor = Color.withAlpha(gridColor, Math.min(255, Color.getAlpha(gridColor) * 2));
 
         final int firstKX = (int) Math.ceil(-graph.getPanX() / spacing);
         final float startX = graph.getPanX() + firstKX * spacing;

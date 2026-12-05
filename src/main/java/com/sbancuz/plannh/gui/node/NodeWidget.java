@@ -85,7 +85,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         name("node");
 
         recipeAreaWidget = new RecipeAreaWidget(this);
-        Flow mainColumn = FlowchartFlow.col(this)
+        Flow mainColumn = FlowchartFlow.column(this)
             .name("node.column")
             .coverChildrenHeight()
             .width(recipeAreaWidget.getRecipeWidth())
@@ -165,7 +165,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
     private ToggleButton fold(final UITexture icon, final String langKey, final BooleanSupplier open,
         final Consumer<Boolean> set) {
         return new ToggleButton().size(GuiLayout.SMALL_BUTTON)
-            .name("fold.toggle")
+            .name("node.fold.toggle")
             .widgetTheme(PlannhThemes.FOLD_TOGGLE)
             .overlay(icon.asIcon())
             .value(new BoolValue.Dynamic(open, set::accept))
@@ -190,7 +190,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             this::selectTarget);
 
         return new CycleButtonWidget().size(GuiLayout.SMALL_BUTTON)
-            .name("target.selector")
+            .name("node.target")
             .value(held)
             .stateOverlay(Pin.NONE, none)
             .stateOverlay(Pin.FIXED_COPIES, GuiTextures.LOCKED.asIcon())

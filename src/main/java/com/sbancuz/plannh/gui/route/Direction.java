@@ -20,7 +20,7 @@ public enum Direction {
     /** The bit of the direction in a mask of directions. */
     public final int bit;
 
-    Direction(final int dx, final int dy) {
+    private Direction(final int dx, final int dy) {
         this.dx = dx;
         this.dy = dy;
         this.bit = 1 << ordinal();

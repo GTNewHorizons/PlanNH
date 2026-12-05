@@ -22,7 +22,7 @@ public final class GendustryUpgradesWidget extends Flow {
     public GendustryUpgradesWidget(final MachineConfig cfg, final RecipeContext ctx, final Consumer<Runnable> edit,
         final List<ChoiceSettingDef<ItemStack>> upgrades) {
         super(GuiAxis.X);
-        name("gendustry.upgrades").childPadding(GuiLayout.ICON_GAP)
+        name("settings.gendustry.upgrades").childPadding(GuiLayout.ICON_GAP)
             .coverChildren();
         for (int slot = 0; slot < upgrades.size(); slot++) {
             final int index = slot;

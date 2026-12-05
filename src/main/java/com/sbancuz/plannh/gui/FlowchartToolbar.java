@@ -34,8 +34,11 @@ import com.sbancuz.plannh.nei.config.KeybindsConfig.Shortcut;
 /** The graph controls that sit above a {@link CanvasWidget}. */
 public final class FlowchartToolbar extends Flow {
 
+    private final CanvasWidget canvas;
+
     public FlowchartToolbar(final CanvasWidget canvas) {
         super(GuiAxis.X);
+        this.canvas = canvas;
         name("screen.toolbar").fullWidth()
             .coverChildrenHeight()
             .wrap()
@@ -48,14 +51,14 @@ public final class FlowchartToolbar extends Flow {
                     .name("screen.toolbar.edit")
                     .coverChildren()
                     .childPadding(6)
-                    .child(historyGroup(canvas))
-                    .child(layoutGroup(canvas))
-                    .child(addGroup(canvas))
-                    .child(shareGroup(canvas)))
-            .child(graphGroup(canvas));
+                    .child(historyGroup())
+                    .child(layoutGroup())
+                    .child(addGroup())
+                    .child(shareGroup()))
+            .child(graphGroup());
     }
 
-    private static Flow graphGroup(final CanvasWidget canvas) {
+    private Flow graphGroup() {
         final TextFieldWidget name = new TextFieldWidget().name("graph.name")
             .width(90)
             .height(GuiLayout.BUTTON)
@@ -82,7 +85,7 @@ public final class FlowchartToolbar extends Flow {
             .coverChildren()
             .childPadding(GuiLayout.TIGHT_GAP)
             .child(name)
-            .child(graphStep(canvas, -1))
+            .child(graphStep(-1))
             .child(
                 new TextWidget<>(
                     IKey.dynamic(
@@ -92,25 +95,25 @@ public final class FlowchartToolbar extends Flow {
                                 .getGraphs()
                                 .size())).name("graph.index")
                                     .widgetTheme(PlannhThemes.TEXT))
-            .child(graphStep(canvas, 1));
+            .child(graphStep(1));
     }
 
-    private static ButtonWidget<?> graphStep(final CanvasWidget canvas, final int direction) {
+    private ButtonWidget<?> graphStep(final int direction) {
         final IPanelHandler deleteConfirmation = direction < 0
-            ? IPanelHandler.simple(canvas.getPanel(), (_, _) -> deleteGraphDialog(canvas), true)
+            ? IPanelHandler.simple(canvas.getPanel(), (_, _) -> deleteGraphDialog(), true)
             : null;
 
         return leftButton(direction < 0 ? "graph.prev" : "graph.next", IKey.EMPTY, () -> {
             canvas.getContext()
                 .removeFocus();
-            if (!Interactable.hasShiftDown()) cycleGraphs(canvas, direction);
+            if (!Interactable.hasShiftDown()) cycleGraphs(direction);
             else if (direction < 0) {
                 if (Plan.getInstance()
                     .getGraphs()
                     .size() <= 1 || deleteConfirmation.isPanelOpen()) return;
                 deleteConfirmation.deleteCachedPanel();
                 deleteConfirmation.openPanel();
-            } else addGraph(canvas);
+            } else addGraph();
         }).overlay(IKey.dynamicKey(() -> {
             if (!Interactable.hasShiftDown()) {
                 return IKey.str(direction < 0 ? "<" : ">");
@@ -141,7 +144,7 @@ public final class FlowchartToolbar extends Flow {
     }
 
     /** The undo and redo buttons, with each NEI binding of a button that has a key in the button's tooltip. */
-    private static Flow historyGroup(final CanvasWidget canvas) {
+    private Flow historyGroup() {
         return Flow.row()
             .name("screen.toolbar.history")
             .coverChildren()
@@ -171,7 +174,7 @@ public final class FlowchartToolbar extends Flow {
      *
      * @throws IllegalStateException for a balance mode with no tooltip text
      */
-    private static Flow layoutGroup(final CanvasWidget canvas) {
+    private Flow layoutGroup() {
         final BoolValue.Dynamic snapValue = new BoolValue.Dynamic(
             () -> canvas.getGraph()
                 .isSnapToGrid(),
@@ -243,7 +246,7 @@ public final class FlowchartToolbar extends Flow {
     }
 
     /** The toggle between the recipe amount and the rate in every port slot. */
-    private static CycleButtonWidget portDisplayToggle() {
+    private CycleButtonWidget portDisplayToggle() {
         final Summary summary = Plan.getInstance()
             .getSummary();
         return new CycleButtonWidget().name("edit.portDisplay")
@@ -272,14 +275,14 @@ public final class FlowchartToolbar extends Flow {
             .tooltipAutoUpdate(true);
     }
 
-    private static ToggleButton toggleButton(final String name, final GuiIcon icon, final BoolValue.Dynamic value) {
+    private ToggleButton toggleButton(final String name, final GuiIcon icon, final BoolValue.Dynamic value) {
         return new ToggleButton().name(name)
             .size(GuiLayout.BUTTON, GuiLayout.BUTTON)
             .value(value)
             .overlay(icon.asIcon());
     }
 
-    private static Flow addGroup(final CanvasWidget canvas) {
+    private Flow addGroup() {
         return Flow.row()
             .name("screen.toolbar.add")
             .coverChildren()
@@ -298,7 +301,7 @@ public final class FlowchartToolbar extends Flow {
                         .addTooltipLine(IKey.lang("plannh.gui.toolbar.add.note.title")));
     }
 
-    private static Flow shareGroup(final CanvasWidget canvas) {
+    private Flow shareGroup() {
         final ButtonWidget<?> share = leftButton("share.link", GuiIcon.SHARE, () -> {
             if (!Interactable.hasShiftDown()) PlanAPI.shareGraph(canvas.getGraph());
             else if (PlanAPI.copyGuideNHToClipboard(canvas.getGraph())) {
@@ -336,7 +339,7 @@ public final class FlowchartToolbar extends Flow {
             }).addTooltipLine(IKey.lang("plannh.gui.toolbar.import.title")));
     }
 
-    private static ButtonWidget<?> leftButton(final String name, final IDrawable icon, final Runnable action) {
+    private ButtonWidget<?> leftButton(final String name, final IDrawable icon, final Runnable action) {
         return new ButtonWidget<>().name(name)
             .size(GuiLayout.BUTTON, GuiLayout.BUTTON)
             .overlay(icon.asIcon())
@@ -347,30 +350,26 @@ public final class FlowchartToolbar extends Flow {
             });
     }
 
-    private static void refreshGraph(final CanvasWidget canvas) {
-        canvas.setGraph(Plan.getActiveGraph());
-    }
-
-    private static void cycleGraphs(final CanvasWidget canvas, final int direction) {
+    private void cycleGraphs(final int direction) {
         final Plan plan = Plan.getInstance();
         final int size = plan.getGraphs()
             .size();
         if (size <= 1) return;
         plan.setActiveIndex((plan.getActiveIndex() + direction + size) % size);
-        refreshGraph(canvas);
+        canvas.setGraph(Plan.getActiveGraph());
     }
 
-    private static void addGraph(final CanvasWidget canvas) {
+    private void addGraph() {
         final Plan plan = Plan.getInstance();
         final int size = plan.getGraphs()
             .size();
         plan.getGraphs()
             .add(new Graph(StatCollector.translateToLocalFormatted("plannh.gui.toolbar.graph.default_name", size + 1)));
         plan.setActiveIndex(size);
-        refreshGraph(canvas);
+        canvas.setGraph(Plan.getActiveGraph());
     }
 
-    private static Dialog<Boolean> deleteGraphDialog(final CanvasWidget canvas) {
+    private Dialog<Boolean> deleteGraphDialog() {
         final int BUTTON_WIDTH = 110;
         final int BUTTON_HEIGHT = 20;
         final Plan plan = Plan.getInstance();
@@ -384,7 +383,7 @@ public final class FlowchartToolbar extends Flow {
             plan.getGraphs()
                 .remove(active);
             if (active >= size - 1) plan.setActiveIndex(size - 2);
-            refreshGraph(canvas);
+            canvas.setGraph(Plan.getActiveGraph());
         });
         dialog.width(260)
             .coverChildrenHeight()

@@ -174,7 +174,7 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
             .entry(
                 IKey.lang("plannh.gui.node.machine"),
                 TooltipTheme.Role.IDENTITY,
-                mainNode == null ? IKey.lang("plannh.gui.group.machine.empty") : IKey.str(machineName()));
+                mainNode == null ? IKey.lang("plannh.gui.group.machine.empty") : IKey.str(mainNode.getMachineName()));
         if (canvas.getGraph()
             .balance() != null) {
             out.entry(
@@ -225,12 +225,5 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
             load += nb.operations();
         }
         return load;
-    }
-
-    /**
-     * The machine the group stands for, from any member; empty until a node is framed.
-     */
-    private String machineName() {
-        return mainNode != null ? mainNode.getMachineName() : "";
     }
 }

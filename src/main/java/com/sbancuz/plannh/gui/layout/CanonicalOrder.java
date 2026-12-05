@@ -25,7 +25,7 @@ import java.util.UUID;
  * consecutive run. They are laid out inside a single compound, and a flat order interleaving them
  * with loose machines would be wrong rather than merely untidy.
  */
-final class CanonicalOrder {
+public final class CanonicalOrder {
 
     private final LayoutRequest request;
     private final Map<UUID, LayoutGroup> groups = new HashMap<>();

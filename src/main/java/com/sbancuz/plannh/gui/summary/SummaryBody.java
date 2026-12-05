@@ -25,7 +25,7 @@ import com.sbancuz.plannh.nei.config.KeybindsConfig.Shortcut;
  * which lets the layout engine re-sizes the panel through its ordinary dirty chain. The body covers
  * its children so the section always grows to exactly its rows.
  */
-class SummaryBody extends SummaryFlow {
+public class SummaryBody extends SummaryFlow {
 
     protected static final int LINE_H = 13;
     protected static final int TEXT_X = 12;
@@ -37,7 +37,7 @@ class SummaryBody extends SummaryFlow {
     private Summary.Mode rowsMode = null;
     private GuiHelper.RateUnit rowsUnit = GuiHelper.RateUnit.SECONDS;
 
-    SummaryBody(final SummaryWidget panel, final Summary data, final Summary.Section section) {
+    public SummaryBody(final SummaryWidget panel, final Summary data, final Summary.Section section) {
         super(GuiAxis.Y);
         this.data = data;
         this.section = section;
@@ -86,8 +86,9 @@ class SummaryBody extends SummaryFlow {
     }
 
     private Widget<?> row(final Line<?> line, final SummaryWidget panel) {
+        final double amountScale = isRateSection() && rowsMode == Summary.Mode.THROUGHPUT ? rowsUnit.secondsPerUnit : 1.0;
         return switch (line) {
-            case Line.Measure<?> measure -> new MeasureRow(measure, rowAmountFormat(), amountScale(), section, rowsMode);
+            case Line.Measure<?> measure -> new MeasureRow(measure, rowAmountFormat(), amountScale, section, rowsMode);
             case Line.Message message -> new TextRow(IKey.str(message.displayName()), message.note().severity());
             case Line.Text(String key, List<Shortcut> shortcuts) -> new TextRow(
                 IKey.lang(key, () -> keyNames(shortcuts)),
@@ -118,9 +119,5 @@ class SummaryBody extends SummaryFlow {
 
     private boolean isRateSection() {
         return section == Summary.Section.OUTPUTS || section == Summary.Section.INPUTS;
-    }
-
-    private double amountScale() {
-        return isRateSection() && rowsMode == Summary.Mode.THROUGHPUT ? rowsUnit.secondsPerUnit : 1.0;
     }
 }

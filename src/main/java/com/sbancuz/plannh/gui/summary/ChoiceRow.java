@@ -27,12 +27,12 @@ import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 /**
  * A clickable choice row: a checkbox ticked on the active answer, and the reason on hover.
  */
-final class ChoiceRow extends SummaryFlow implements Interactable {
+public final class ChoiceRow extends SummaryFlow implements Interactable {
 
     private final Summary.Line.Choice choice;
 
     /** The row for one answer, with the answer's status, reason and solver notes in the tooltip. */
-    ChoiceRow(final Summary.Line.Choice choice, final List<Note> notes) {
+    public ChoiceRow(final Summary.Line.Choice choice, final List<Note> notes) {
         super(GuiAxis.X);
         this.choice = choice;
 

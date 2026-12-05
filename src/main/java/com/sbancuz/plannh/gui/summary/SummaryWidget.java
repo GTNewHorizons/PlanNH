@@ -113,7 +113,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
         }
 
         child(
-            SummaryFlow.col()
+            SummaryFlow.column()
                 .name("summary.column")
                 .width(WIDTH)
                 .padding(PADDING)

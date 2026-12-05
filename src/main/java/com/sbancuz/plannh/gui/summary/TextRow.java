@@ -13,13 +13,14 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
-final class TextRow extends SummaryFlow {
+/** {@code TextRow} takes the text color from a theme, or from the severity of a solver message. */
+public final class TextRow extends SummaryFlow {
 
-    TextRow(final IKey text, final WidgetThemeKey<?> textTheme, final String name) {
+    public TextRow(final IKey text, final WidgetThemeKey<?> textTheme, final String name) {
         this(text, textTheme, name, null);
     }
 
-    TextRow(final IKey text, final Severity severity) {
+    public TextRow(final IKey text, final Severity severity) {
         this(text, PlannhThemes.severityText(severity), "summary.message", severity);
     }
 

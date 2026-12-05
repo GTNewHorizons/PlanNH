@@ -360,7 +360,7 @@ public final class AlvearyStimulators {
     }
 
     /** Start each board at production 0 and lifespan 1, regardless of preceding frames or boards. */
-    static IBeeModifier boardModifier(final List<? extends IBeeModifier> circuits) {
+    public static IBeeModifier boardModifier(final List<? extends IBeeModifier> circuits) {
         final IBeeModifier inner = BeeProvider.combinedModifier(circuits);
         return new DefaultBeeModifier() {
 

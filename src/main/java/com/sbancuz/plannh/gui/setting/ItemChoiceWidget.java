@@ -58,7 +58,7 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
         final int minCount = Math.max(1, anchor.getMinCount());
         final int maxCount = Math.max(minCount, anchor.getMaxCount());
         selectionCount = count -> anchor.isCounted() ? Math.clamp(count, minCount, maxCount) : 1;
-        name("settings.item_choice");
+        name("settings.itemChoice");
         size(GuiLayout.SLOT).padding(1)
             .background(GuiTextures.SLOT_ITEM)
             .tooltipBuilder(

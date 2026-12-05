@@ -65,11 +65,11 @@ public final class CursorMessageWidget extends ParentWidget<CursorMessageWidget>
         return Color.withAlpha(color, Color.getAlphaF(color) * opacity(lifetime.getValue()));
     }
 
-    static float opacity(final float progress) {
+    private static float opacity(final float progress) {
         return Math.clamp((1 - progress) * DURATION_MS / FADE_MS, 0, 1);
     }
 
-    static int clampPosition(final int position, final int size, final int screenSize) {
+    private static int clampPosition(final int position, final int size, final int screenSize) {
         return Math.clamp(position, MARGIN, screenSize - size - MARGIN);
     }
 

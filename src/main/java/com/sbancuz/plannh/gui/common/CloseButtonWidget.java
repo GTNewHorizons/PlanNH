@@ -12,7 +12,7 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
 public class CloseButtonWidget extends ButtonWidget<CloseButtonWidget> {
 
     public CloseButtonWidget(final FlowchartWidget<?, ?> card) {
-        name("close").widgetTheme(PlannhThemes.CLOSE_BUTTON)
+        name("card.close").widgetTheme(PlannhThemes.CLOSE_BUTTON)
             .overlay(GuiIcon.DELETE.asIcon())
             .size(GuiLayout.SMALL_BUTTON)
             .addTooltipLine(IKey.lang("plannh.gui.card.delete"))

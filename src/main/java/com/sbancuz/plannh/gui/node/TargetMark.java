@@ -20,7 +20,7 @@ public enum TargetMark {
     @Getter
     private final String langKey;
 
-    TargetMark(final TooltipTheme.Role role, final String langKey) {
+    private TargetMark(final TooltipTheme.Role role, final String langKey) {
         this.role = role;
         this.langKey = langKey;
     }

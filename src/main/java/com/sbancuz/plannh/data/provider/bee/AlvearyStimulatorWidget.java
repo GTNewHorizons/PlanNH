@@ -71,7 +71,7 @@ public final class AlvearyStimulatorWidget extends Flow {
                         cfg.reset(boardDef);
                         circuitDefs.forEach(cfg::reset);
                     })
-                .name("alveary.stimulator.board")
+                .name("settings.alveary.board")
                 .size(GuiLayout.SLOT)
                 .hint("plannh.gui.bees.board_hint")
                 .tooltipBuilder(tooltip -> {

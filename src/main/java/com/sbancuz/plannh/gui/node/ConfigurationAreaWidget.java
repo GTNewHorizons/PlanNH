@@ -8,7 +8,8 @@ import com.cleanroommc.modularui.widget.scroll.VerticalScrollData;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.gui.ClampedListWidget;
 
-class ConfigurationAreaWidget extends ClampedListWidget<IWidget, ConfigurationAreaWidget> {
+/** The folds of a node card scroll inside {@code ConfigurationAreaWidget} past {@code VISIBLE_ROWS} rows. */
+public class ConfigurationAreaWidget extends ClampedListWidget<IWidget, ConfigurationAreaWidget> {
 
     /** How many rows the region shows before the screen bound takes over as the limit. */
     // TODO: Config pass
@@ -17,7 +18,7 @@ class ConfigurationAreaWidget extends ClampedListWidget<IWidget, ConfigurationAr
 
     private int avgRow;
 
-    ConfigurationAreaWidget() {
+    public ConfigurationAreaWidget() {
         name("node.config");
         showScrollShadows(false);
 
