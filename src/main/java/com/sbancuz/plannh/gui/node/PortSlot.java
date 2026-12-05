@@ -129,7 +129,7 @@ public final class PortSlot {
     }
 
     /** NEI's dynamic font size for a count of this many characters. */
-    private static float countScale(final String count) {
+    public static float countScale(final String count) {
         final int length = count.length();
         if (length <= 2) return 1f;
         if (length == 3) return 0.8f;

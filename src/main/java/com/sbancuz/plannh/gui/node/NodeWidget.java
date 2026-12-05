@@ -13,8 +13,6 @@ import javax.annotation.Nullable;
 
 import net.minecraft.util.StatCollector;
 
-import org.jetbrains.annotations.NotNull;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
@@ -35,8 +33,8 @@ import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceMode;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.data.flowchart.balancer.Pin;
+import com.sbancuz.plannh.data.setting.CopyCountTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
-import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.CloseButtonWidget;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
@@ -132,24 +130,22 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                 .name("node.options")
                 .fullWidth()
                 .coverChildrenHeight()
-                .childPadding(4)
-                .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN);
+                .childPadding(3);
 
             optionRow.child(
                 FlowchartFlow.row(this)
                     .name("node.options.folds")
                     .coverChildren()
-                    .childPadding(4)
+                    .childPadding(3)
                     .crossAxisAlignment(Alignment.CrossAxis.CENTER)
                     .collapseDisabledChild()
                     .child(propertiesFold)
                     .child(targetSelector())
                     .child(settingsFold)
-                    .child(new SummaryFilterButton(this).size(FOLD_BUTTON))
-                    .child(new ProfileBadge(this)))
+                    .child(new SummaryFilterButton(this).size(FOLD_BUTTON)))
+                .child(new ThroughputInfoWidget(this))
                 .child(new ExtractorWidget(this));
             mainColumn.child(optionRow);
-            mainColumn.child(new ThroughputInfoWidget(this));
             mainColumn.child(
                 new ConfigurationAreaWidget().child(new PropertiesFold(this))
                     .child(new SettingsFold(this)));
@@ -188,7 +184,8 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
     /**
      * Return the cycle button for the target of the machine. The player types a {@link Pin#FIXED_COPIES} count in the
-     * {@link CopiesPanel} of the button, and a {@link Pin#TARGET_RATE} rate in the port popup of an output.
+     * {@link CopiesPanel} of the {@link ExtractorWidget}, and a {@link Pin#TARGET_RATE} rate in the port popup of an
+     * output.
      */
     private CycleButtonWidget targetSelector() {
         final IDrawable none = new DynamicDrawable(
@@ -198,9 +195,9 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             Pin.class,
             () -> data.getMachineConfig()
                 .getTargetKind(),
-            clicked -> selectNextTarget());
+            this::selectTarget);
 
-        return new TargetSelector().size(FOLD_BUTTON)
+        return new CycleButtonWidget().size(FOLD_BUTTON)
             .name("target.selector")
             .value(held)
             .stateOverlay(Pin.NONE, none)
@@ -210,11 +207,19 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .tooltipAutoUpdate(true);
     }
 
-    private void selectNextTarget() {
+    /**
+     * Step the target of the machine one pin toward {@code clicked}, past the pins that the player can't pick in
+     * {@link #balanceMode}.
+     */
+    private void selectTarget(final Pin clicked) {
         final MachineConfig config = data.getMachineConfig();
         final Pin held = config.getTargetKind();
         final List<Pin> pickable = pickablePins();
-        final Pin next = pickable.get((pickable.indexOf(held) + 1) % pickable.size());
+
+        // `CycleButtonWidget` moves one constant forward on a left click and one constant back on a right click
+        final boolean forward = Math.floorMod(clicked.ordinal() - held.ordinal(), Pin.VALUES.length) == 1;
+        final int from = pickable.indexOf(held);
+        final Pin next = pickable.get(Math.floorMod(from + (forward ? 1 : -1), pickable.size()));
         if (next != held) commitEdit(() -> config.setTargetKind(next));
     }
 
@@ -362,13 +367,17 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .contains(Pin.TARGET_RATE);
     }
 
-    private final class TargetSelector extends CycleButtonWidget {
+    /** Whether Copies is the selected target, and the pins of {@link #balanceMode} have {@link Pin#FIXED_COPIES}. */
+    public boolean isCopiesTargeted() {
+        return data.getMachineConfig()
+            .isCopiesTargeted()
+            && balanceMode().pins()
+                .contains(Pin.FIXED_COPIES);
+    }
 
-        @Override
-        public @NotNull Result onMousePressed(final int mouseButton) {
-            if (mouseButton != 1) return super.onMousePressed(mouseButton);
-            ((FlowchartScreen) getScreen()).togglePicker(this, () -> new CopiesPanel(NodeWidget.this));
-            return Result.SUCCESS;
-        }
+    public void editCopies(final int copies) {
+        final CopyCountTarget target = data.getMachineConfig()
+            .getCopies();
+        commitEdit(() -> target.setCopies(copies));
     }
 }

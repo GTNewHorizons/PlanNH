@@ -282,6 +282,8 @@ plannh.gui.node.port.percent=%%
 plannh.gui.node.port.target=Target
 plannh.gui.node.port.target.met=On target
 plannh.gui.node.port.target.overshot=Overshoots target
+plannh.gui.node.port.target.missed=Off target
+plannh.gui.node.port.target.pending=Balancing...
 plannh.gui.node.badge.tier=%s%s§r
 plannh.gui.node.badge.power=%s %sA
 plannh.gui.node.port.shift_hint=Hold §f§l[LSHIFT]§7 for the rate in every unit
@@ -290,7 +292,7 @@ plannh.gui.node.port.configure_hint=Right-Click to Configure
 ## GUI - Node balancer target
 ## Target selector button, beside the other fold toggles
 plannh.gui.node.target.button=Target
-plannh.gui.node.target.copies_hint=Right-click to type the machine count
+plannh.gui.node.target.copies_hint=Scroll on the machine icon, or click the icon to type the count
 plannh.gui.node.target.title=Held by
 plannh.gui.node.target.none_hint=No target selected, so the balance picks this machine's count
 plannh.gui.node.target.copies=Copies
