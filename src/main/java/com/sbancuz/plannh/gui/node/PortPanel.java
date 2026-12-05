@@ -23,6 +23,7 @@ import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.data.flowchart.Summary;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
 import com.sbancuz.plannh.gui.common.PickerContent;
 import com.sbancuz.plannh.gui.common.ResetRow;
@@ -35,9 +36,7 @@ import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
  */
 public final class PortPanel extends Flow implements PickerContent {
 
-    public static final int ROW_HEIGHT = 14;
     public static final int FIELD_WIDTH = 56;
-    public static final int GAP = 4;
     private static final double PERCENT = 100;
     private static final String CHANCE_KEY = "plannh.gui.node.port.chance";
     private static final String TARGET_KEY = "plannh.gui.node.port.target";
@@ -57,7 +56,7 @@ public final class PortPanel extends Flow implements PickerContent {
     public PortPanel(final NodeWidget parent, final PortWidget owner, @Nullable final ItemSelectionGrid alternatives) {
         super(GuiAxis.Y);
         name("port.panel");
-        childPadding(GAP);
+        childPadding(GuiLayout.GAP);
         crossAxisAlignment(Alignment.CrossAxis.START);
 
         this.parent = parent;
@@ -73,18 +72,18 @@ public final class PortPanel extends Flow implements PickerContent {
         for (final RateUnit unit : RateUnit.VALUES) sideKeys.add(unit.suffixKey);
         sideWidth = widestText(sideKeys);
 
-        int width = labelWidth + FIELD_WIDTH + sideWidth + 2 * GAP;
-        int height = ROW_HEIGHT;
+        int width = labelWidth + FIELD_WIDTH + sideWidth + 2 * GuiLayout.GAP;
+        int height = GuiLayout.ROW_HEIGHT;
         if (alternatives != null) {
             child(alternatives);
             width = Math.max(width, alternatives.pickerWidth());
-            height += alternatives.pickerHeight() + GAP;
+            height += alternatives.pickerHeight() + GuiLayout.GAP;
         }
         child(chanceRow());
 
         if (!input && parent.isRateTargeted()) {
             child(targetRow());
-            height += ROW_HEIGHT + GAP;
+            height += GuiLayout.ROW_HEIGHT + GuiLayout.GAP;
         }
 
         pickerWidth = width;
@@ -120,7 +119,7 @@ public final class PortPanel extends Flow implements PickerContent {
             return chance * PERCENT;
         }, typed -> parent.commitEdit(() -> config.overrideChance(input, index, typed / PERCENT)));
         final TextFieldWidget field = new ResetTextFieldWidget().name("port.panel.chance")
-            .size(FIELD_WIDTH, ROW_HEIGHT)
+            .size(FIELD_WIDTH, GuiLayout.ROW_HEIGHT)
             .value(value)
             .numbersDouble(0, MAX_PERCENT);
 
@@ -144,7 +143,7 @@ public final class PortPanel extends Flow implements PickerContent {
             () -> rates.rate(index) * summary.getRateUnit().secondsPerUnit,
             typed -> parent.commitEdit(() -> rates.setRate(index, typed / summary.getRateUnit().secondsPerUnit)));
         final TextFieldWidget field = new ResetTextFieldWidget().name("port.panel.target")
-            .size(FIELD_WIDTH, ROW_HEIGHT)
+            .size(FIELD_WIDTH, GuiLayout.ROW_HEIGHT)
             .value(value)
             .numbersDouble(0, RateTarget.MAX_RATE);
 
@@ -168,11 +167,11 @@ public final class PortPanel extends Flow implements PickerContent {
     private ResetRow fillRow(final ResetRow row, final String labelKey, final TextFieldWidget field, final IKey side) {
         row.name("port.panel.row")
             .fullWidth()
-            .height(ROW_HEIGHT)
-            .childPadding(GAP)
-            .child(new TextWidget<>(IKey.lang(labelKey)).size(labelWidth, ROW_HEIGHT))
+            .height(GuiLayout.ROW_HEIGHT)
+            .childPadding(GuiLayout.GAP)
+            .child(new TextWidget<>(IKey.lang(labelKey)).size(labelWidth, GuiLayout.ROW_HEIGHT))
             .child(field)
-            .child(new TextWidget<>(side).size(sideWidth, ROW_HEIGHT));
+            .child(new TextWidget<>(side).size(sideWidth, GuiLayout.ROW_HEIGHT));
         return row;
     }
 }

@@ -20,6 +20,7 @@ import com.sbancuz.plannh.data.flowchart.Group;
 import com.sbancuz.plannh.data.flowchart.MachineGroup;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.GuiIcon;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.CloseButtonWidget;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
@@ -30,8 +31,6 @@ import com.sbancuz.plannh.gui.common.SummaryFilterButton;
 import lombok.Getter;
 
 public abstract class GroupWidget<G extends Group> extends FlowchartWidget<GroupWidget<G>, G> {
-
-    protected static final int HEADER_BUTTON_SIZE = 16;
 
     @Getter
     protected final GroupAreaWidget areaWidget;
@@ -86,7 +85,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
             .name("group.header")
             .coverChildrenHeight()
             .fullWidth()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .padding(2, 0)
             .background(
                 new DynamicDrawable(() -> new Rectangle().color(data.getColor())),
@@ -102,15 +101,15 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
         return FlowchartFlow.row(this)
             .name("group.buttons")
             .coverChildren()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .reverseLayout()
             .child(
-                new CloseButtonWidget(this).size(HEADER_BUTTON_SIZE)
+                new CloseButtonWidget(this).size(GuiLayout.BUTTON)
                     .marginRight(0))
-            .child(new SummaryFilterButton(this).size(HEADER_BUTTON_SIZE))
+            .child(new SummaryFilterButton(this).size(GuiLayout.BUTTON))
             .child(
                 new ToggleButton().name("group.coverChildren")
-                    .size(HEADER_BUTTON_SIZE)
+                    .size(GuiLayout.BUTTON)
                     .value(new BoolValue.Dynamic(data::isCoverChildren, val -> {
                         data.setCoverChildren(val);
                         areaWidget.configureCoverChildren();
@@ -119,7 +118,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                     .addTooltipLine("Toggle Cover Children"))
             .child(
                 new ButtonWidget<>().name("group.color")
-                    .size(HEADER_BUTTON_SIZE)
+                    .size(GuiLayout.BUTTON)
                     .overlay(
                         GuiTextures.COLOR_WHEEL.asIcon()
                             .size(10))

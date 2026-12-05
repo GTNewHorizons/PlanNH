@@ -15,6 +15,7 @@ import com.sbancuz.plannh.data.flowchart.resource.LongFluidStack;
 import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.properties.ResourceProperty;
 import com.sbancuz.plannh.gui.GuiHelper;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -49,8 +50,8 @@ final class MeasureRow extends SummaryFlow {
         final Widget<?> label = resourceRow && hasItem
             ? SummaryFlow.row().widthRel(NAME_RATIO)
                 .coverChildrenHeight()
-                .childPadding(3)
-                .child(new ItemDrawable(stack).asWidget().name("summary.measure.icon").size(12))
+                .childPadding(GuiLayout.ICON_GAP)
+                .child(new ItemDrawable(stack).asWidget().name("summary.measure.icon").size(GuiLayout.ICON))
                 .child(text.expanded())
             : text.widthRel(NAME_RATIO);
 

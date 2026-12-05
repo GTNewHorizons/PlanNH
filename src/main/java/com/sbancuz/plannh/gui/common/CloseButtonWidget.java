@@ -4,6 +4,7 @@ import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.gui.GuiIcon;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 
 /** The player deletes a card with a {@link CloseButtonWidget}, and one undo brings the card back. */
@@ -12,7 +13,7 @@ public class CloseButtonWidget extends ButtonWidget<CloseButtonWidget> {
     public CloseButtonWidget(final FlowchartWidget<?, ?> card) {
         name("close").widgetTheme(PlannhThemes.CLOSE_BUTTON)
             .overlay(GuiIcon.DELETE.asIcon())
-            .size(12)
+            .size(GuiLayout.SMALL_BUTTON)
             .addTooltipLine("Delete this widget")
             .marginRight(2)
             .onMousePressed(_ -> {

@@ -19,6 +19,7 @@ import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Summary;
 import com.sbancuz.plannh.data.flowchart.balancer.Note;
 import com.sbancuz.plannh.gui.GuiIcon;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -39,7 +40,7 @@ final class ChoiceRow extends SummaryFlow implements Interactable {
         final WidgetThemeKey<WidgetTheme> role = choice.active() ? PlannhThemes.TEXT_SELECTED : PlannhThemes.TEXT_MUTED;
         final GuiIcon box = choice.active() ? GuiIcon.CHECKBOX_ON : GuiIcon.CHECKBOX;
         final IDrawable check = box.asIcon()
-            .size(SummaryHeader.ICON_SIZE);
+            .size(GuiLayout.ICON);
 
         fullWidth().coverChildrenHeight(SummaryBody.LINE_H)
             .widgetTheme(PlannhThemes.ROW)
@@ -47,7 +48,7 @@ final class ChoiceRow extends SummaryFlow implements Interactable {
             .child(
                 // The box fills the text gutter, so the answer lines up with the text of every other row.
                 new Widget<>().name("summary.choice.check")
-                    .size(SummaryBody.TEXT_X, SummaryHeader.ICON_SIZE)
+                    .size(SummaryBody.TEXT_X, GuiLayout.ICON)
                     .widgetTheme(role)
                     .overlay(check))
             .child(

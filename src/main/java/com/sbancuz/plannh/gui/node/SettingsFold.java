@@ -10,6 +10,7 @@ import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.setting.SettingDef;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.FlowchartTextWidget;
 import com.sbancuz.plannh.gui.common.ResetRow;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
@@ -75,9 +76,9 @@ public class SettingsFold extends NodeFold {
         });
         row.name(def.isFullWidthEditor() ? "settings.composite" : "settings.row")
             .fullWidth()
-            .marginBottom(ROW_GAP)
+            .marginBottom(GuiLayout.GAP)
             .coverChildrenHeight()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .tooltipBuilder(tooltip -> {
                 final TooltipBuilder out = TooltipBuilder.create(tooltip);
                 if (!def.isFullWidthEditor()) def.tooltip(cfg.value(def, ctx))

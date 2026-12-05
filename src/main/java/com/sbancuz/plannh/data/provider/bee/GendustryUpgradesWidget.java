@@ -11,6 +11,7 @@ import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.setting.ItemChoiceWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -18,13 +19,10 @@ import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 /** Compact item-and-count editors for the Industrial Apiary's four upgrade slots. */
 public final class GendustryUpgradesWidget extends Flow {
 
-    private static final int SLOT = 18;
-    private static final int GAP = 3;
-
     public GendustryUpgradesWidget(final MachineConfig cfg, final RecipeContext ctx, final Consumer<Runnable> edit,
         final List<ChoiceSettingDef<ItemStack>> upgrades) {
         super(GuiAxis.X);
-        name("gendustry.upgrades").childPadding(GAP)
+        name("gendustry.upgrades").childPadding(GuiLayout.ICON_GAP)
             .coverChildren();
         for (int slot = 0; slot < upgrades.size(); slot++) {
             final int index = slot;
@@ -47,7 +45,7 @@ public final class GendustryUpgradesWidget extends Flow {
                         return true;
                     })
                     .name("gendustry.upgrade." + (index + 1) + ".item")
-                    .size(SLOT)
+                    .size(GuiLayout.SLOT)
                     .hint("plannh.settings.item_choice_hint")
                     .tooltipBuilder(tooltip -> {
                         final ItemStack selected = cfg.value(upgrade, ctx);

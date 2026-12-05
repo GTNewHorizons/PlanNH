@@ -21,7 +21,6 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
 class SummaryHeader extends ParentWidget<SummaryHeader> {
 
     public static final int HEADER_H = 18;
-    public static final int ICON_SIZE = 12;
     private static final int PAD = 4;
 
     protected SummaryHeader(final SummaryWidget panel, final Summary data, final Summary.Section section,

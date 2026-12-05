@@ -65,7 +65,7 @@ public class FlowchartScreen extends ModularScreen {
 
         final var actions = new ListWidget<>().name("context.menu")
             .coverChildrenHeight()
-            .width(110);
+            .width(GuiLayout.MENU_WIDTH);
         actions.child(
             contextAction(
                 "context.addNote",
@@ -97,7 +97,7 @@ public class FlowchartScreen extends ModularScreen {
             Flow.column()
                 .name("screen.column")
                 .full()
-                .childPadding(FlowchartBounds.TOOLBAR_GAP)
+                .childPadding(GuiLayout.TIGHT_GAP)
                 .child(new FlowchartToolbar(canvas))
                 .child(canvas));
         final SummaryWidget summary = new SummaryWidget(canvas);

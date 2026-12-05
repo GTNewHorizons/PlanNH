@@ -34,6 +34,7 @@ import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.FlowchartList;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiIcon;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.drawable.FilterOff;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
@@ -49,13 +50,10 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
 
     private static final int WIDTH = 200;
     private static final int PADDING = 4;
-    private static final int SECTION_GAP = 4;
     private static final int TITLE_INSET_X = 4;
-    private static final int BUTTON_GAP = 2;
     private static final int SCROLLBAR_GAP = 4;
     private static final int MIN_VIEWPORT_H = 45;
-    private static final int PANEL_CHROME = SummaryHeader.HEADER_H + 1 + SECTION_GAP * 4;
-    private static final int MENU_WIDTH = 110;
+    private static final int PANEL_CHROME = SummaryHeader.HEADER_H + 1 + GuiLayout.GAP * 4;
     /** The gap between the sections button and the menu under the button. */
     private static final int MENU_DROP = 1;
 
@@ -111,7 +109,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
 
         for (final int ordinal : data.getSectionOrder()) {
             final Summary.Section section = Summary.Section.VALUES[ordinal];
-            sectionsList.child(new SummarySection(this, section, sectionsList).marginBottom(SECTION_GAP));
+            sectionsList.child(new SummarySection(this, section, sectionsList).marginBottom(GuiLayout.GAP));
         }
 
         child(
@@ -119,7 +117,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
                 .name("summary.column")
                 .width(WIDTH)
                 .padding(PADDING)
-                .childPadding(SECTION_GAP)
+                .childPadding(GuiLayout.GAP)
                 .coverChildrenHeight()
                 .crossAxisAlignment(Alignment.CrossAxis.START)
                 .collapseDisabledChild()
@@ -158,7 +156,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
                         .child(
                             SummaryFlow.row()
                                 .coverChildren()
-                                .childPadding(BUTTON_GAP)
+                                .childPadding(GuiLayout.TIGHT_GAP)
                                 .collapseDisabledChild()
                                 .child(modeToggle())
                                 .child(rateToggle())
@@ -251,7 +249,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
             .name("summary.scope.clear")
             .overlay(
                 new FilterOff().asIcon()
-                    .size(SummaryHeader.ICON_SIZE))
+                    .size(GuiLayout.ICON))
             .tooltipBuilder(
                 tooltip -> TooltipBuilder.create(tooltip)
                     .langRow("plannh.summary.scope.clear")
@@ -280,7 +278,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
             .onMousePressed(mouseButton -> {
                 if (mouseButton != 0) return false;
                 final Area button = sectionsButton.getArea();
-                sectionsMenu.pos(button.x + button.width - MENU_WIDTH, button.y + button.height + MENU_DROP);
+                sectionsMenu.pos(button.x + button.width - GuiLayout.MENU_WIDTH, button.y + button.height + MENU_DROP);
                 sectionsMenuOpen = !sectionsMenuOpen;
                 return true;
             });
@@ -301,7 +299,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
 
         return new Menu<>().name("summary.sections.menu")
             .relativeToScreen()
-            .width(MENU_WIDTH)
+            .width(GuiLayout.MENU_WIDTH)
             .coverChildrenHeight()
             .background()
             .setEnabledIf(_ -> sectionsMenuOpen)
@@ -314,7 +312,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
 
     private ButtonWidget<?> sectionToggle(final Summary.Section section) {
         final IDrawable box = CHECKBOX_IN_TEXT_COLOR.asIcon()
-            .size(SummaryHeader.ICON_SIZE)
+            .size(GuiLayout.ICON)
             .alignment(Alignment.CenterLeft);
         final IDrawable tick = GuiIcon.CHECK.asIcon()
             .alignment(Alignment.CenterLeft);

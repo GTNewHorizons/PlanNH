@@ -17,6 +17,7 @@ import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.setting.ItemChoiceWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -26,9 +27,6 @@ import forestry.core.circuits.EnumCircuitBoardType;
 
 /** Compact native item editors for the Extra Bees alveary upgrades. */
 public final class AlvearyStimulatorWidget extends Flow {
-
-    private static final int SLOT = 18;
-    private static final int GAP = 3;
 
     private final MachineConfig cfg;
     private final RecipeContext ctx;
@@ -50,7 +48,7 @@ public final class AlvearyStimulatorWidget extends Flow {
         this.boardDef = AlvearyStimulators.BOARD_TYPES.get(group);
         this.tubes = AlvearyStimulators.tubeChoices();
 
-        name("alveary.stimulator." + (group + 1)).childPadding(GAP)
+        name("alveary.stimulator." + (group + 1)).childPadding(GuiLayout.ICON_GAP)
             .expanded()
             .coverChildrenHeight()
             .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN);
@@ -74,7 +72,7 @@ public final class AlvearyStimulatorWidget extends Flow {
                         circuitDefs.forEach(cfg::reset);
                     })
                 .name("alveary.stimulator.board")
-                .size(SLOT)
+                .size(GuiLayout.SLOT)
                 .hint("plannh.gui.bees.board_hint")
                 .tooltipBuilder(tooltip -> {
                     final TooltipBuilder out = TooltipBuilder.create(tooltip);
@@ -108,7 +106,7 @@ public final class AlvearyStimulatorWidget extends Flow {
                 }));
         final EnumCircuitBoardType type = cfg.value(boardDef, ctx);
         final int sockets = type == null ? 0 : type.getSockets();
-        final Flow tubes = new Flow(GuiAxis.X).childPadding(GAP)
+        final Flow tubes = new Flow(GuiAxis.X).childPadding(GuiLayout.ICON_GAP)
             .coverChildren();
         for (int socket = 0; socket < sockets; socket++) tubes.child(tubeSlot(socket));
         child(tubes);
@@ -132,7 +130,7 @@ public final class AlvearyStimulatorWidget extends Flow {
                     out.flush();
                 })
                 .name("alveary.stimulator." + (group + 1) + ".tubes.socket" + (socket + 1))
-                .size(SLOT)
+                .size(GuiLayout.SLOT)
                 .hint("plannh.gui.bees.tube_hint")
                 .tooltipBuilder(tooltip -> {
                     final String uid = cfg.value(circuitDef, ctx);

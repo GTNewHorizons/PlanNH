@@ -16,6 +16,7 @@ import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerIngredient
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
 import com.sbancuz.plannh.gui.FlowchartScreen;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
 import com.sbancuz.plannh.gui.common.ItemWidget;
 import com.sbancuz.plannh.gui.common.MiddleClickReset;
@@ -49,7 +50,7 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
             ? Math.clamp(count, Math.max(1, anchor.getMinCount()), anchor.getMaxCount())
             : 1;
         name("settings.item_choice");
-        size(18).padding(1)
+        size(GuiLayout.SLOT).padding(1)
             .background(GuiTextures.SLOT_ITEM)
             .tooltipBuilder(
                 tooltip -> TooltipBuilder.create(tooltip)

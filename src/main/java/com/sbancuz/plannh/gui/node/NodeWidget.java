@@ -35,6 +35,7 @@ import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.data.flowchart.balancer.Pin;
 import com.sbancuz.plannh.data.setting.CopyCountTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.CloseButtonWidget;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
@@ -55,9 +56,6 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
     public static final String TARGET_LANG = "plannh.gui.node.target.button";
     private static final String TARGET_HINT_LANG = "plannh.gui.node.target.";
     private static final String PROPERTIES_LANG = "plannh.gui.node.properties";
-
-    /** Compact square toggles for the node's configuration folds. */
-    private static final int FOLD_BUTTON = 12;
 
     private final RecipeAreaWidget recipeAreaWidget;
     private final CycleButtonWidget settingsFold;
@@ -91,12 +89,12 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .coverChildrenHeight()
             .width(recipeAreaWidget.getRecipeWidth())
             .collapseDisabledChild()
-            .childPadding(4);
+            .childPadding(GuiLayout.GAP);
 
         Flow topRow = FlowchartFlow.row(this)
             .name("node.header")
             .coverChildrenHeight()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .padding(2, 1)
             .fullWidth()
             .background(
@@ -115,7 +113,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             FlowchartFlow.row(this)
                 .name("node.header.buttons")
                 .coverChildren()
-                .childPadding(2)
+                .childPadding(GuiLayout.TIGHT_GAP)
                 .child(new CloseButtonWidget(this)));
         mainColumn.child(topRow);
         mainColumn.child(recipeAreaWidget);
@@ -130,19 +128,19 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                 .name("node.options")
                 .fullWidth()
                 .coverChildrenHeight()
-                .childPadding(3);
+                .childPadding(GuiLayout.ICON_GAP);
 
             optionRow.child(
                 FlowchartFlow.row(this)
                     .name("node.options.folds")
                     .coverChildren()
-                    .childPadding(3)
+                    .childPadding(GuiLayout.ICON_GAP)
                     .crossAxisAlignment(Alignment.CrossAxis.CENTER)
                     .collapseDisabledChild()
                     .child(propertiesFold)
                     .child(targetSelector())
                     .child(settingsFold)
-                    .child(new SummaryFilterButton(this).size(FOLD_BUTTON)))
+                    .child(new SummaryFilterButton(this).size(GuiLayout.SMALL_BUTTON)))
                 .child(new ThroughputInfoWidget(this))
                 .child(new ExtractorWidget(this));
             mainColumn.child(optionRow);
@@ -166,7 +164,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
     private CycleButtonWidget fold(final UITexture icon, final String langKey, final BooleanSupplier open,
         final Consumer<Boolean> set) {
-        return new CycleButtonWidget().size(FOLD_BUTTON)
+        return new CycleButtonWidget().size(GuiLayout.SMALL_BUTTON)
             .name("fold.toggle")
             .stateCount(2)
             .stateOverlay(true, icon.asIcon())
@@ -197,7 +195,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                 .getTargetKind(),
             this::selectTarget);
 
-        return new CycleButtonWidget().size(FOLD_BUTTON)
+        return new CycleButtonWidget().size(GuiLayout.SMALL_BUTTON)
             .name("target.selector")
             .value(held)
             .stateOverlay(Pin.NONE, none)

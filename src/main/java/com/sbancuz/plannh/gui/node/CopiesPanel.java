@@ -9,6 +9,7 @@ import com.cleanroommc.modularui.widgets.TextWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import com.sbancuz.plannh.data.setting.CopyCountTarget;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.PickerContent;
 import com.sbancuz.plannh.gui.common.ResetRow;
 import com.sbancuz.plannh.gui.common.ResetTextFieldWidget;
@@ -28,7 +29,7 @@ public final class CopiesPanel extends Flow implements PickerContent {
     public CopiesPanel(final NodeWidget parent, final SelectionGrid profiles) {
         super(GuiAxis.Y);
         this.parent = parent;
-        name("copies.panel").childPadding(PortPanel.GAP)
+        name("copies.panel").childPadding(GuiLayout.GAP)
             .crossAxisAlignment(Alignment.CrossAxis.START)
             .child(profiles);
 
@@ -39,8 +40,8 @@ public final class CopiesPanel extends Flow implements PickerContent {
             final int labelWidth = TextRenderer.getFontRenderer()
                 .getStringWidth(label.get());
             child(copiesRow(label, labelWidth));
-            width = Math.max(width, labelWidth + PortPanel.GAP + PortPanel.FIELD_WIDTH);
-            height += PortPanel.GAP + PortPanel.ROW_HEIGHT;
+            width = Math.max(width, labelWidth + GuiLayout.GAP + PortPanel.FIELD_WIDTH);
+            height += GuiLayout.GAP + GuiLayout.ROW_HEIGHT;
         }
 
         pickerWidth = width;
@@ -65,7 +66,7 @@ public final class CopiesPanel extends Flow implements PickerContent {
     private ResetRow copiesRow(final IKey label, final int labelWidth) {
         final IntValue.Dynamic copies = new IntValue.Dynamic(parent.getData()::configuredCopies, parent::editCopies);
         final TextFieldWidget field = new ResetTextFieldWidget().name("copies.panel.field")
-            .size(PortPanel.FIELD_WIDTH, PortPanel.ROW_HEIGHT)
+            .size(PortPanel.FIELD_WIDTH, GuiLayout.ROW_HEIGHT)
             .value(copies)
             .numbersInt(CopyCountTarget.MIN, CopyCountTarget.MAX);
 
@@ -75,9 +76,9 @@ public final class CopiesPanel extends Flow implements PickerContent {
             () -> parent.editCopies(CopyCountTarget.MIN));
         row.name("copies.panel.row")
             .fullWidth()
-            .height(PortPanel.ROW_HEIGHT)
-            .childPadding(PortPanel.GAP)
-            .child(new TextWidget<>(label).size(labelWidth, PortPanel.ROW_HEIGHT))
+            .height(GuiLayout.ROW_HEIGHT)
+            .childPadding(GuiLayout.GAP)
+            .child(new TextWidget<>(label).size(labelWidth, GuiLayout.ROW_HEIGHT))
             .child(field)
             .tooltipBuilder(
                 tooltip -> row.addResetRows(TooltipBuilder.create(tooltip))

@@ -28,6 +28,7 @@ import com.sbancuz.plannh.data.setting.CopyCountTarget;
 import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiIcon;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.ItemWidget;
 import com.sbancuz.plannh.gui.common.ScrollPreview;
@@ -195,7 +196,7 @@ public final class ExtractorWidget extends ItemWidget<ExtractorWidget> {
      */
     private static ItemWidget<?> iconSlot(final ItemWidget<?> slot, final IDrawable icon,
         @Nullable final MachineProfile profile) {
-        slot.size(SelectionGrid.SLOT)
+        slot.size(GuiLayout.SLOT)
             .padding(1)
             .background(GuiTextures.SLOT_ITEM)
             .tooltipAutoUpdate(true);

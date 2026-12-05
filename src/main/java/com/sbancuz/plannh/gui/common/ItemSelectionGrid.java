@@ -13,6 +13,7 @@ import net.minecraft.item.ItemStack;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 /** Item choices edit the plan, never the source inventory or NEI's stacks. */
@@ -58,7 +59,7 @@ public final class ItemSelectionGrid extends SelectionGrid {
             choice.stackSize = 1;
             buttons.add(
                 new ItemWidget<>(choice).name("item.selection.item")
-                    .size(SLOT)
+                    .size(GuiLayout.SLOT)
                     .padding(1)
                     .background(GuiTextures.SLOT_ITEM)
                     .tooltipBuilder(richTooltip -> {
