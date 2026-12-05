@@ -1,5 +1,7 @@
 package com.sbancuz.plannh.gui.drawable;
 
+import java.util.function.IntSupplier;
+
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.screen.viewport.GuiContext;
@@ -10,17 +12,17 @@ import com.sbancuz.plannh.gui.PlannhColors;
 /** Outlined brackets along the left and right edges of a header. */
 public final class Brackets implements IDrawable {
 
-    private final int color;
-    private final int outline;
+    private final IntSupplier groupColor;
 
-    public Brackets(final int color) {
-        this.color = Color.withAlpha(color, 0xFF);
-        this.outline = PlannhColors.outlineFor(this.color);
+    public Brackets(final IntSupplier groupColor) {
+        this.groupColor = groupColor;
     }
 
     @Override
     public void draw(final GuiContext context, final int x, final int y, final int width, final int height,
         final WidgetTheme widgetTheme) {
+        final int color = Color.withAlpha(groupColor.getAsInt(), 0xFF);
+        final int outline = PlannhColors.outlineFor(color);
         GuiDraw.drawRect(x, y, 4, height, outline);
         GuiDraw.drawRect(x + width - 4, y, 4, height, outline);
         GuiDraw.drawRect(x, y, 7, 4, outline);

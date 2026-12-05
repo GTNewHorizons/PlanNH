@@ -24,6 +24,7 @@ import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.value.BoolValue;
 import com.cleanroommc.modularui.value.EnumValue;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
+import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
@@ -58,8 +59,8 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
     private static final String PROPERTIES_LANG = "plannh.gui.node.properties";
 
     private final RecipeAreaWidget recipeAreaWidget;
-    private final CycleButtonWidget settingsFold;
-    private final CycleButtonWidget propertiesFold;
+    private final ToggleButton settingsFold;
+    private final ToggleButton propertiesFold;
     private boolean lastSettingsOpen;
     private boolean lastPropertiesOpen;
     private long effectVersion = Long.MIN_VALUE;
@@ -91,6 +92,10 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .collapseDisabledChild()
             .childPadding(GuiLayout.GAP);
 
+        final Brackets groupBrackets = new Brackets(
+            () -> getParent() instanceof GroupAreaWidget group ? group.getFlowchartParent()
+                .getData()
+                .getColor() : 0);
         Flow topRow = FlowchartFlow.row(this)
             .name("node.header")
             .coverChildrenHeight()
@@ -99,12 +104,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .fullWidth()
             .background(
                 new Rectangle().color(PlannhColors.titleColor(data.getMachineName())),
-                new DynamicDrawable(
-                    () -> getParent() instanceof GroupAreaWidget group ? new Brackets(
-                        group.getFlowchartParent()
-                            .getData()
-                            .getColor())
-                        : IDrawable.EMPTY))
+                new DynamicDrawable(() -> getParent() instanceof GroupAreaWidget ? groupBrackets : IDrawable.EMPTY))
             .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN);
 
         topRow.child(new HeaderTextWidget(this).widgetTheme(PlannhThemes.CARD_FIELD));
@@ -162,17 +162,12 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         child(mainColumn);
     }
 
-    private CycleButtonWidget fold(final UITexture icon, final String langKey, final BooleanSupplier open,
+    private ToggleButton fold(final UITexture icon, final String langKey, final BooleanSupplier open,
         final Consumer<Boolean> set) {
-        return new CycleButtonWidget().size(GuiLayout.SMALL_BUTTON)
+        return new ToggleButton().size(GuiLayout.SMALL_BUTTON)
             .name("fold.toggle")
-            .stateCount(2)
-            .stateOverlay(true, icon.asIcon())
-            .stateOverlay(
-                false,
-                new DynamicDrawable(
-                    () -> icon.withColorOverride(PlannhColors.CARD_TEXT.getColor())
-                        .asIcon()))
+            .widgetTheme(PlannhThemes.FOLD_TOGGLE)
+            .overlay(icon.asIcon())
             .value(new BoolValue.Dynamic(open, set::accept))
             .tooltipBuilder(
                 tooltip -> TooltipBuilder.create(tooltip)
@@ -186,9 +181,8 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
      * output.
      */
     private CycleButtonWidget targetSelector() {
-        final IDrawable none = new DynamicDrawable(
-            () -> GuiTextures.GRAPH.withColorOverride(PlannhColors.CARD_TEXT.getColor())
-                .asIcon());
+        final IDrawable none = GuiTextures.GRAPH.withColorOverride(PlannhColors.CARD_TEXT.getColor())
+            .asIcon();
         final EnumValue.Dynamic<Pin> held = new EnumValue.Dynamic<>(
             Pin.class,
             () -> data.getMachineConfig()

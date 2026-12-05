@@ -46,13 +46,11 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
 
         coverChildren(GROUP_MIN_W, 0);
 
+        final Rectangle groupFrame = new Rectangle().hollow(2);
+        final Rectangle cardFrame = new Rectangle().hollow(1);
         background(
-            new DynamicDrawable(
-                () -> new Rectangle().hollow(2)
-                    .color(Color.withAlpha(data.getColor(), 255))),
-            new DynamicDrawable(
-                () -> new Rectangle().hollow(1)
-                    .color(PlannhColors.CARD_FRAME.getColor())));
+            new DynamicDrawable(() -> groupFrame.color(Color.withAlpha(data.getColor(), 255))),
+            new DynamicDrawable(() -> cardFrame.color(PlannhColors.CARD_FRAME.getColor())));
 
         data.getChildren()
             .values()
@@ -81,6 +79,8 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
     }
 
     protected Flow getTopRow() {
+        final Rectangle groupFill = new Rectangle();
+        final Rectangle cardFrame = new Rectangle().hollow(1);
         return FlowchartFlow.row(this)
             .name("group.header")
             .coverChildrenHeight()
@@ -88,10 +88,8 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
             .childPadding(GuiLayout.TIGHT_GAP)
             .padding(2, 0)
             .background(
-                new DynamicDrawable(() -> new Rectangle().color(data.getColor())),
-                new DynamicDrawable(
-                    () -> new Rectangle().hollow(1)
-                        .color(PlannhColors.CARD_FRAME.getColor())))
+                new DynamicDrawable(() -> groupFill.color(data.getColor())),
+                new DynamicDrawable(() -> cardFrame.color(PlannhColors.CARD_FRAME.getColor())))
             .child(
                 new HeaderTextWidget(this, data::getColor).height(20)
                     .setScale(1.5f));

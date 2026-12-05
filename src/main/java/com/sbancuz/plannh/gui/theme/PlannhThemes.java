@@ -14,6 +14,7 @@ import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.theme.ReloadThemeEvent;
+import com.cleanroommc.modularui.theme.SelectableTheme;
 import com.cleanroommc.modularui.theme.TextFieldTheme;
 import com.cleanroommc.modularui.theme.ThemeBuilder;
 import com.cleanroommc.modularui.theme.WidgetTheme;
@@ -96,6 +97,7 @@ public final class PlannhThemes {
     public static final WidgetThemeKey<WidgetTheme>
         CLOSE_BUTTON  = IThemeApi.CLOSE_BUTTON.createSubKey("plannh"),
         DANGER_BUTTON = IThemeApi.BUTTON.createSubKey("plannhDanger");
+    public static final WidgetThemeKey<SelectableTheme> FOLD_TOGGLE = IThemeApi.TOGGLE_BUTTON.createSubKey("plannhFold");
     // spotless:on
 
     private static final Map<Summary.Section, WidgetThemeKey<WidgetTheme>> SECTIONS = new EnumMap<>(
@@ -235,6 +237,8 @@ public final class PlannhThemes {
             .iconColor(CLOSE_BUTTON, cardText)
             .hoverBackground(CLOSE_BUTTON, GuiTextures.MC_BUTTON_HOVERED)
             .iconHoverColor(CLOSE_BUTTON, PlannhColors.NEGATIVE.getColor())
+            .iconColor(FOLD_TOGGLE, cardText)
+            .iconHoverColor(FOLD_TOGGLE, cardText)
             .textColor(DANGER_BUTTON, PlannhColors.NEGATIVE.getColor())
             .selectedBackground(
                 IThemeApi.TOGGLE_BUTTON,

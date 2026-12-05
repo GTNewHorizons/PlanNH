@@ -119,13 +119,15 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
         refreshInactiveState();
 
+        final Rectangle inactiveFill = new Rectangle();
+        final Rectangle frame = new Rectangle().hollow();
+        final Rectangle highlight = new Rectangle();
         background(
             new DynamicDrawable(
-                () -> inactiveDemand ? new Rectangle().color(PlannhColors.portInactiveOverlay()) : IDrawable.EMPTY),
+                () -> inactiveDemand ? inactiveFill.color(PlannhColors.portInactiveOverlay()) : IDrawable.EMPTY),
             new DynamicDrawable(
-                () -> new Rectangle().hollow()
-                    .color(inactiveDemand ? PlannhColors.PORT_INACTIVE.getColor() : pinColor())));
-        hoverOverlay(new DynamicDrawable(() -> new Rectangle().color(PlannhColors.HIGHLIGHT.getColor())));
+                () -> frame.color(inactiveDemand ? PlannhColors.PORT_INACTIVE.getColor() : pinColor())));
+        hoverOverlay(new DynamicDrawable(() -> highlight.color(PlannhColors.HIGHLIGHT.getColor())));
         pos(stack.relx + PORT_OFFSET_X, stack.rely + PORT_OFFSET_Y + yShift);
         size(stack.width + PORT_BORDER, stack.height + PORT_BORDER);
 
