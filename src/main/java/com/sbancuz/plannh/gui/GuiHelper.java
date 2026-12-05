@@ -131,9 +131,19 @@ public final class GuiHelper {
         return chosen;
     }
 
-    /** Ticks as one duration: "2s", "20m", "3.5h". */
+    /**
+     * Format ticks as one duration. A duration under one second is in ticks.
+     *
+     * <pre>
+     *     10        ->    10t
+     *     40        ->     2s
+     *     24000     ->    20m
+     *     252000    ->   3.5h
+     * </pre>
+     */
     public static String formatDuration(final long ticks) {
         if (ticks <= 0) return "0" + mark(RateUnit.SECONDS);
+        if (ticks < TICKS_PER_SECOND) return ticks + mark(RateUnit.TICKS);
         final double seconds = ticks / (double) TICKS_PER_SECOND;
         final RateUnit unit = unitFor(seconds);
         return trimTrailingZeros(String.format(Locale.ROOT, "%.2f", seconds / unit.secondsPerUnit)) + mark(unit);
