@@ -1,11 +1,13 @@
 package com.sbancuz.plannh.gui.common;
 
+import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
 
+import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.Interactable;
@@ -37,6 +39,7 @@ public class ItemWidget<W extends ItemWidget<W>> extends ButtonWidget<W> {
     private @Nullable ItemStack shownItem;
     private IDrawable count = IDrawable.EMPTY;
     private boolean shiftHeld;
+    private @Nullable IntPredicate scrollHandler;
 
     public ItemWidget(@Nullable final ItemStack item) {
         this(() -> item);
@@ -58,6 +61,20 @@ public class ItemWidget<W extends ItemWidget<W>> extends ButtonWidget<W> {
         if (shift == shiftHeld) return;
         shiftHeld = shift;
         markTooltipDirty();
+    }
+
+    /**
+     * Take a scroll of the mouse wheel from the canvas. {@code handler} gets 1 on a scroll up and -1 on a scroll down,
+     * and returns {@code false} to leave the scroll to the canvas.
+     */
+    public W scrollHandler(final IntPredicate handler) {
+        this.scrollHandler = handler;
+        return getThis();
+    }
+
+    @Override
+    public boolean onMouseScroll(final UpOrDown direction, final int amount) {
+        return scrollHandler != null && scrollHandler.test(direction == UpOrDown.UP ? 1 : -1);
     }
 
     private void refreshItem() {

@@ -3,14 +3,12 @@ package com.sbancuz.plannh.gui.setting;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.IntConsumer;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import net.minecraft.item.ItemStack;
 
-import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerGhostIngredientSlot;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerIngredientProvider;
@@ -32,7 +30,6 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
     private Runnable reset;
     private String hint = "plannh.settings.item_drop_hint";
     private BiConsumer<RichTooltip, ItemStack> pickerTooltip;
-    private IntConsumer scrollHandler;
     private final IntUnaryOperator selectionCount;
 
     /**
@@ -73,19 +70,6 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
     public ItemChoiceWidget pickerTooltip(final BiConsumer<RichTooltip, ItemStack> tooltip) {
         this.pickerTooltip = tooltip;
         return this;
-    }
-
-    /** Handles wheel input locally instead of passing it through to the canvas. */
-    public ItemChoiceWidget scrollHandler(final IntConsumer handler) {
-        this.scrollHandler = handler;
-        return this;
-    }
-
-    @Override
-    public boolean onMouseScroll(final UpOrDown direction, final int amount) {
-        if (scrollHandler == null) return false;
-        scrollHandler.accept(direction == UpOrDown.UP ? 1 : -1);
-        return true;
     }
 
     public boolean resetSelection() {

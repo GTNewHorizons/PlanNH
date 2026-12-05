@@ -39,10 +39,11 @@ public final class GendustryUpgradesWidget extends Flow {
                         () -> GendustryProvider.upgradeChoices(index, cfg, ctx),
                         () -> GendustryProvider.resetUpgrade(index, cfg))
                     .scrollHandler(direction -> {
-                        if (cfg.value(upgrade, ctx) == null) return;
+                        if (cfg.value(upgrade, ctx) == null) return false;
                         final int current = upgrade.count(cfg, ctx);
                         final int next = Math.clamp(current + direction, 1, upgrade.maximumCount(cfg, ctx));
                         if (next != current) edit.accept(() -> upgrade.setCount(cfg, ctx, next));
+                        return true;
                     })
                     .name("gendustry.upgrade." + (index + 1) + ".item")
                     .size(SLOT)

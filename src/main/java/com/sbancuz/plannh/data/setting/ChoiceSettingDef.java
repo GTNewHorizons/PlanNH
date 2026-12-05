@@ -163,6 +163,7 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                 final int current = count(cfg, ctx);
                 final int next = Math.clamp(current + direction, minimumCount(cfg, ctx), maximumCount(cfg, ctx));
                 if (next != current) edit.accept(() -> setCount(cfg, ctx, next));
+                return true;
             })
                 .tooltipBuilder(
                     tooltip -> TooltipBuilder.create(tooltip)
