@@ -1,6 +1,7 @@
 package com.sbancuz.plannh.gui;
 
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.IPanelHandler;
@@ -202,18 +203,6 @@ public final class FlowchartToolbar extends Flow {
                         .getBalanceMode(),
                     value -> canvas.getGraph()
                         .setBalanceMode(value)))
-            .stateOverlay(
-                BalanceMode.NONE,
-                IKey.lang("plannh.gui.toolbar.balance.label", IKey.lang("plannh.gui.toolbar.balance.off")))
-            .stateOverlay(
-                BalanceMode.INPUT,
-                IKey.lang("plannh.gui.toolbar.balance.label", IKey.lang("plannh.gui.toolbar.balance.input")))
-            .stateOverlay(
-                BalanceMode.OUTPUT,
-                IKey.lang("plannh.gui.toolbar.balance.label", IKey.lang("plannh.gui.toolbar.balance.output")))
-            .stateOverlay(
-                BalanceMode.AUTO,
-                IKey.lang("plannh.gui.toolbar.balance.label", IKey.lang("plannh.gui.toolbar.balance.auto")))
             .tooltipBuilder(tooltip -> {
                 final BalanceMode active = canvas.getGraph()
                     .getBalanceMode();
@@ -225,30 +214,9 @@ public final class FlowchartToolbar extends Flow {
                     out.marker(active == mode ? ">" : " ", mode.displayName(), active == mode);
                 }
 
-                final String explanationKey;
-                final String pinHintKey;
-                switch (active) {
-                    case NONE -> {
-                        explanationKey = "plannh.gui.toolbar.balance.mode.none";
-                        pinHintKey = "plannh.gui.toolbar.balance.pins.none";
-                    }
-                    case INPUT -> {
-                        explanationKey = "plannh.gui.toolbar.balance.mode.input";
-                        pinHintKey = "plannh.gui.toolbar.balance.pins.fixed";
-                    }
-                    case OUTPUT -> {
-                        explanationKey = "plannh.gui.toolbar.balance.mode.output";
-                        pinHintKey = "plannh.gui.toolbar.balance.pins.fixed";
-                    }
-                    case AUTO -> {
-                        explanationKey = "plannh.gui.toolbar.balance.mode.auto";
-                        pinHintKey = "plannh.gui.toolbar.balance.pins.auto";
-                    }
-                    default -> throw new IllegalStateException("Unknown balance mode: " + active);
-                }
                 out.separator()
-                    .langRow(explanationKey)
-                    .langRow(pinHintKey)
+                    .langRow("plannh.gui.balancer_mode." + active.getLangName() + ".explanation")
+                    .langRow("plannh.gui.balancer_mode." + active.getLangName() + ".pins")
                     .separator()
                     .row(
                         IKey.lang("plannh.gui.toolbar.balance.cycle")
@@ -256,6 +224,10 @@ public final class FlowchartToolbar extends Flow {
                     .flush();
             })
             .tooltipAutoUpdate(true);
+        for (final BalanceMode mode : BalanceMode.values()) {
+            final IKey shortName = IKey.lang("plannh.gui.balancer_mode." + mode.getLangName() + ".short");
+            balance.stateOverlay(mode, IKey.lang("plannh.gui.toolbar.balance.label", shortName));
+        }
 
         return Flow.row()
             .name("screen.toolbar.layout")
@@ -393,7 +365,7 @@ public final class FlowchartToolbar extends Flow {
         final int size = plan.getGraphs()
             .size();
         plan.getGraphs()
-            .add(new Graph("Slot " + (size + 1)));
+            .add(new Graph(StatCollector.translateToLocalFormatted("plannh.gui.toolbar.graph.default_name", size + 1)));
         plan.setActiveIndex(size);
         refreshGraph(canvas);
     }

@@ -63,8 +63,12 @@ public enum BalanceMode {
     @Accessors(fluent = true)
     private final boolean supportsAlternatives;
 
+    @Getter
+    private final String langName;
+
     BalanceMode(final Chain<?> chain, final Heuristics heuristics, final Set<Pin> pins,
         final boolean supportsAlternatives) {
+        this.langName = name().toLowerCase(Locale.ROOT);
         this.chain = chain;
         this.heuristics = heuristics;
 
@@ -75,8 +79,6 @@ public enum BalanceMode {
     }
 
     public String displayName() {
-        return StatCollector.translateToLocal(
-            "plannh.gui.balancer_mode." + this.name()
-                .toLowerCase(Locale.ROOT));
+        return StatCollector.translateToLocal("plannh.gui.balancer_mode." + langName);
     }
 }

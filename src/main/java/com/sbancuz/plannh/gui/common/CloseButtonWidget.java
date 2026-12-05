@@ -1,5 +1,6 @@
 package com.sbancuz.plannh.gui.common;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.sbancuz.plannh.api.PlanAPI;
@@ -14,7 +15,7 @@ public class CloseButtonWidget extends ButtonWidget<CloseButtonWidget> {
         name("close").widgetTheme(PlannhThemes.CLOSE_BUTTON)
             .overlay(GuiIcon.DELETE.asIcon())
             .size(GuiLayout.SMALL_BUTTON)
-            .addTooltipLine("Delete this widget")
+            .addTooltipLine(IKey.lang("plannh.gui.card.delete"))
             .marginRight(2)
             .onMousePressed(_ -> {
                 PlanAPI.recordEdit(
