@@ -132,8 +132,6 @@ public class GTProvider implements PropertyProvider {
         .setting(Settings.DURATION_DECREASE_PER_OC, multiblockOnly())
         .setting(Settings.MAX_OVERCLOCKS, multiblockOnly())
         .setting(Settings.MAX_REGULAR_OC, multiblockOnly())
-        .setting(Settings.MAX_TIER_SKIPS, multiblockOnly())
-        .setting(Settings.UNLIMITED_SKIPS, multiblockOnly())
         .setting(Settings.NO_OVERCLOCK, multiblockOnly())
         .setting(Settings.HEAT_OC, GTProvider::hasHeat)
         .setting(Settings.MACHINE_HEAT, multiblockOnly().and(GTProvider::hasHeat))
@@ -157,18 +155,6 @@ public class GTProvider implements PropertyProvider {
                     "gt.recipe.plasmaforge"),
                 true,
                 Settings.PERFECT_OC))
-        .derive(
-            Settings.UNLIMITED_SKIPS,
-            (cfg, ctx) -> routeDefault(
-                ctx,
-                Set.of(
-                    "gg.recipe.naquadah_fuel_refine_factory",
-                    "gt.recipe.nanoforge",
-                    "gt.recipe.plasmaforge",
-                    "gtpp.recipe.alloyblastsmelter",
-                    "gt.recipe.transcendentplasmamixerrecipes"),
-                true,
-                Settings.UNLIMITED_SKIPS))
         .derive(
             Settings.NO_OVERCLOCK,
             (cfg, ctx) -> routeDefault(
@@ -201,9 +187,9 @@ public class GTProvider implements PropertyProvider {
             final String tierName = StatCollector
                 .translateToLocalFormatted("plannh.gui.node.badge.tier", GTValues.TIER_COLORS[tier], GTValues.VN[tier]);
             final ItemStack coil = readCoil(cfg, ctx);
-            if (voltage == Settings.Voltage.OFF) return new NodeBadge(coil, tierName);
-
             final int amps = profile1.value(Settings.AMP, cfg, ctx);
+            if (voltage == Settings.Voltage.OFF || amps == 1) return new NodeBadge(coil, tierName);
+
             final String power = StatCollector.translateToLocalFormatted("plannh.gui.node.badge.power", tierName, amps);
             return new NodeBadge(coil, power);
         })

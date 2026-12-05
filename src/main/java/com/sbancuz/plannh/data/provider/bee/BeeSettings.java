@@ -110,6 +110,9 @@ public final class BeeSettings {
                         out.entry("base_lifespan", TooltipTheme.VALUE, BEES.lang("work_cycles", lifespan.getValue()));
                     }
 
+                    // `ThroughputInfoWidget` writes the tooltips of the speed and the lifespan in one tooltip, so one
+                    // of them writes the production notes, or the notes show twice
+                    if (chromosome != EnumBeeChromosome.LIFESPAN) return;
                     out.shiftDetail(
                         detail -> detail.group(
                             "calculation",

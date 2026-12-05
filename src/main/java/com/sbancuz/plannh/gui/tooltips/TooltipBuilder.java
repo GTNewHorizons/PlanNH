@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
@@ -128,7 +129,7 @@ public final class TooltipBuilder {
     }
 
     public TooltipBuilder text(final String name, final Object... args) {
-        return line(TooltipTheme.BODY.style(scope.lang(name, args)));
+        return line(TooltipTheme.BODY, scope.lang(name, args));
     }
 
     public TooltipBuilder hint(final String name, final Object... args) {
@@ -141,8 +142,17 @@ public final class TooltipBuilder {
         return add(IKey.comp(IKey.str(INDENT.repeat(indent)), text));
     }
 
+    // matches:
+    // `\n`, the two characters of a lang entry
+    // a line break
+    private static final Pattern LINE_BREAK = Pattern.compile("\\\\n|\\R");
+
+    /** Write each line of {@code text} at the current indent. Each {@code \n} of a lang entry starts a line. */
     public TooltipBuilder line(final TooltipTheme role, final IKey text) {
-        return line(role.style(text));
+        // In one `IKey`, the text after a line break doesn't have the colour of `role` or the indent.
+        // `LangKey.getFormatted()` doesn't break a line at the `\n` of an entry with arguments.
+        for (final String part : LINE_BREAK.split(text.get())) line(role.style(part));
+        return this;
     }
 
     /** Write an {@link #entry} one level further in than the current indent. */

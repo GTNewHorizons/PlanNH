@@ -120,8 +120,7 @@ public class SettingsFold extends NodeFold {
             .coverChildrenHeight()
             .childPadding(GuiLayout.TIGHT_GAP)
             .tooltipBuilder(TooltipBuilder.build(out -> {
-                if (StatCollector.canTranslate(descriptionKey))
-                    out.line(TooltipTheme.BODY.style(IKey.lang(descriptionKey)));
+                if (StatCollector.canTranslate(descriptionKey)) out.line(TooltipTheme.BODY, IKey.lang(descriptionKey));
                 out.resetHint(row.isExplicit());
             }))
             .tooltipAutoUpdate(true);

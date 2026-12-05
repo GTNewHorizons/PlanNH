@@ -61,22 +61,13 @@ public final class ChoiceRow extends SummaryFlow implements Interactable {
                     .expanded());
 
         tooltipPos(RichTooltip.Pos.NEXT_TO_MOUSE).tooltipBuilder(TooltipBuilder.build(CHOICE, out -> {
-            final boolean active = choice.active();
-            out.title(IKey.str(choice.displayName()))
-                .separator()
-                .entry(
-                    "status",
-                    active ? TooltipTheme.GOOD : TooltipTheme.MUTED,
-                    CHOICE.lang(active ? "active" : "alternative"));
             if (choice.reason() != null) out.entry(
                 "reason",
                 TooltipTheme.VALUE,
                 choice.reason()
                     .render());
             else out.text("default");
-
-            out.separator()
-                .hint(active ? "click.active" : "click.alternative");
+            if (!choice.active()) out.hint("click.alternative");
             if (notes.isEmpty()) return;
             out.separator();
             for (final Note note : notes) out.line(IKey.str(note.render()));

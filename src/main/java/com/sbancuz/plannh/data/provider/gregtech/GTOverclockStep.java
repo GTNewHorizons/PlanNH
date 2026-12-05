@@ -123,7 +123,7 @@ public class GTOverclockStep implements EffectStep, EffectComputer {
 
         final Settings.Voltage voltage = cfg.getProfile()
             .value(Settings.VOLTAGE, cfg, ctx);
-        if (eut <= 0 || recipeDuration <= 0 || voltage == null || voltage == Settings.Voltage.OFF) {
+        if (eut <= 0 || recipeDuration <= 0 || voltage == null) {
             current.durationTicks(recipeDuration);
             current.energyPerT(eut);
             current.throughputFactor(Math.multiplyExact(parallels, machines));
@@ -135,7 +135,9 @@ public class GTOverclockStep implements EffectStep, EffectComputer {
             return current;
         }
 
+        // an early return at a tier of Off would drop the speed, the parallels and the EU usage
         final OverclockCalculator calc = buildGtCalc(cfg, ctx, eut, recipeDuration, parallels);
+        if (voltage == Settings.Voltage.OFF) calc.setNoOverclock(true);
 
         if (forcePerfectOC) calc.enablePerfectOC();
 
@@ -224,13 +226,6 @@ public class GTOverclockStep implements EffectStep, EffectComputer {
         final int maxReg = cfg.getProfile()
             .value(Settings.MAX_REGULAR_OC, cfg, ctx);
         if (maxReg > 0) calc.setMaxRegularOverclocks(maxReg);
-
-        final int skips = cfg.getProfile()
-            .value(Settings.MAX_TIER_SKIPS, cfg, ctx);
-        if (skips > 0) calc.setMaxTierSkips(skips);
-
-        if (cfg.getProfile()
-            .value(Settings.UNLIMITED_SKIPS, cfg, ctx)) calc.setUnlimitedTierSkips();
 
         return calc;
     }

@@ -38,7 +38,8 @@ public final class PortPanel extends Flow implements PickerContent {
 
     public static final int FIELD_WIDTH = 56;
     private static final double PERCENT = 100;
-    private static final String CHANCE_KEY = "plannh.gui.node.port.chance";
+    private static final String CONSUME_CHANCE_KEY = "plannh.gui.node.port.chance.consume";
+    private static final String PRODUCE_CHANCE_KEY = "plannh.gui.node.port.chance.produce";
     private static final String TARGET_KEY = "plannh.gui.node.port.target";
     private static final String PERCENT_KEY = "plannh.gui.node.port.percent";
 
@@ -46,6 +47,7 @@ public final class PortPanel extends Flow implements PickerContent {
     private final MachineConfig config;
     private final Port<?> port;
     private final boolean input;
+    private final String chanceKey;
     private final int index;
     private final int labelWidth;
     private final int sideWidth;
@@ -64,10 +66,11 @@ public final class PortPanel extends Flow implements PickerContent {
             .getMachineConfig();
         port = owner.getPort();
         input = owner.isInput();
+        chanceKey = input ? CONSUME_CHANCE_KEY : PRODUCE_CHANCE_KEY;
         index = owner.getIndex()
             .leftInt();
 
-        labelWidth = widestText(List.of(CHANCE_KEY, TARGET_KEY));
+        labelWidth = widestText(List.of(chanceKey, TARGET_KEY));
         final List<String> sideKeys = new ArrayList<>(List.of(PERCENT_KEY));
         for (final RateUnit unit : RateUnit.VALUES) sideKeys.add(unit.suffixKey);
         sideWidth = widestText(sideKeys);
@@ -129,7 +132,7 @@ public final class PortPanel extends Flow implements PickerContent {
             () -> parent.commitEdit(() -> config.overrideChance(input, index, null)));
         row.tooltipBuilder(TooltipBuilder.build(out -> out.resetHint(row.isExplicit())))
             .tooltipAutoUpdate(true);
-        return fillRow(row, CHANCE_KEY, field, IKey.lang(PERCENT_KEY));
+        return fillRow(row, chanceKey, field, IKey.lang(PERCENT_KEY));
     }
 
     /** The rate target of this output in the plan's unit. Middle-click to remove the target. */

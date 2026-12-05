@@ -287,7 +287,10 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         out.separator();
         if (perCycle > 0) out.entry("rate", TooltipTheme.RATE, rateText(perCycle, balance.durationPerOp(), unit));
         final float chance = (float) effect.multiplier(input, portIndex);
-        out.entry("chance", TooltipTheme.TUNABLE, NEIClientUtils.formatChance(chance));
+        out.entry(
+            input ? "chance.consume" : "chance.produce",
+            TooltipTheme.TUNABLE,
+            NEIClientUtils.formatChance(chance));
 
         // the rate target of the port, marked met or overshot
         final RateTarget rates = node.getMachineConfig()

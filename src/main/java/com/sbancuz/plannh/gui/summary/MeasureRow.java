@@ -17,10 +17,8 @@ import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.properties.ResourceProperty;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiLayout;
-import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
-import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import codechicken.nei.item.ItemFluidDisplay;
 
@@ -28,7 +26,6 @@ import codechicken.nei.item.ItemFluidDisplay;
 public final class MeasureRow extends SummaryFlow {
 
     private static final float NAME_RATIO = 2 / 3f;
-    private static final LangScope SUMMARY = LangScope.ROOT.child("summary.tooltip.measure");
 
     public MeasureRow(final Summary.Line.Measure<?> measure, final UnaryOperator<String> amountFormat, final double scale,
         final Summary.Section section, final Summary.Mode mode) {
@@ -72,23 +69,12 @@ public final class MeasureRow extends SummaryFlow {
                     .textAlign(Alignment.CenterRight)
                     .widthRel(1 - NAME_RATIO))
             .tooltipPos(RichTooltip.Pos.NEXT_TO_MOUSE)
-            .tooltipBuilder(TooltipBuilder.build(SUMMARY, out -> {
+            .tooltipBuilder(TooltipBuilder.build(out -> {
                 if (hasItem) out.item(stack);
-                else out.title(IKey.str(measure.displayName()));
-                out.separator();
-
-                if (section == Summary.Section.MACHINE_COUNTS) {
-                    out.entry("load", TooltipTheme.VALUE, GuiHelper.multiple(measure.amount() * scale));
-                } else if (rate) {
-                    out.entry("rate", TooltipTheme.RATE, amount);
-                    out.ratesInEveryUnit(unit -> {
-                        final String perUnit = measure.displayAmount(measure.amount() * unit.secondsPerUnit);
-                        return GuiHelper.formatRate(perUnit, unit);
-                    });
-                } else {
-                    out.entry(resourceRow ? "per_cycle" : "amount", TooltipTheme.VALUE, raw);
-                }
-
+                if (rate) out.ratesInEveryUnit(unit -> {
+                    final String perUnit = measure.displayAmount(measure.amount() * unit.secondsPerUnit);
+                    return GuiHelper.formatRate(perUnit, unit);
+                });
                 if (measure.label() instanceof ResourceProperty<?> resource) {
                     resource.addTooltip(out, measure.resource());
                 }
