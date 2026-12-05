@@ -297,7 +297,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
                 TooltipTheme.Role.RATE,
                 TooltipBuilder.rate(amount, unit));
         }
-        final PortSlot.TargetMark mark = slot.getRateTarget();
+        final TargetMark mark = slot.getRateTarget();
         if (mark != null) out.row(TooltipTheme.key(mark.getRole(), StatCollector.translateToLocal(mark.getLangKey())));
 
         if (perCycle <= 0) return;

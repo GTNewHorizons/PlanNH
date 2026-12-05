@@ -2,7 +2,6 @@ package com.sbancuz.plannh.gui.node;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 
 import javax.annotation.Nullable;
 
@@ -25,8 +24,8 @@ import com.sbancuz.plannh.data.flowchart.Summary;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
-import com.sbancuz.plannh.gui.common.MiddleClickReset;
 import com.sbancuz.plannh.gui.common.PickerContent;
+import com.sbancuz.plannh.gui.common.ResetRow;
 import com.sbancuz.plannh.gui.common.ResetTextFieldWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
@@ -132,7 +131,7 @@ public final class PortPanel extends Flow implements PickerContent {
             tooltip -> row.addResetRows(TooltipBuilder.create(tooltip))
                 .flush())
             .tooltipAutoUpdate(true);
-        return row.fill(CHANCE_KEY, field, IKey.lang(PERCENT_KEY));
+        return fillRow(row, CHANCE_KEY, field, IKey.lang(PERCENT_KEY));
     }
 
     /** The rate target of this output in the plan's unit. Middle-click to remove the target. */
@@ -161,40 +160,20 @@ public final class PortPanel extends Flow implements PickerContent {
             () -> IKey.lang(
                 summary.getRateUnit()
                     .suffixKey()));
-        return row.fill(TARGET_KEY, field, unit);
+        return fillRow(row, TARGET_KEY, field, unit);
     }
 
-    /** A row of the panel that a middle-click resets, like a settings row. */
-    private final class ResetRow extends Flow implements MiddleClickReset {
-
-        private final BooleanSupplier explicit;
-        private final Runnable resetAction;
-
-        private ResetRow(final BooleanSupplier explicit, final Runnable resetAction) {
-            super(GuiAxis.X);
-            this.explicit = explicit;
-            this.resetAction = resetAction;
-        }
-
-        @Override
-        public boolean isExplicit() {
-            return explicit.getAsBoolean();
-        }
-
-        @Override
-        public void reset() {
-            resetAction.run();
-        }
-
-        /** Add the label, the field and the unit, in the columns of the panel. */
-        private ResetRow fill(final String labelKey, final TextFieldWidget field, final IKey side) {
-            name("port.panel.row").fullWidth()
-                .height(ROW_HEIGHT)
-                .childPadding(GAP)
-                .child(new TextWidget<>(IKey.lang(labelKey)).size(labelWidth, ROW_HEIGHT))
-                .child(field)
-                .child(new TextWidget<>(side).size(sideWidth, ROW_HEIGHT));
-            return this;
-        }
+    /**
+     * Add the label, the field and the unit to {@code row}. The three widgets line up with the columns of the panel.
+     */
+    private ResetRow fillRow(final ResetRow row, final String labelKey, final TextFieldWidget field, final IKey side) {
+        row.name("port.panel.row")
+            .fullWidth()
+            .height(ROW_HEIGHT)
+            .childPadding(GAP)
+            .child(new TextWidget<>(IKey.lang(labelKey)).size(labelWidth, ROW_HEIGHT))
+            .child(field)
+            .child(new TextWidget<>(side).size(sideWidth, ROW_HEIGHT));
+        return row;
     }
 }
