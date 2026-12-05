@@ -125,6 +125,7 @@ public final class PortPanel extends Flow implements PickerContent {
             .numbersDouble(0, MAX_PERCENT);
 
         final ResetRow row = new ResetRow(
+            null,
             () -> config.chanceOverride(input, index) != null,
             () -> parent.commitEdit(() -> config.overrideChance(input, index, null)));
         row.tooltipBuilder(
@@ -148,6 +149,7 @@ public final class PortPanel extends Flow implements PickerContent {
             .numbersDouble(0, RateTarget.MAX_RATE);
 
         final ResetRow row = new ResetRow(
+            null,
             () -> rates.rate(index) > 0,
             () -> parent.commitEdit(() -> rates.setRate(index, 0)));
         row.tooltipBuilder(

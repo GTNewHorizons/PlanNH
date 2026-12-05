@@ -1,8 +1,8 @@
 package com.sbancuz.plannh.gui.node;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
-import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.sbancuz.plannh.data.MachineConfig;
@@ -10,9 +10,8 @@ import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.setting.SettingDef;
-import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartTextWidget;
-import com.sbancuz.plannh.gui.common.MiddleClickReset;
+import com.sbancuz.plannh.gui.common.ResetRow;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 public class SettingsFold extends NodeFold {
@@ -68,7 +67,9 @@ public class SettingsFold extends NodeFold {
             markStale();
         });
         final List<? extends SettingDef<?>> edited = def.editedSettings();
-        final SettingsRow row = new SettingsRow(node, cfg, edited, () -> {
+        final BooleanSupplier explicit = () -> edited.stream()
+            .anyMatch(cfg::isExplicit);
+        final ResetRow row = new ResetRow(node, explicit, () -> {
             commitEdit(() -> edited.forEach(cfg::reset));
             markStale();
         });
@@ -93,33 +94,4 @@ public class SettingsFold extends NodeFold {
         row.child(editor);
         child(row);
     }
-
-    /** A row of the settings fold that a middle-click resets. */
-    public static final class SettingsRow extends FlowchartFlow implements MiddleClickReset {
-
-        private final MachineConfig cfg;
-        private final List<? extends SettingDef<?>> edited;
-        private final Runnable resetAction;
-
-        /** The row of the settings {@code edited}. {@code resetAction} resets those settings. */
-        public SettingsRow(final NodeWidget node, final MachineConfig cfg, final List<? extends SettingDef<?>> edited,
-            final Runnable resetAction) {
-            super(GuiAxis.X, node);
-            this.cfg = cfg;
-            this.edited = edited;
-            this.resetAction = resetAction;
-        }
-
-        @Override
-        public boolean isExplicit() {
-            return edited.stream()
-                .anyMatch(cfg::isExplicit);
-        }
-
-        @Override
-        public void reset() {
-            resetAction.run();
-        }
-    }
-
 }

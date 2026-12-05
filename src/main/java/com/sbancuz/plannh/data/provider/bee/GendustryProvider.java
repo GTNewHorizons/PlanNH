@@ -311,10 +311,6 @@ public final class GendustryProvider extends BeeProvider {
         cfg.set(UPGRADES.get(slot), copy);
     }
 
-    public static void resetUpgrade(final int slot, final MachineConfig cfg) {
-        cfg.reset(UPGRADES.get(slot));
-    }
-
     private static HousingExtras resolveUpgrades(final MachineConfig cfg, final RecipeContext ctx) {
         final ApiaryModifiers modifiers = readUpgrades(cfg, ctx);
         final double baseMjPerTick = MachineApiary.baseMjPerTick();

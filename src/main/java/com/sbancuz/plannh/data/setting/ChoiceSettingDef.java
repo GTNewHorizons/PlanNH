@@ -151,6 +151,7 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                         .stream()
                         .map(value -> (ItemStack) value)
                         .toList(),
+                    () -> cfg.isExplicit(this),
                     () -> cfg.reset(this))
                     .hint("plannh.settings.item_choice_hint")
                     .tooltipBuilder(
@@ -200,11 +201,7 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                     cfg.getProfile()
                         .value(this, cfg, ctx))))
             .onMousePressed(mouseButton -> {
-                if (mouseButton == 2) {
-                    edit.accept(() -> cfg.reset(this));
-                    return true;
-                }
-                if (mouseButton != 0 && mouseButton != 1 || values.isEmpty()) return false;
+                if ((mouseButton != 0 && mouseButton != 1) || values.isEmpty()) return false;
                 int index = -1;
                 final T current = cfg.getProfile()
                     .value(this, cfg, ctx);

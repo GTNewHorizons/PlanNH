@@ -35,7 +35,7 @@ public final class BeeFramesWidget extends Flow {
                 () -> cfg.value(frameDef, ctx),
                 stack -> stack != null && stack.getItem() instanceof IHiveFrame,
                 stack -> cfg.set(frameDef, stack),
-                edit).picker(BeeSettings::frameChoices, () -> cfg.reset(frameDef))
+                edit).picker(BeeSettings::frameChoices, () -> cfg.isExplicit(frameDef), () -> cfg.reset(frameDef))
                     .name("bees.frame." + (index + 1))
                     .size(SLOT)
                     .hint("plannh.gui.bees.frame_hint")

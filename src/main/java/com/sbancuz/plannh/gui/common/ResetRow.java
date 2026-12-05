@@ -2,17 +2,19 @@ package com.sbancuz.plannh.gui.common;
 
 import java.util.function.BooleanSupplier;
 
-import com.cleanroommc.modularui.api.GuiAxis;
-import com.cleanroommc.modularui.widgets.layout.Flow;
+import org.jetbrains.annotations.Nullable;
 
-/** The player resets a {@link ResetRow} with a middle-click, the same way the player resets a row of the settings. */
-public final class ResetRow extends Flow implements MiddleClickReset {
+import com.cleanroommc.modularui.api.GuiAxis;
+
+/** A row that a middle-click resets. A drag of a row on a card moves the card. */
+public final class ResetRow extends FlowchartFlow implements MiddleClickReset {
 
     private final BooleanSupplier explicit;
     private final Runnable resetAction;
 
-    public ResetRow(final BooleanSupplier explicit, final Runnable resetAction) {
-        super(GuiAxis.X);
+    public ResetRow(@Nullable final FlowchartWidget<?, ?> card, final BooleanSupplier explicit,
+        final Runnable resetAction) {
+        super(GuiAxis.X, card);
         this.explicit = explicit;
         this.resetAction = resetAction;
     }

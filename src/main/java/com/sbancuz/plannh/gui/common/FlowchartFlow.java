@@ -1,12 +1,15 @@
 package com.sbancuz.plannh.gui.common;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.cleanroommc.modularui.api.GuiAxis;
 
 public class FlowchartFlow extends ContentFlow implements IFlowchartDraggable {
 
+    @Nullable
     private final FlowchartWidget<?, ?> parent;
 
-    public FlowchartFlow(GuiAxis axis, FlowchartWidget<?, ?> parent) {
+    public FlowchartFlow(GuiAxis axis, @Nullable FlowchartWidget<?, ?> parent) {
         super(axis);
         this.parent = parent;
     }
@@ -24,6 +27,7 @@ public class FlowchartFlow extends ContentFlow implements IFlowchartDraggable {
     }
 
     @Override
+    @Nullable
     public FlowchartWidget<?, ?> getFlowchartParent() {
         return parent;
     }

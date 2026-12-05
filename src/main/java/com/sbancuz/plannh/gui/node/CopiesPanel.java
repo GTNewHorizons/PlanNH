@@ -70,6 +70,7 @@ public final class CopiesPanel extends Flow implements PickerContent {
             .numbersInt(CopyCountTarget.MIN, CopyCountTarget.MAX);
 
         final ResetRow row = new ResetRow(
+            null,
             () -> copies.getIntValue() != CopyCountTarget.MIN,
             () -> parent.editCopies(CopyCountTarget.MIN));
         row.name("copies.panel.row")

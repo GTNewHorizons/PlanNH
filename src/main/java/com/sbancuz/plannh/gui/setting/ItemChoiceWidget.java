@@ -2,6 +2,7 @@ package com.sbancuz.plannh.gui.setting;
 
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
@@ -17,17 +18,19 @@ import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
 import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
 import com.sbancuz.plannh.gui.common.ItemWidget;
+import com.sbancuz.plannh.gui.common.MiddleClickReset;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 /** Client-only item selection: NEI drops edit the plan, never an inventory or server-side slot. */
 public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
-    implements RecipeViewerGhostIngredientSlot<ItemStack>, RecipeViewerIngredientProvider {
+    implements RecipeViewerGhostIngredientSlot<ItemStack>, RecipeViewerIngredientProvider, MiddleClickReset {
 
     private final Predicate<ItemStack> accepts;
     private final Consumer<ItemStack> select;
     private final Consumer<Runnable> edit;
     private Supplier<List<ItemStack>> choices;
-    private Runnable reset;
+    private BooleanSupplier explicit;
+    private Runnable resetAction;
     private String hint = "plannh.settings.item_drop_hint";
     private BiConsumer<RichTooltip, ItemStack> pickerTooltip;
     private final IntUnaryOperator selectionCount;
@@ -61,22 +64,17 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
         return this;
     }
 
-    public ItemChoiceWidget picker(final Supplier<List<ItemStack>> choices, final Runnable reset) {
+    public ItemChoiceWidget picker(final Supplier<List<ItemStack>> choices, final BooleanSupplier explicit,
+        final Runnable resetAction) {
         this.choices = choices;
-        this.reset = reset;
+        this.explicit = explicit;
+        this.resetAction = resetAction;
         return this;
     }
 
     public ItemChoiceWidget pickerTooltip(final BiConsumer<RichTooltip, ItemStack> tooltip) {
         this.pickerTooltip = tooltip;
         return this;
-    }
-
-    public boolean resetSelection() {
-        if (reset == null) return false;
-        closePicker();
-        edit.accept(reset);
-        return true;
     }
 
     public ItemSelectionGrid createPicker() {
@@ -86,7 +84,7 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
             .toList();
         return new ItemSelectionGrid(offered, accepts, pickerTooltip, stack -> {
             if (stack == null) {
-                resetSelection();
+                reset();
             } else if (accepts.test(stack)) {
                 closePicker();
                 edit.accept(() -> select.accept(selectedStack(stack)));
@@ -97,12 +95,23 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
     @Override
     public Result onMousePressed(final int mouseButton) {
         if (choices == null) return super.onMousePressed(mouseButton);
-        if (mouseButton == 2) return resetSelection() ? Result.SUCCESS : Result.IGNORE;
+        if (mouseButton == 2) return MiddleClickReset.super.onMousePressed(mouseButton);
         if (mouseButton != 0 && mouseButton != 1) return Result.IGNORE;
         if (!isValid()) return Result.IGNORE;
         final FlowchartScreen screen = (FlowchartScreen) getScreen();
         screen.togglePicker(this, this::createPicker);
         return Result.SUCCESS;
+    }
+
+    @Override
+    public boolean isExplicit() {
+        return explicit.getAsBoolean();
+    }
+
+    @Override
+    public void reset() {
+        closePicker();
+        edit.accept(resetAction);
     }
 
     private void closePicker() {

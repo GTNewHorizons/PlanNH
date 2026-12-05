@@ -37,7 +37,8 @@ public final class GendustryUpgradesWidget extends Flow {
                 edit)
                     .picker(
                         () -> GendustryProvider.upgradeChoices(index, cfg, ctx),
-                        () -> GendustryProvider.resetUpgrade(index, cfg))
+                        () -> cfg.isExplicit(upgrade),
+                        () -> cfg.reset(upgrade))
                     .scrollHandler(direction -> {
                         if (cfg.value(upgrade, ctx) == null) return false;
                         final int current = upgrade.count(cfg, ctx);

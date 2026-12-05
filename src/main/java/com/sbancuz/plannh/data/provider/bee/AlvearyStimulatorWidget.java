@@ -54,6 +54,7 @@ public final class AlvearyStimulatorWidget extends Flow {
             .expanded()
             .coverChildrenHeight()
             .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN);
+        final List<ChoiceSettingDef<String>> circuitDefs = AlvearyStimulators.CIRCUITS.get(group);
         child(
             new ItemChoiceWidget(boardDef, this::preview, this::acceptsBoardOrTube, this::selectBoardOrTube, edit)
                 .picker(
@@ -66,10 +67,11 @@ public final class AlvearyStimulatorWidget extends Flow {
                         })
                         .filter(Objects::nonNull)
                         .toList(),
+                    () -> cfg.isExplicit(boardDef) || circuitDefs.stream()
+                        .anyMatch(cfg::isExplicit),
                     () -> {
-                        cfg.reset(AlvearyStimulators.BOARD_TYPES.get(group));
-                        for (final ChoiceSettingDef<String> setting : AlvearyStimulators.CIRCUITS.get(group))
-                            cfg.reset(setting);
+                        cfg.reset(boardDef);
+                        circuitDefs.forEach(cfg::reset);
                     })
                 .name("alveary.stimulator.board")
                 .size(SLOT)
@@ -120,7 +122,7 @@ public final class AlvearyStimulatorWidget extends Flow {
             () -> tubes.get(cfg.value(circuitDef, ctx)),
             stack -> AlvearyStimulators.canSetTube(cfg, ctx, group, socket, stack),
             stack -> AlvearyStimulators.setTube(cfg, ctx, group, socket, stack),
-            edit).picker(this::tubeChoices, () -> cfg.reset(circuitDef))
+            edit).picker(this::tubeChoices, () -> cfg.isExplicit(circuitDef), () -> cfg.reset(circuitDef))
                 .pickerTooltip((tooltip, tube) -> {
                     final ICircuit circuit = AlvearyStimulators.tubeCircuit(tube);
                     if (circuit == null) return;
