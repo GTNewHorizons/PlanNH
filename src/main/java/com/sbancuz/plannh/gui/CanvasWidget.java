@@ -70,7 +70,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     private static final int AUTO_PLACE_GAP_X = 80;
     private static final int MIN_GRID_SPACING = 4;
 
-    private static final float ZOOM_STEP = 0.15f;
+    private static final float ZOOM_FACTOR = 1.15f;
     private static final float ZOOM_MIN = 0.1f;
     private static final float ZOOM_MAX = 5.0f;
 
@@ -488,18 +488,15 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     @Override
     public boolean onMouseScroll(final UpOrDown direction, final int amount) {
-        // Close context menu on any scroll ?
-        // menuOpen = false;
-
-        float delta = direction == UpOrDown.UP ? ZOOM_STEP : -ZOOM_STEP;
-
-        // IMPORTANT DO NOT REMOVE
-        // This fixes a bug in java 8 (lwjgl2 clients) where scrolling jumps rapidly to max and min values
+        // IMPORTANT DO NOT REMOVE. LWJGL2 on Java 8 passes 120 as the `amount` of one notch. A step for each of the 120
+        // would take the zoom to `ZOOM_MIN` or `ZOOM_MAX`
         final int magnitude = Math.abs(amount);
-        delta *= Math.max(1, magnitude >= 120 ? magnitude / 120 : magnitude);
+        final int notches = Math.max(1, magnitude >= 120 ? magnitude / 120 : magnitude);
+        final int steps = direction == UpOrDown.UP ? notches : -notches;
 
         final float oldZoom = graph.getZoom();
-        graph.setZoom(Math.clamp(graph.getZoom() + delta, ZOOM_MIN, ZOOM_MAX));
+        final float zoom = oldZoom * (float) Math.pow(ZOOM_FACTOR, steps);
+        graph.setZoom(Math.clamp(zoom, ZOOM_MIN, ZOOM_MAX));
         final float ratio = graph.getZoom() / oldZoom;
 
         final float mxRel = getCanvasPosX(getContext().getAbsMouseX());
@@ -507,8 +504,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
         graph.setPanX(mxRel - (mxRel - graph.getPanX()) * ratio);
         graph.setPanY(myRel - (myRel - graph.getPanY()) * ratio);
-
-        // updatePositions();
         return true;
     }
 
