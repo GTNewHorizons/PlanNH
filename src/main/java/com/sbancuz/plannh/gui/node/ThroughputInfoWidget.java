@@ -4,14 +4,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-
-import javax.annotation.Nullable;
 
 import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widget.ParentWidget;
@@ -53,11 +49,8 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
     private final Flow lines;
 
     private Flow row;
-    private @Nullable Idle idle;
 
-    private double lastOperations = Double.NaN;
     private int lastDuration = Integer.MIN_VALUE;
-    private boolean lastEditable;
 
     private BalanceResult lastBalance;
     private boolean lastShift;
@@ -103,42 +96,20 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
         if (row != null) row.markTooltipDirty();
     }
 
-    /** Rebuild the copies and duration row when the operations, the duration or the {@link Idle} reason changed. */
     private void rebuild() {
-        final Node node = parent.getData();
         final Balancer.NodeBalance balance = parent.balance();
-        final int duration = balance == null ? durationTicks(node, parent.effectSnapshot()) : balance.durationPerOp();
-        final double operations = balance == null ? -1 : balance.operations();
-        final Idle reason = balance != null && operations <= 0 ? readIdle(node) : null;
-
-        final boolean editable = isCountEditable();
-        if (operations == lastOperations && duration == lastDuration && reason == idle && editable == lastEditable)
-            return;
-        lastOperations = operations;
+        final int duration = balance == null ? durationTicks(parent.getData(), parent.effectSnapshot())
+            : balance.durationPerOp();
+        if (duration == lastDuration) return;
         lastDuration = duration;
-        idle = reason;
-        lastEditable = editable;
-
-        final IKey copies;
-        if (balance == null) copies = IKey.lang("plannh.gui.node.throughput.unbalanced");
-        else if (idle != null) copies = IKey.lang(idle.key);
-        else copies = IKey.comp(IKey.lang(LANG + "copies_needed"), TooltipBuilder.multiple(operations));
-        final IWidget count = editable ? countField()
-            : new FlowchartTextWidget(copies, parent).name("node.info.copies");
 
         lines.removeAll();
-
-        // the copy count or the idle reason, then the craft time. `writeTooltip` writes the details of both. The row
-        // has the height of `CopyCountField` in every mode, so the node doesn't grow when the count turns into a field
         row = FlowchartFlow.row(parent)
             .name("throughput")
             .fullWidth()
-            .height(CopyCountField.HEIGHT)
-            .crossAxisAlignment(Alignment.CrossAxis.CENTER)
-            .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN)
-            .childPadding(2)
+            .coverChildrenHeight()
+            .mainAxisAlignment(Alignment.MainAxis.END)
             .tooltipBuilder(this::writeTooltip)
-            .child(count)
             .child(
                 new FlowchartTextWidget(IKey.lang(LANG + "duration", GuiHelper.formatDuration(duration)), parent)
                     .name("node.info.duration")
@@ -148,25 +119,37 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
         scheduleResize();
     }
 
-    /**
-     * The copies line is a field when the balance is off, or when the target of the machine is {@link Pin#FIXED_COPIES}
-     * and {@link NodeWidget#balanceMode} honours that pin.
-     */
-    private boolean isCountEditable() {
-        final BalanceMode mode = parent.balanceMode();
-        final Set<Pin> honoured = mode.pins();
-        final MachineConfig config = parent.getData()
-            .getMachineConfig();
-        return mode == BalanceMode.NONE || (config.isCopiesTargeted() && honoured.contains(Pin.FIXED_COPIES));
-    }
+    private void writeTooltip(final RichTooltip tooltip) {
+        final Node node = parent.getData();
+        final Balancer.NodeBalance balance = parent.balance();
+        final boolean balanced = balance != null && balance.durationPerOp() > 0;
+        final RateUnit unit = rateUnit();
+        final EffectResult effect = parent.effectSnapshot();
+        final int ticks = balanced ? balance.durationPerOp() : durationTicks(node, effect);
 
-    private IWidget countField() {
-        return FlowchartFlow.row(parent)
-            .name("node.info.copies")
-            .coverChildren()
-            .crossAxisAlignment(Alignment.CrossAxis.CENTER)
-            .child(new FlowchartTextWidget(IKey.lang("plannh.gui.node.throughput.copies_pinned"), parent))
-            .child(new CopyCountField(parent));
+        final TooltipBuilder out = TooltipBuilder.create(tooltip);
+        if (balance != null && balance.operations() <= 0) writeIdle(out, readIdle(node));
+
+        if (ticks > 0) out.duration(RecipePropertyAPI.DURATION_TICKS.displayName(), ticks, unit, GuiHelper.shiftHeld());
+        else out.langRow(LANG + "unbalanced");
+
+        out.group(
+            "plannh.summary.title.outputs",
+            rows -> { if (balanced) ports(rows, node.getOutputs(), balance.effectiveOutputs(), ticks, unit); });
+        out.group(
+            "plannh.summary.title.inputs",
+            rows -> { if (balanced) ports(rows, node.getInputs(), balance.effectiveInputs(), ticks, unit); });
+        out.group("plannh.summary.title.properties", rows -> properties(rows, node, effect));
+
+        writeTarget(out);
+
+        // Shift trades the hint that says what shift does for the thing it does, which is the only
+        // reason to have a hint.
+        if (GuiHelper.shiftHeld()) writeSettings(out);
+        else out.separator()
+            .langRow(LANG + "shift_hint");
+
+        out.flush();
     }
 
     /** Return the reason that this machine has 0 operations after the last balance. */
@@ -197,39 +180,6 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
             if (rates.rate(output) > 0) return Idle.NOT_NEEDED;
         }
         return Idle.NO_RATE;
-    }
-
-    private void writeTooltip(final RichTooltip tooltip) {
-        final Node node = parent.getData();
-        final Balancer.NodeBalance balance = parent.balance();
-        final boolean balanced = balance != null && balance.durationPerOp() > 0;
-        final RateUnit unit = rateUnit();
-        final EffectResult effect = parent.effectSnapshot();
-        final int ticks = balanced ? balance.durationPerOp() : durationTicks(node, effect);
-
-        final TooltipBuilder out = TooltipBuilder.create(tooltip);
-        if (idle != null) writeIdle(out, idle);
-
-        if (ticks > 0) out.duration(RecipePropertyAPI.DURATION_TICKS.displayName(), ticks, unit, GuiHelper.shiftHeld());
-        else out.langRow(LANG + "unbalanced");
-
-        out.group(
-            "plannh.summary.title.outputs",
-            rows -> { if (balanced) ports(rows, node.getOutputs(), balance.effectiveOutputs(), ticks, unit); });
-        out.group(
-            "plannh.summary.title.inputs",
-            rows -> { if (balanced) ports(rows, node.getInputs(), balance.effectiveInputs(), ticks, unit); });
-        out.group("plannh.summary.title.properties", rows -> properties(rows, node, effect));
-
-        writeTarget(out);
-
-        // Shift trades the hint that says what shift does for the thing it does, which is the only
-        // reason to have a hint.
-        if (GuiHelper.shiftHeld()) writeSettings(out);
-        else out.separator()
-            .langRow(LANG + "shift_hint");
-
-        out.flush();
     }
 
     /** Write what the state of {@code reason} means, then what the player can change. */
@@ -361,8 +311,7 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
     }
 
     /**
-     * Each constant is a reason for 0 operations after a balance. The lang file has a row label and two tooltip rows
-     * for each constant.
+     * Each constant is a reason for 0 operations after a balance. The lang file has two tooltip rows for each constant.
      */
     private enum Idle {
 

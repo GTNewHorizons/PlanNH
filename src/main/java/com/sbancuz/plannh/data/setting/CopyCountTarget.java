@@ -23,7 +23,7 @@ public final class CopyCountTarget implements TargetKind {
 
     private static final String LANG = "plannh.gui.node.target.";
 
-    private static final int MIN = 1;
+    public static final int MIN = 1;
     public static final int MAX = 4096;
 
     /** A copy is wired in or absent, so there is no count below one. */

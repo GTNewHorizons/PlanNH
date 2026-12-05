@@ -29,7 +29,7 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
         .build();
     private static final int PENCIL_SIZE = 9;
     private static final int PENCIL_GAP = 2;
-    protected static final int PENCIL_SPACE = PENCIL_GAP + PENCIL_SIZE;
+    private static final int PENCIL_SPACE = PENCIL_GAP + PENCIL_SIZE;
 
     protected final FlowchartWidget<?, ?> parent;
     protected final GuiHelper.DoubleClickDetector doubleClick = new GuiHelper.DoubleClickDetector();
@@ -74,7 +74,7 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
         PENCIL_TEXTURE.draw(context, pencilX, pencilY, PENCIL_SIZE, PENCIL_SIZE, theme);
     }
 
-    protected String firstLine() {
+    private String firstLine() {
         final List<String> lines = handler.getText();
         return lines.isEmpty() ? "" : lines.getFirst();
     }

@@ -13,6 +13,8 @@ import javax.annotation.Nullable;
 
 import net.minecraft.util.StatCollector;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
@@ -34,6 +36,7 @@ import com.sbancuz.plannh.data.flowchart.balancer.BalanceMode;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.data.flowchart.balancer.Pin;
 import com.sbancuz.plannh.gui.CanvasWidget;
+import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.CloseButtonWidget;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
@@ -182,7 +185,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
     /**
      * Return the cycle button for the target of the machine. The player types a {@link Pin#FIXED_COPIES} count in the
-     * copies line, and a {@link Pin#TARGET_RATE} rate in the port popup of an output.
+     * {@link CopiesPanel} of the button, and a {@link Pin#TARGET_RATE} rate in the port popup of an output.
      */
     private CycleButtonWidget targetSelector() {
         final IDrawable none = new DynamicDrawable(
@@ -192,9 +195,9 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             Pin.class,
             () -> data.getMachineConfig()
                 .getTargetKind(),
-            this::selectTarget);
+            clicked -> selectNextTarget());
 
-        return new CycleButtonWidget().size(FOLD_BUTTON)
+        return new TargetSelector().size(FOLD_BUTTON)
             .name("target.selector")
             .value(held)
             .stateOverlay(Pin.NONE, none)
@@ -204,19 +207,11 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .tooltipAutoUpdate(true);
     }
 
-    /**
-     * Step the target of the machine one pin toward {@code clicked}, past the pins that the player can't pick in
-     * {@link #balanceMode}.
-     */
-    private void selectTarget(final Pin clicked) {
+    private void selectNextTarget() {
         final MachineConfig config = data.getMachineConfig();
         final Pin held = config.getTargetKind();
         final List<Pin> pickable = pickablePins();
-
-        // `CycleButtonWidget` moves one constant forward on a left click and one constant back on a right click
-        final boolean forward = Math.floorMod(clicked.ordinal() - held.ordinal(), Pin.VALUES.length) == 1;
-        final int from = pickable.indexOf(held);
-        final Pin next = pickable.get(Math.floorMod(from + (forward ? 1 : -1), pickable.size()));
+        final Pin next = pickable.get((pickable.indexOf(held) + 1) % pickable.size());
         if (next != held) commitEdit(() -> config.setTargetKind(next));
     }
 
@@ -362,5 +357,15 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .getTargetKind();
         return targetKind == Pin.TARGET_RATE && balanceMode().pins()
             .contains(Pin.TARGET_RATE);
+    }
+
+    private final class TargetSelector extends CycleButtonWidget {
+
+        @Override
+        public @NotNull Result onMousePressed(final int mouseButton) {
+            if (mouseButton != 1) return super.onMousePressed(mouseButton);
+            ((FlowchartScreen) getScreen()).togglePicker(this, () -> new CopiesPanel(NodeWidget.this));
+            return Result.SUCCESS;
+        }
     }
 }
