@@ -70,7 +70,7 @@ public final class PortPanel extends Flow implements PickerContent {
 
         labelWidth = widestText(List.of(CHANCE_KEY, TARGET_KEY));
         final List<String> sideKeys = new ArrayList<>(List.of(PERCENT_KEY));
-        for (final RateUnit unit : RateUnit.VALUES) sideKeys.add(unit.suffixKey());
+        for (final RateUnit unit : RateUnit.VALUES) sideKeys.add(unit.suffixKey);
         sideWidth = widestText(sideKeys);
 
         int width = labelWidth + FIELD_WIDTH + sideWidth + 2 * GAP;
@@ -156,10 +156,7 @@ public final class PortPanel extends Flow implements PickerContent {
                 .flush())
             .tooltipAutoUpdate(true);
 
-        final IKey unit = IKey.dynamicKey(
-            () -> IKey.lang(
-                summary.getRateUnit()
-                    .suffixKey()));
+        final IKey unit = IKey.dynamicKey(() -> IKey.lang(summary.getRateUnit().suffixKey));
         return fillRow(row, TARGET_KEY, field, unit);
     }
 

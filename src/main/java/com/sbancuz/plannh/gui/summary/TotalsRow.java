@@ -10,6 +10,7 @@ import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.TextWidget;
 import com.sbancuz.plannh.data.flowchart.Summary;
+import com.sbancuz.plannh.data.flowchart.balancer.Numerics;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
@@ -26,7 +27,7 @@ final class TotalsRow extends SummaryFlow {
         super(GuiAxis.X);
         final String ops = GuiHelper.formatCount(totals.operations());
         final String sec = String
-            .format(Locale.ROOT, "%.2f", (double) totals.durationTicks() / GuiHelper.TICKS_PER_SECOND);
+            .format(Locale.ROOT, "%.2f", (double) totals.durationTicks() / Numerics.TICKS_PER_SECOND);
         final IKey text = mode == Summary.Mode.THROUGHPUT ? IKey.lang("plannh.summary.totals.throughput", ops, sec)
             : IKey.lang("plannh.summary.totals.cycles", ops, totals.durationTicks(), sec);
         fullWidth().coverChildrenHeight(SummaryBody.LINE_H)

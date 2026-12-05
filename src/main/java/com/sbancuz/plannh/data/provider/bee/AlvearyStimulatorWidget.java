@@ -11,12 +11,12 @@ import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
-import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.setting.ItemChoiceWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -97,7 +97,7 @@ public final class AlvearyStimulatorWidget extends Flow {
                         IKey.lang("plannh.bees.mj_per_cycle", AlvearyStimulators.mjPerWorkCycle(cfg, ctx)));
                     out.langRows("plannh.gui.bees.board_drop", "plannh.gui.bees.board_reset");
 
-                    if (GuiHelper.shiftHeld()) {
+                    if (Interactable.hasShiftDown()) {
                         out.group(
                             "plannh.bees.calculation",
                             rows -> rows.langRows("plannh.gui.bees.board_powered", "plannh.gui.bees.board_caps"));

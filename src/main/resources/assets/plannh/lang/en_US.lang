@@ -521,6 +521,8 @@ plannh.gui.rate.day.suffix=/d
 ## GUI - Numbers
 ## How a count of something is written, beside the thing it counts
 plannh.gui.number.multiple=×%s
+plannh.gui.number.with_unit=%s%s
+plannh.gui.number.with_spaced_unit=%s %s
 
 ## Unsupported pack screen
 ## FML shows this screen at startup in place of the main menu, when a mod is older than PlanNH supports

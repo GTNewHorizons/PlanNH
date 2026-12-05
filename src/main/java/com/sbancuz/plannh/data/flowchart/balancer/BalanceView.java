@@ -119,7 +119,7 @@ public final class BalanceView {
             if (wired.contains(new PortRef(node.getId(), i, input))) continue;
             final double qty = effect.quantity(input, i, port);
             if (qty <= 0) continue;
-            final double rate = count * qty * GuiHelper.TICKS_PER_SECOND / (double) durTicks;
+            final double rate = count * qty * Numerics.TICKS_PER_SECOND / (double) durTicks;
             out.add(
                 new Boundary(
                     new PortRef(node.getId(), i, input),

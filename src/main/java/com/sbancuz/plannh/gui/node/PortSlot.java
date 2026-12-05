@@ -123,7 +123,7 @@ public final class PortSlot {
         final double perCycle = owner.perCycle(balance);
         if (perCycle <= 0) return null;
 
-        final String rate = GuiHelper.formatSlotRate(GuiHelper.rate(perCycle, balance.durationPerOp(), unit));
+        final String rate = GuiHelper.formatSlotRate(unit.convertCycleAmount(perCycle, balance.durationPerOp()));
         // NEI writes the amount of a fluid in liters: "144L"
         return StackInfo.isFluidDisplayItem(stack.item) ? rate + "L" : rate;
     }

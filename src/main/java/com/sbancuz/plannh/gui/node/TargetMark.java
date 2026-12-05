@@ -1,6 +1,5 @@
 package com.sbancuz.plannh.gui.node;
 
-import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import lombok.Getter;
@@ -11,13 +10,9 @@ import lombok.Getter;
  */
 public enum TargetMark {
 
-    /** The solve of the last edit is running. The number is the target. */
     PENDING(TooltipTheme.Role.IDENTITY, "plannh.gui.node.port.target.pending"),
-    /** The solved number is the target. A rate is the target of {@link RateTarget#binding}. */
     MET(TooltipTheme.Role.ACCENT, "plannh.gui.node.port.target.met"),
-    /** The output overshoots this target. The machine count for another target of the machine is higher. */
     OVERSHOT(TooltipTheme.Role.TUNABLE, "plannh.gui.node.port.target.overshot"),
-    /** The solved number differs from the target. The number is the solved number. */
     MISSED(TooltipTheme.Role.TUNABLE, "plannh.gui.node.port.target.missed");
 
     @Getter

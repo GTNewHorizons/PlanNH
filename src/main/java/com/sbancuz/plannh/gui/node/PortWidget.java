@@ -41,7 +41,6 @@ import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.FlowchartScreen;
-import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
@@ -301,7 +300,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         if (mark != null) out.row(TooltipTheme.key(mark.getRole(), StatCollector.translateToLocal(mark.getLangKey())));
 
         if (perCycle <= 0) return;
-        if (GuiHelper.shiftHeld()) {
+        if (Interactable.hasShiftDown()) {
             out.group("plannh.gui.node.port.per_unit", rows -> {
                 for (final RateUnit each : RateUnit.VALUES) {
                     final String text = rateText(perCycle, balance.durationPerOp(), each);
@@ -321,7 +320,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     private String rateText(final double perCycle, final int duration, final RateUnit unit) {
         return TooltipBuilder.rate(
             port.getType()
-                .formatAmount(GuiHelper.rate(perCycle, duration, unit)),
+                .formatAmount(unit.convertCycleAmount(perCycle, duration)),
             unit);
     }
 

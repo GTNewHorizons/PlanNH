@@ -6,6 +6,7 @@ import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -103,7 +104,7 @@ public final class FlowchartToolbar extends Flow {
         return leftButton(direction < 0 ? "graph.prev" : "graph.next", IKey.EMPTY, () -> {
             canvas.getContext()
                 .removeFocus();
-            if (!GuiHelper.shiftHeld()) cycleGraphs(canvas, direction);
+            if (!Interactable.hasShiftDown()) cycleGraphs(canvas, direction);
             else if (direction < 0) {
                 if (Plan.getInstance()
                     .getGraphs()
@@ -112,14 +113,14 @@ public final class FlowchartToolbar extends Flow {
                 deleteConfirmation.openPanel();
             } else addGraph(canvas);
         }).overlay(IKey.dynamicKey(() -> {
-            if (!GuiHelper.shiftHeld()) {
+            if (!Interactable.hasShiftDown()) {
                 return IKey.str(direction < 0 ? "<" : ">");
             }
             return IKey.str(direction < 0 ? "-" : "+")
                 .color(direction < 0 ? PlannhColors.NEGATIVE::getColor : PlannhColors.POSITIVE::getColor);
         }))
             .tooltipBuilder(tooltip -> {
-                final boolean shift = GuiHelper.shiftHeld();
+                final boolean shift = Interactable.hasShiftDown();
                 final String action = shift ? (direction < 0 ? "delete" : "add")
                     : (direction < 0 ? "previous" : "next");
                 tooltip.addLine(IKey.lang("plannh.gui.toolbar.graph." + action + ".title"));
@@ -344,7 +345,7 @@ public final class FlowchartToolbar extends Flow {
 
     private static Flow shareGroup(final CanvasWidget canvas) {
         final ButtonWidget<?> share = leftButton("share.link", GuiIcon.SHARE, () -> {
-            if (!GuiHelper.shiftHeld()) PlanAPI.shareGraph(canvas.getGraph());
+            if (!Interactable.hasShiftDown()) PlanAPI.shareGraph(canvas.getGraph());
             else if (PlanAPI.copyGuideNHToClipboard(canvas.getGraph())) {
                 PlanAPI.showMessage("plannh.share.guidenh_to_clipboard");
             }
@@ -355,7 +356,7 @@ public final class FlowchartToolbar extends Flow {
         shiftHint.style(TooltipTheme.Role.TUNABLE.code());
         share.tooltipAutoUpdate(true);
         share.tooltipBuilder(tooltip -> {
-            final boolean guideNH = GuiHelper.shiftHeld();
+            final boolean guideNH = Interactable.hasShiftDown();
             tooltip.addLine(
                 IKey.lang(guideNH ? "plannh.gui.toolbar.share.guidenh.title" : "plannh.gui.toolbar.share.title"));
             tooltip.addLine(shiftHint);

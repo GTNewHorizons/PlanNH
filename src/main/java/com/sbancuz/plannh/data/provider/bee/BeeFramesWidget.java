@@ -6,11 +6,11 @@ import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
-import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.setting.ItemChoiceWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -49,7 +49,7 @@ public final class BeeFramesWidget extends Flow {
                         if (frame == null) out.langRow("plannh.gui.bees.frame_empty");
                         out.langRow("plannh.gui.bees.frame_reset");
 
-                        if (GuiHelper.shiftHeld()) {
+                        if (Interactable.hasShiftDown()) {
                             out.group(
                                 "plannh.bees.calculation",
                                 rows -> rows

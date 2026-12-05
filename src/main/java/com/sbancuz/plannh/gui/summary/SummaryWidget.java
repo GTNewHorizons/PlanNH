@@ -190,7 +190,7 @@ public class SummaryWidget extends ParentWidget<SummaryWidget> implements IDragg
                     final boolean active = summary.getRateUnit() == unit;
                     out.marker(
                         active ? ">" : " ",
-                        IKey.lang("plannh.summary.rate." + unit.name)
+                        IKey.lang("plannh.summary.rate." + unit.noun)
                             .get(),
                         active);
                 }

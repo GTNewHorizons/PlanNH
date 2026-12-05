@@ -15,6 +15,7 @@ import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceView;
 import com.sbancuz.plannh.data.flowchart.balancer.ChoiceKey;
 import com.sbancuz.plannh.data.flowchart.balancer.Note;
+import com.sbancuz.plannh.data.flowchart.balancer.Numerics;
 import com.sbancuz.plannh.data.flowchart.balancer.alternatives.Alternatives;
 import com.sbancuz.plannh.data.properties.SummaryProperty;
 import com.sbancuz.plannh.gui.GuiHelper;
@@ -397,7 +398,7 @@ public final class Summary extends GraphData {
             if (nb == null) continue;
 
             final double scale = mode == Mode.THROUGHPUT
-                ? (double) GuiHelper.TICKS_PER_SECOND / Math.max(1, nb.durationPerOp())
+                ? (double) Numerics.TICKS_PER_SECOND / Math.max(1, nb.durationPerOp())
                 : (double) cycleTicks / Math.max(1, nb.durationPerOp());
             accumulate(node.getOutputs(), nb.effectiveOutputs(), scale, outputs);
             accumulate(node.getInputs(), nb.effectiveInputs(), scale, inputs);

@@ -4,6 +4,7 @@ import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -86,7 +87,7 @@ final class MeasureRow extends SummaryFlow {
                 }
 
                 if (rate) {
-                    if (GuiHelper.shiftHeld()) {
+                    if (Interactable.hasShiftDown()) {
                         out.group("plannh.gui.node.port.per_unit", rows -> {
                             for (final GuiHelper.RateUnit unit : GuiHelper.RateUnit.VALUES) {
                                 rows.entry(IKey.EMPTY, TooltipTheme.Role.RATE,

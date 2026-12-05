@@ -9,6 +9,7 @@ import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
@@ -86,7 +87,7 @@ public class ThroughputInfoWidget extends FlowchartFlow {
         final Graph graph = parent.getCanvas()
             .getGraph();
         final BalanceResult balance = graph.balance();
-        final boolean shift = GuiHelper.shiftHeld();
+        final boolean shift = Interactable.hasShiftDown();
         final RateUnit unit = rateUnit();
         if (balance == lastBalance && shift == lastShift && unit == lastUnit) return;
         lastBalance = balance;
@@ -116,7 +117,8 @@ public class ThroughputInfoWidget extends FlowchartFlow {
         final TooltipBuilder out = TooltipBuilder.create(tooltip);
         if (balance != null && balance.operations() <= 0) writeIdle(out, readIdle(node));
 
-        if (ticks > 0) out.duration(RecipePropertyAPI.DURATION_TICKS.displayName(), ticks, unit, GuiHelper.shiftHeld());
+        if (ticks > 0)
+            out.duration(RecipePropertyAPI.DURATION_TICKS.displayName(), ticks, unit, Interactable.hasShiftDown());
         else out.langRow(LANG + "unbalanced");
 
         out.group(
@@ -131,7 +133,7 @@ public class ThroughputInfoWidget extends FlowchartFlow {
 
         // Shift trades the hint that says what shift does for the thing it does, which is the only
         // reason to have a hint.
-        if (GuiHelper.shiftHeld()) writeSettings(out);
+        if (Interactable.hasShiftDown()) writeSettings(out);
         else out.separator()
             .langRow(LANG + "shift_hint");
 
@@ -256,7 +258,7 @@ public class ThroughputInfoWidget extends FlowchartFlow {
                 TooltipTheme.Role.RATE,
                 TooltipBuilder.rate(
                     port.getType()
-                        .formatAmount(GuiHelper.rate(rate, duration, unit)),
+                        .formatAmount(unit.convertCycleAmount(rate, duration)),
                     unit));
         }
     }
