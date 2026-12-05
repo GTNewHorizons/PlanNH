@@ -2,6 +2,8 @@ package com.sbancuz.plannh.gui.group;
 
 import java.util.UUID;
 
+import net.minecraft.util.StatCollector;
+
 import org.jetbrains.annotations.Nullable;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -151,9 +153,11 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
         return new TextWidget<>(IKey.dynamic(() -> {
             final double load = copyLoad();
             if (load <= 0) return "";
-            final String used = "×" + GuiHelper.formatCount(load);
-            return used + " / "
-                + (data.getMachineCapacity() > 0 ? Integer.toString(data.getMachineCapacity()) : "\u221e");
+            final int capacity = data.getMachineCapacity();
+            final String limit = capacity > 0 ? Integer.toString(capacity)
+                : StatCollector.translateToLocal("plannh.gui.group.load.unlimited");
+            return StatCollector
+                .translateToLocalFormatted("plannh.gui.group.load.label", GuiHelper.formatCount(load), limit);
         })).name("group.load")
             .widgetTheme(PlannhThemes.TEXT)
             .textAlign(Alignment.CenterRight)

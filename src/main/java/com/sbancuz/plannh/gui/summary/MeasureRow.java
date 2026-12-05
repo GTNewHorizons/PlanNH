@@ -1,5 +1,7 @@
 package com.sbancuz.plannh.gui.summary;
 
+import java.util.function.UnaryOperator;
+
 import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.GuiAxis;
@@ -26,14 +28,14 @@ final class MeasureRow extends SummaryFlow {
 
     private static final float NAME_RATIO = 2 / 3f;
 
-    MeasureRow(final Summary.Line.Measure<?> measure, final String suffix, final double scale,
+    MeasureRow(final Summary.Line.Measure<?> measure, final UnaryOperator<String> amountFormat, final double scale,
         final Summary.Section section, final Summary.Mode mode) {
         super(GuiAxis.X);
         name("summary.measure");
 
         final String raw = measure.displayAmount(measure.amount() * scale);
-        final String displaySuffix = section == Summary.Section.PROPERTIES ? "" : suffix;
-        final String amount = raw.isEmpty() ? "" : raw + displaySuffix;
+        final boolean hasUnit = !(raw.isEmpty() || section == Summary.Section.PROPERTIES);
+        final String amount = hasUnit ? amountFormat.apply(raw) : raw;
         final boolean resourceRow = section == Summary.Section.OUTPUTS || section == Summary.Section.INPUTS;
         final boolean rate = resourceRow && mode == Summary.Mode.THROUGHPUT;
         final ItemStack stack = switch (measure.resource()) {

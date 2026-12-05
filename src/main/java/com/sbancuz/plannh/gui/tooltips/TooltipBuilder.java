@@ -2,7 +2,6 @@ package com.sbancuz.plannh.gui.tooltips;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
 
@@ -183,7 +182,8 @@ public final class TooltipBuilder {
 
     public TooltipBuilder duration(final String label, final int ticks, final RateUnit unit, final boolean allUnits) {
         final double seconds = ticks / (double) Numerics.TICKS_PER_SECOND;
-        final String inTicks = !allUnits && unit.isDurationUnit ? formatInUnit(seconds, RateUnit.TICKS) : null;
+        final String inTicks = !allUnits && unit.isDurationUnit ? GuiHelper.formatInUnit(seconds, RateUnit.TICKS)
+            : null;
         return entry(label, TooltipTheme.Role.IDENTITY, durationValue(seconds, unit, allUnits), inTicks);
     }
 
@@ -201,27 +201,20 @@ public final class TooltipBuilder {
     }
 
     private static String durationValue(final double seconds, final RateUnit unit, final boolean allUnits) {
-        if (!allUnits) return formatInUnit(seconds, unit);
+        if (!allUnits) return GuiHelper.formatInUnit(seconds, unit);
 
         final StringJoiner all = new StringJoiner(", ");
         for (final RateUnit each : RateUnit.VALUES) {
-            if (each.isDurationUnit) all.add(formatInUnit(seconds, each));
+            if (each.isDurationUnit) all.add(GuiHelper.formatInUnit(seconds, each));
         }
-        return all.add(formatInUnit(seconds, RateUnit.TICKS))
+        return all.add(GuiHelper.formatInUnit(seconds, RateUnit.TICKS))
             .toString();
     }
 
-    private static String formatInUnit(final double seconds, final RateUnit unit) {
-        final String amount = String.format(Locale.ROOT, "%.2f", seconds / unit.secondsPerUnit);
-        final String symbol = StatCollector.translateToLocal(unit.langKey);
-        return StatCollector
-            .translateToLocalFormatted(GuiHelper.WITH_SPACED_UNIT_KEY, GuiHelper.trimTrailingZeros(amount), symbol);
-    }
-
     /**
-     * Hands the rows to the tooltip. Called once per build, on the builder {@link #create} made, after
-     * the content is written - which is every time, {@link RichTooltip} starting from scratch on a
-     * hover.
+     * Write the rows to the tooltip of {@link #create}, and clear the rows.
+     *
+     * @throws IllegalStateException when {@link #nest} made the builder
      */
     public void flush() {
         if (target == null) throw new IllegalStateException("only the root builder writes to a tooltip");

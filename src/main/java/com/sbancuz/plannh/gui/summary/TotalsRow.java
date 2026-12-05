@@ -1,7 +1,5 @@
 package com.sbancuz.plannh.gui.summary;
 
-import java.util.Locale;
-
 import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.GuiAxis;
@@ -16,20 +14,17 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
-/**
- * The selected recipes' totals: combined workload plus the time one full cycle takes. The model only
- * supplies the numbers; the sentence is built and localized here, in the panel, in the shape
- * the current mode wants (cycles: "Time: 240t (12.0s/cycle)", throughput: "Cycle: 12.0s").
- */
+/** {@code TotalsRow} has the combined workload of the selected recipes and the duration of one cycle. */
 final class TotalsRow extends SummaryFlow {
 
     TotalsRow(final Summary.Line.Totals totals, final Summary.Mode mode) {
         super(GuiAxis.X);
         final String ops = GuiHelper.formatCount(totals.operations());
-        final String sec = String
-            .format(Locale.ROOT, "%.2f", (double) totals.durationTicks() / Numerics.TICKS_PER_SECOND);
-        final IKey text = mode == Summary.Mode.THROUGHPUT ? IKey.lang("plannh.summary.totals.throughput", ops, sec)
-            : IKey.lang("plannh.summary.totals.cycles", ops, totals.durationTicks(), sec);
+        final String cycle = GuiHelper.formatDuration(totals.durationTicks());
+        final double seconds = totals.durationTicks() / (double) Numerics.TICKS_PER_SECOND;
+        final String ticks = GuiHelper.formatInUnit(seconds, GuiHelper.RateUnit.TICKS);
+        final IKey text = mode == Summary.Mode.THROUGHPUT ? IKey.lang("plannh.summary.totals.throughput", ops, cycle)
+            : IKey.lang("plannh.summary.totals.cycles", ops, ticks, cycle);
         fullWidth().coverChildrenHeight(SummaryBody.LINE_H)
             .paddingLeft(SummaryBody.TEXT_X)
             .widgetTheme(PlannhThemes.ROW)

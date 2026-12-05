@@ -329,6 +329,8 @@ plannh.gui.group.machine_capacity=Maximum machines
 plannh.gui.group.capacity.increase=Increase maximum by 1
 plannh.gui.group.capacity.decrease=Decrease maximum by 1
 plannh.gui.group.load=Combined load
+plannh.gui.group.load.label=×%s / %s
+plannh.gui.group.load.unlimited=∞
 plannh.gui.group.load.unbalanced=No solved load yet
 
 ## GUI - Balancer
@@ -477,8 +479,8 @@ plannh.summary.scope.filter.action=Add to summary filter
 plannh.summary.scope.filter.remove=Remove from summary filter
 plannh.summary.scope.filter.ctrl_hint=Ctrl-click to add/remove this node/group.
 plannh.summary.scope.clear=Clear all summary filters
-plannh.summary.totals.cycles=Ops: %s Time: %d t (%ss/cycle)
-plannh.summary.totals.throughput=Ops: %s Cycle: %ss
+plannh.summary.totals.cycles=Ops: %s Time: %s (%s/cycle)
+plannh.summary.totals.throughput=Ops: %s Cycle: %s
 plannh.summary.help.zoom=[Scroll] zoom
 plannh.summary.help.move=[LMB drag] move node
 plannh.summary.help.nei=[%s/%s] open NEI
@@ -522,7 +524,6 @@ plannh.gui.rate.day.suffix=/d
 ## How a count of something is written, beside the thing it counts
 plannh.gui.number.multiple=×%s
 plannh.gui.number.with_unit=%s%s
-plannh.gui.number.with_spaced_unit=%s %s
 
 ## Unsupported pack screen
 ## FML shows this screen at startup in place of the main menu, when a mod is older than PlanNH supports

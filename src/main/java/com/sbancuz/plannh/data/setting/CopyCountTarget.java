@@ -6,7 +6,6 @@ import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
-import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -65,6 +64,6 @@ public final class CopyCountTarget implements TargetKind {
                 parent.getData()
                     .getId());
         if (balance == null || balance.operations() <= 0) return null;
-        return IKey.str("×" + GuiHelper.formatCount(balance.operations()));
+        return TooltipBuilder.multiple(balance.operations());
     }
 }

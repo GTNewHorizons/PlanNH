@@ -15,7 +15,6 @@ public final class GuiHelper {
     // billion is G
     private static final String SI_SUFFIXES = "kMGTPE";
     public static final String WITH_UNIT_KEY = "plannh.gui.number.with_unit";
-    public static final String WITH_SPACED_UNIT_KEY = "plannh.gui.number.with_spaced_unit";
     private static final double[] THOUSANDS = { 1, 1e3, 1e6, 1e9, 1e12, 1e15, 1e18 };
 
     private GuiHelper() {}
@@ -115,6 +114,11 @@ public final class GuiHelper {
     public static String formatDuration(final long ticks) {
         final RateUnit unit = pickDurationUnit(ticks);
         final double seconds = Math.max(0, ticks) / (double) Numerics.TICKS_PER_SECOND;
+        return formatInUnit(seconds, unit);
+    }
+
+    /** Format {@code seconds} in {@code unit} with up to two decimals, such as {@code 1.5h}. */
+    public static String formatInUnit(final double seconds, final RateUnit unit) {
         final String amount = trimTrailingZeros(String.format(Locale.ROOT, "%.2f", seconds / unit.secondsPerUnit));
         final String symbol = StatCollector.translateToLocal(unit.langKey);
         return StatCollector.translateToLocalFormatted(WITH_UNIT_KEY, amount, symbol);

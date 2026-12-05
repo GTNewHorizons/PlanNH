@@ -2,6 +2,7 @@ package com.sbancuz.plannh.gui.summary;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.UnaryOperator;
 
 import net.minecraft.util.StatCollector;
 
@@ -14,6 +15,7 @@ import com.sbancuz.plannh.data.flowchart.Summary.Line;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.nei.config.KeybindsConfig.Shortcut;
 
 /**
@@ -85,7 +87,7 @@ class SummaryBody extends SummaryFlow {
 
     private Widget<?> row(final Line<?> line, final SummaryWidget panel) {
         return switch (line) {
-            case Line.Measure<?> measure -> new MeasureRow(measure, rowSuffix(), amountScale(), section, rowsMode);
+            case Line.Measure<?> measure -> new MeasureRow(measure, rowAmountFormat(), amountScale(), section, rowsMode);
             case Line.Message message -> new TextRow(IKey.str(message.displayName()), message.note().severity());
             case Line.Text(String key, List<Shortcut> shortcuts) -> new TextRow(
                 IKey.lang(key, () -> keyNames(shortcuts)),
@@ -108,11 +110,10 @@ class SummaryBody extends SummaryFlow {
         return names;
     }
 
-    private String rowSuffix() {
-        if (!isRateSection() || rowsMode != Summary.Mode.THROUGHPUT) {
-            return " x";
-        }
-        return StatCollector.translateToLocal(rowsUnit.suffixKey);
+    private UnaryOperator<String> rowAmountFormat() {
+        final GuiHelper.RateUnit unit = rowsUnit;
+        if (isRateSection() && rowsMode == Summary.Mode.THROUGHPUT) return amount -> TooltipBuilder.rate(amount, unit);
+        return amount -> StatCollector.translateToLocalFormatted("plannh.gui.number.multiple", amount);
     }
 
     private boolean isRateSection() {
