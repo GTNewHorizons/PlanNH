@@ -115,7 +115,6 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                 .name("node.header.buttons")
                 .coverChildren()
                 .childPadding(2)
-                .child(new SummaryFilterButton(this).size(FOLD_BUTTON))
                 .child(new CloseButtonWidget(this)));
         mainColumn.child(topRow);
         mainColumn.child(recipeAreaWidget);
@@ -140,7 +139,8 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                     .childPadding(4)
                     .child(propertiesFold)
                     .child(targetSelector())
-                    .child(settingsFold))
+                    .child(settingsFold)
+                    .child(new SummaryFilterButton(this).size(FOLD_BUTTON)))
                 .child(new ExtractorWidget(this));
             mainColumn.child(optionRow);
             mainColumn.child(new ThroughputInfoWidget(this));
