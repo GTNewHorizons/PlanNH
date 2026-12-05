@@ -95,7 +95,7 @@ public final class ExtractorWidget extends ItemWidget<ExtractorWidget> {
             screen.togglePicker(this, () -> new CopiesPanel(node, choices.get()));
             return true;
         });
-        scrollHandler(this::scrollCopies);
+        onMouseScrolled((direction, _) -> scrollCopies(direction.modifier));
         tooltipBuilder(this::writeTooltip);
     }
 

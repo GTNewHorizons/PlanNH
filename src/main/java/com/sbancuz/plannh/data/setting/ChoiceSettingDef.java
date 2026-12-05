@@ -142,8 +142,9 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                 () -> (ItemStack) cfg.value(this, ctx),
                 this::acceptsItem,
                 stack -> {
-                    if (counted) stack.stackSize = Math
-                        .clamp(stack.stackSize, Math.max(1, minimumCount(cfg, ctx)), maximumCount(cfg, ctx));
+                    final int min = Math.max(1, minimumCount(cfg, ctx));
+                    if (counted)
+                        stack.stackSize = Math.clamp(stack.stackSize, min, Math.max(min, maximumCount(cfg, ctx)));
                     cfg.set(this, type.cast(stack));
                 },
                 edit).picker(
@@ -160,12 +161,7 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                                 cfg.isExplicit(this) ? "plannh.settings.choice_manual" : "plannh.settings.choice_auto")
                             .flush());
 
-            if (counted) widget.scrollHandler(direction -> {
-                final int current = count(cfg, ctx);
-                final int next = Math.clamp(current + direction, minimumCount(cfg, ctx), maximumCount(cfg, ctx));
-                if (next != current) edit.accept(() -> setCount(cfg, ctx, next));
-                return true;
-            })
+            if (counted) widget.countScroll(cfg, ctx)
                 .tooltipBuilder(
                     tooltip -> TooltipBuilder.create(tooltip)
                         .langRow("plannh.settings.item_count_scroll")

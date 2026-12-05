@@ -1,6 +1,7 @@
 package com.sbancuz.plannh.gui.setting;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -10,22 +11,28 @@ import java.util.function.Supplier;
 
 import net.minecraft.item.ItemStack;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerGhostIngredientSlot;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerIngredientProvider;
 import com.cleanroommc.modularui.screen.RichTooltip;
+import com.sbancuz.plannh.data.MachineConfig;
+import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
 import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
 import com.sbancuz.plannh.gui.common.ItemWidget;
 import com.sbancuz.plannh.gui.common.MiddleClickReset;
+import com.sbancuz.plannh.gui.common.ScrollPreview;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 /** Client-only item selection: NEI drops edit the plan, never an inventory or server-side slot. */
 public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
     implements RecipeViewerGhostIngredientSlot<ItemStack>, RecipeViewerIngredientProvider, MiddleClickReset {
 
+    private final ChoiceSettingDef<?> anchor;
     private final Predicate<ItemStack> accepts;
     private final Consumer<ItemStack> select;
     private final Consumer<Runnable> edit;
@@ -35,6 +42,7 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
     private String hint = "plannh.settings.item_drop_hint";
     private BiConsumer<RichTooltip, ItemStack> pickerTooltip;
     private final IntUnaryOperator selectionCount;
+    private @Nullable ScrollPreview countPreview;
 
     /**
      * A slot with the item of {@code selection}. A selected item gets a count in the range of {@code anchor}, or 1 when
@@ -43,12 +51,13 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
     public ItemChoiceWidget(final ChoiceSettingDef<?> anchor, final Supplier<ItemStack> selection,
         final Predicate<ItemStack> accepts, final Consumer<ItemStack> select, final Consumer<Runnable> edit) {
         super(selection);
+        this.anchor = anchor;
         this.accepts = accepts;
         this.select = select;
         this.edit = edit;
-        selectionCount = count -> anchor.isCounted()
-            ? Math.clamp(count, Math.max(1, anchor.getMinCount()), anchor.getMaxCount())
-            : 1;
+        final int minCount = Math.max(1, anchor.getMinCount());
+        final int maxCount = Math.max(minCount, anchor.getMaxCount());
+        selectionCount = count -> anchor.isCounted() ? Math.clamp(count, minCount, maxCount) : 1;
         name("settings.item_choice");
         size(GuiLayout.SLOT).padding(1)
             .background(GuiTextures.SLOT_ITEM)
@@ -71,6 +80,49 @@ public final class ItemChoiceWidget extends ItemWidget<ItemChoiceWidget>
         this.explicit = explicit;
         this.resetAction = resetAction;
         return this;
+    }
+
+    /**
+     * Step the count of the selected item with the mouse wheel. Until the player stops scrolling, {@link #readItem}
+     * returns the item with the count of the last step. Then {@link ScrollPreview} passes the count to one plan edit.
+     */
+    public ItemChoiceWidget countScroll(final MachineConfig cfg, final RecipeContext ctx) {
+        final ScrollPreview preview = new ScrollPreview(count -> edit.accept(() -> anchor.setCount(cfg, ctx, count)));
+        countPreview = preview;
+        return onMouseScrolled((direction, _) -> {
+            if (getShownItem() == null) return false;
+            final int current = preview.getValue()
+                .orElse(anchor.count(cfg, ctx));
+            final int min = anchor.minimumCount(cfg, ctx);
+            final int max = Math.max(min, anchor.maximumCount(cfg, ctx));
+            final int next = Math.clamp(current + direction.modifier, min, max);
+            if (next != current) preview.preview(next);
+            return true;
+        });
+    }
+
+    @Override
+    public @Nullable ItemStack readItem() {
+        final ItemStack item = super.readItem();
+        if (countPreview == null || item == null) return item;
+        final OptionalInt preview = countPreview.getValue();
+        if (preview.isEmpty()) return item;
+
+        final ItemStack previewed = item.copy();
+        previewed.stackSize = preview.getAsInt();
+        return previewed;
+    }
+
+    @Override
+    public void onUpdate() {
+        if (countPreview != null) countPreview.commitIfDue();
+        super.onUpdate();
+    }
+
+    @Override
+    public void dispose() {
+        if (countPreview != null) countPreview.commitNow();
+        super.dispose();
     }
 
     public ItemChoiceWidget pickerTooltip(final BiConsumer<RichTooltip, ItemStack> tooltip) {
