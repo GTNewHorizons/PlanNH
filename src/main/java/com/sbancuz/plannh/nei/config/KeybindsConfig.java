@@ -15,6 +15,7 @@ public final class KeybindsConfig {
     public static final String REDO_KEY = "plannh.redo";
     public static final String REDO_ALT_KEY = "plannh.redo_alt";
     public static final String COVERED_ARROWS_KEY = "plannh.covered_arrows";
+    public static final String PORT_DISPLAY_KEY = "plannh.port_display";
 
     private KeybindsConfig() {}
 
@@ -23,6 +24,11 @@ public final class KeybindsConfig {
         API.addKeyBind(REDO_KEY, Keyboard.KEY_Z);
         API.addKeyBind(REDO_ALT_KEY, Keyboard.KEY_Y);
         API.addKeyBind(COVERED_ARROWS_KEY, Keyboard.KEY_H);
+        API.addKeyBind(PORT_DISPLAY_KEY, Keyboard.KEY_T);
+    }
+
+    public static boolean isPortDisplayToggle(final int eventKeyCode) {
+        return matches(eventKeyCode, KeyManager.getKeyCode(PORT_DISPLAY_KEY), false);
     }
 
     public static boolean isUndo(final int eventKeyCode) {
@@ -74,6 +80,10 @@ public final class KeybindsConfig {
 
     public static String coveredArrowsName() {
         return shortcutName(COVERED_ARROWS_KEY, 0);
+    }
+
+    public static String portDisplayName() {
+        return shortcutName(PORT_DISPLAY_KEY, NEIKeyboardUtils.CTRL_HASH);
     }
 
     private static String shortcutName(final String ident, final int modifiers) {

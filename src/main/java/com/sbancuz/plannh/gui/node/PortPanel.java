@@ -36,9 +36,9 @@ import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
  */
 public final class PortPanel extends Flow implements PickerContent {
 
-    private static final int ROW_HEIGHT = 14;
-    private static final int FIELD_WIDTH = 56;
-    private static final int GAP = 4;
+    public static final int ROW_HEIGHT = 14;
+    public static final int FIELD_WIDTH = 56;
+    public static final int GAP = 4;
     private static final double PERCENT = 100;
     private static final String CHANCE_KEY = "plannh.gui.node.port.chance";
     private static final String TARGET_KEY = "plannh.gui.node.port.target";
