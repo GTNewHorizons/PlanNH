@@ -104,8 +104,7 @@ public final class CellPort extends Port<LongItemStack> {
     }
 
     private void convertUnits(final long unitsPerCell) {
-        final long amount = Math.multiplyExact(getAmount(), unitsPerCell / getAmountPerUnit());
-        getValue().amount = amount;
+        getValue().amount = Math.multiplyExact(getAmount(), unitsPerCell / getAmountPerUnit());
         setAmountPerUnit(unitsPerCell);
     }
 

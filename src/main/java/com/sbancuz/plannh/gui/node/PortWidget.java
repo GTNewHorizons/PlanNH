@@ -38,6 +38,7 @@ import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
+import com.sbancuz.plannh.data.flowchart.balancer.Numerics;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.FlowchartScreen;
@@ -274,6 +275,14 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
         out.separator();
         if (perCycle > 0) out.entry("rate", TooltipTheme.RATE, rateText(perCycle, balance.durationPerOp(), unit));
+        if (perCycle > 0 && port instanceof CellPort cells && !cells.isEmpty()) {
+            final double cellsPerSecond = perCycle * Numerics.TICKS_PER_SECOND / balance.durationPerOp();
+            final double tanks = cellsPerSecond / CellForm.TANK_CELLS_PER_SECOND;
+            final IKey load = PORT
+                .lang("tank_load.cells", GuiHelper.formatCount(cellsPerSecond), CellForm.TANK_CELLS_PER_SECOND);
+            out.entry("tank_load", tanks > 1 ? TooltipTheme.CAUTION : TooltipTheme.RATE, load);
+            if (tanks > 1) out.line(TooltipTheme.CAUTION, PORT.lang("tank_load.tanks", (long) Math.ceil(tanks)));
+        }
         final float chance = (float) effect.multiplier(input, portIndex);
         out.entry(
             input ? "chance.consume" : "chance.produce",

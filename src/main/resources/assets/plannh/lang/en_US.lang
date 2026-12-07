@@ -320,6 +320,9 @@ plannh.gui.node.badge.tier=%s%s§r
 plannh.gui.node.badge.power=%s %sA
 plannh.gui.node.port.configure_hint=Right-click: configure
 plannh.gui.node.port.empty_cells=Cells that a tank fills with or empties of %s
+plannh.gui.node.port.tank_load=Tank load
+plannh.gui.node.port.tank_load.cells=%s of %s cells/s
+plannh.gui.node.port.tank_load.tanks=Needs %s tanks
 
 ## GUI - Node balancer target
 ## Target selector button, beside the other fold toggles
@@ -512,6 +515,7 @@ plannh.summary.title.inputs=Inputs
 plannh.summary.title.choices=Choices
 plannh.summary.title.properties=Properties
 plannh.summary.title.machine_counts=Machine Counts
+plannh.summary.cell_tank=Cell tank (%s)
 plannh.summary.title.messages=Solver Messages
 plannh.summary.title.help=Help
 plannh.summary.sections.hint=Show or hide sections
