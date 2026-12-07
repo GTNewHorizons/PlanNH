@@ -45,6 +45,7 @@ public final class RecipePropertyAPI {
         .amountFormatter(GuiHelper::formatRate)
         .amountExtractor(value -> value.amount)
         .amountUpdater((value, newAmount) -> value.amount = newAmount)
+        .choiceParser((value, choice) -> new LongItemStack(choice.copy(), value.amount))
         .connectionChecker(RecipePropertyAPI::itemPortsMatch)
         .hashCodeExtractor(
             value -> 31 * value.stack.getItem()
@@ -63,6 +64,10 @@ public final class RecipePropertyAPI {
         })
         .amountExtractor(value -> value.amount)
         .amountUpdater((value, newAmount) -> value.amount = newAmount)
+        .choiceParser((value, choice) -> {
+            final FluidStack fluid = StackInfo.getFluid(choice);
+            return fluid == null ? null : new LongFluidStack(fluid.copy(), value.amount);
+        })
         .connectionChecker(RecipePropertyAPI::fluidPortsMatch)
         .hashCodeExtractor(
             value -> value.stack.getFluid()

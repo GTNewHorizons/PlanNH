@@ -14,6 +14,7 @@ import com.sbancuz.plannh.data.flowchart.resource.LongFluidStack;
 import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.properties.ResourceProperty;
 import com.sbancuz.plannh.gui.PlannhColors;
+import com.sbancuz.plannh.mixins.PositionedStackAccessor;
 
 import codechicken.nei.PositionedStack;
 import codechicken.nei.item.ItemFluidDisplay;
@@ -48,6 +49,25 @@ public class Port<T> {
 
     public long getAmount() {
         return type.extractAmount(value);
+    }
+
+    public List<ItemStack> listAlternatives(final int stackIndex) {
+        return List.of(allStacks.get(stackIndex).items);
+    }
+
+    /** Show this port as {@code choice}. The {@code choice} is one of {@link #listAlternatives}. */
+    public void pick(final ItemStack choice) {
+        final T picked = type.getChoiceParser()
+            .apply(value, choice);
+        if (picked == null) return;
+
+        value = picked;
+        for (final PositionedStack stack : allStacks) {
+            final PositionedStackAccessor accessor = (PositionedStackAccessor) stack;
+            accessor.setPermutated(true);
+            stack.setPermutationToRender(choice);
+            accessor.setPermutated(false);
+        }
     }
 
     public String getDisplayName() {

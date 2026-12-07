@@ -8,7 +8,6 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
 
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
@@ -16,17 +15,12 @@ import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.effect.EffectResult;
-import com.sbancuz.plannh.data.flowchart.resource.LongFluidStack;
-import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.properties.RecipeProperty;
-import com.sbancuz.plannh.data.properties.ResourceProperty;
 import com.sbancuz.plannh.data.setting.Settings;
-import com.sbancuz.plannh.mixins.PositionedStackAccessor;
 
 import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.Recipe;
 import codechicken.nei.recipe.RecipeHandlerRef;
-import codechicken.nei.recipe.StackInfo;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -36,6 +30,7 @@ public class Node extends GraphData {
     public static final String TYPE = "node";
 
     private final Map<Integer, ItemStack> inputConfigurations = new HashMap<>();
+    private Map<Integer, ItemStack> outputConfigurations = new HashMap<>();
 
     // needed for coloring to be machine specific
     private final String machineName;
@@ -77,23 +72,27 @@ public class Node extends GraphData {
         availableProfiles = source.availableProfiles;
         handlerRef = source.handlerRef;
         source.inputConfigurations.forEach((index, stack) -> inputConfigurations.put(index, stack.copy()));
+        source.outputConfigurations.forEach((index, stack) -> outputConfigurations.put(index, stack.copy()));
     }
 
     /** Extracts only into a detached candidate; callers publish it after this completes. */
     private void readRecipe(final boolean restoreConfigurations) {
-        if (!restoreConfigurations) inputConfigurations.clear();
-        context = selectedProfile.getRecipeContext(handlerRef);
-        if (!restoreConfigurations) return;
-
-        inputConfigurations.keySet()
-            .removeIf(
-                index -> index < 0 || index >= context.inputs()
-                    .size()
-                    || context.inputs()
-                        .get(index)
-                        .getAllStacks()
-                        .getFirst().items.length <= 1);
-        inputConfigurations.forEach(this::setConfiguration);
+        if (!restoreConfigurations) {
+            inputConfigurations.clear();
+            outputConfigurations.clear();
+        }
+        final RecipeContext recipe = selectedProfile.getRecipeContext(handlerRef);
+        for (final boolean input : new boolean[] { true, false }) {
+            final List<Port<?>> ports = input ? recipe.inputs() : recipe.outputs();
+            final Map<Integer, ItemStack> configurations = input ? inputConfigurations : outputConfigurations;
+            configurations.keySet()
+                .removeIf(
+                    index -> index < 0 || index >= ports.size()
+                        || ports.get(index)
+                            .listAlternatives(0)
+                            .size() <= 1);
+        }
+        context = recipe.withPicks(inputConfigurations, outputConfigurations);
     }
 
     private void applyRecipe(final Node candidate) {
@@ -104,6 +103,7 @@ public class Node extends GraphData {
         selectedProfile = candidate.selectedProfile;
         inputConfigurations.clear();
         inputConfigurations.putAll(candidate.inputConfigurations);
+        outputConfigurations = candidate.outputConfigurations;
     }
 
     public boolean isAvailable() {
@@ -145,28 +145,23 @@ public class Node extends GraphData {
         return machineConfig.computeEffect(recipeContext());
     }
 
-    @SuppressWarnings("unchecked")
-    private void setConfiguration(int index, ItemStack itemStack) {
-        Port<?> port = context.inputs()
-            .get(index);
-        ResourceProperty<?> type = port.getType();
-        if (type == RecipePropertyAPI.ITEM) {
-            ((Port<LongItemStack>) port).setValue(new LongItemStack(itemStack.copy(), port.getAmount()));
-        }
+    /**
+     * Show port {@code index} as {@code itemStack}, and read the recipe again. The {@code itemStack} is one of
+     * {@link Port#listAlternatives}. When {@code itemStack} is {@code null}, NEI cycles the port through the
+     * alternatives.
+     *
+     * @throws IllegalStateException when the machine profile of this node is unavailable
+     */
+    public void configurePort(final boolean input, final int index, @Nullable final ItemStack itemStack) {
+        if (!isAvailable()) throw new IllegalStateException("Machine profile is unavailable");
+        final Node candidate = new Node(this);
+        final Map<Integer, ItemStack> configurations = input ? candidate.inputConfigurations
+            : candidate.outputConfigurations;
+        if (itemStack == null) configurations.remove(index);
+        else configurations.put(index, itemStack);
 
-        if (type == RecipePropertyAPI.FLUID) {
-            FluidStack fluid = StackInfo.getFluid(itemStack);
-            if (fluid == null) return;
-            ((Port<LongFluidStack>) port).setValue(new LongFluidStack(fluid.copy(), port.getAmount()));
-        }
-
-        port.getAllStacks()
-            .forEach(ps -> {
-                PositionedStackAccessor psa = (PositionedStackAccessor) ps;
-                psa.setPermutated(true);
-                ps.setPermutationToRender(itemStack);
-                psa.setPermutated(false);
-            });
+        candidate.readRecipe(true);
+        applyRecipe(candidate);
     }
 
     /** Selects an explicit picker entry, publishing the extracted recipe only after it succeeds. */
@@ -186,6 +181,8 @@ public class Node extends GraphData {
     public void init() {
         if (initialized) return;
         initialized = true;
+        // graphs saved before output picks don't have `outputConfigurations`
+        if (outputConfigurations == null) outputConfigurations = new HashMap<>();
         context = RecipeContext.builder()
             .build();
         availableProfiles = List.of();

@@ -3,6 +3,7 @@ package com.sbancuz.plannh.data.flowchart;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -227,6 +228,17 @@ public class Graph {
 
     public void removeEdge(final UUID id) {
         edges.remove(id);
+        bumpVersion();
+    }
+
+    /** Remove each edge on a port of node {@code nodeId} on side {@code input} whose index passes {@code isRemoved}. */
+    public void removeEdges(final UUID nodeId, final boolean input, final IntPredicate isRemoved) {
+        edges.values()
+            .removeIf(edge -> {
+                final UUID end = input ? edge.getTargetNodeId() : edge.getSourceNodeId();
+                final int index = input ? edge.getTargetInputItemIndex() : edge.getSourceOutputItemIndex();
+                return end.equals(nodeId) && isRemoved.test(index);
+            });
         bumpVersion();
     }
 }

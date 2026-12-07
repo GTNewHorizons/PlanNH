@@ -7,6 +7,8 @@ import java.util.Map;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.item.ItemStack;
+
 import org.jetbrains.annotations.Contract;
 
 import com.sbancuz.plannh.data.flowchart.Port;
@@ -39,6 +41,21 @@ public final class RecipeContext {
 
     public List<Port<?>> outputs() {
         return outputs;
+    }
+
+    /**
+     * Return a context of the ports of a node after the picks. {@code inputPicks} and {@code outputPicks} map the index
+     * of a port to the choice of {@link Port#pick}.
+     */
+    public RecipeContext withPicks(final Map<Integer, ItemStack> inputPicks,
+        final Map<Integer, ItemStack> outputPicks) {
+        inputPicks.forEach(
+            (index, choice) -> inputs.get(index)
+                .pick(choice));
+        outputPicks.forEach(
+            (index, choice) -> outputs.get(index)
+                .pick(choice));
+        return this;
     }
 
     public <T> T get(final RecipeProperty<T> property) {

@@ -1,6 +1,5 @@
 package com.sbancuz.plannh.gui.node;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -9,7 +8,6 @@ import java.util.function.IntSupplier;
 
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -29,7 +27,6 @@ import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
-import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.effect.EffectResult;
 import com.sbancuz.plannh.data.flowchart.Edge;
 import com.sbancuz.plannh.data.flowchart.Graph;
@@ -37,8 +34,6 @@ import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
-import com.sbancuz.plannh.data.flowchart.resource.LongFluidStack;
-import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.FlowchartScreen;
@@ -58,7 +53,6 @@ import codechicken.nei.NEIClientUtils;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.GuiCraftingRecipe;
 import codechicken.nei.recipe.GuiUsageRecipe;
-import codechicken.nei.recipe.StackInfo;
 import it.unimi.dsi.fastutil.ints.IntIntPair;
 import lombok.Getter;
 
@@ -99,6 +93,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     @Getter
     private final PortSlot slot;
     private final Map<IntIntPair, PortWidget> siblingPortWidgets;
+    private final List<ItemStack> alternatives;
     private boolean inactiveDemand;
 
     /** The widget over stack {@code index.secondInt()} of port {@code index.firstInt()} of {@code parent}. */
@@ -120,6 +115,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         stack = port.getAllStacks()
             .get(index.secondInt());
         slot = new PortSlot(parent, this, stack);
+        alternatives = port.listAlternatives(index.secondInt());
 
         refreshInactiveState();
 
@@ -157,25 +153,20 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     }
 
     private void selectConfiguration(@Nullable final ItemStack itemStack) {
-        parent.commitEdit(() -> {
-            // an edge into this port can have an ingredient that the new configuration doesn't accept
-            final Graph graph = canvas.getGraph();
-            final List<UUID> removed = new ArrayList<>();
-            for (final Edge edge : graph.getEdges()
-                .values()) {
-                final boolean isIntoPort = edge.getTargetNodeId()
-                    .equals(node.getId())
-                    && edge.getTargetInputIndex()
-                        .leftInt() == index.leftInt();
-                if (isIntoPort) removed.add(edge.getId());
-            }
-            removed.forEach(graph::removeEdge);
-            if (itemStack == null) enablePermutations();
-            else setPermutationToStack(itemStack);
-        });
+        // `canvas.setGraph()` below takes this widget off the screen, and `getScreen()` then throws
         final FlowchartScreen screen = (FlowchartScreen) getScreen();
         screen.getPicker()
             .closePanel();
+        parent.commitEdit(() -> {
+            // an edge on this port can have an ingredient that the new configuration doesn't accept
+            final Graph graph = canvas.getGraph();
+            final int portIndex = index.leftInt();
+            graph.removeEdges(node.getId(), input, edgeIndex -> edgeIndex == portIndex);
+
+            node.configurePort(input, portIndex, itemStack);
+            // `configurePort()` replaces the port of each `PortWidget` of the node
+            canvas.setGraph(graph);
+        });
     }
 
     @Override
@@ -205,45 +196,10 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     /** A port that is not consumed gets only the grid of alternatives: a chance and a target don't apply. */
     private PickerContent createPicker() {
-        final ItemSelectionGrid alternatives = configurable()
-            ? new ItemSelectionGrid(List.of(stack.items), this::selectConfiguration)
+        final ItemSelectionGrid grid = configurable() ? new ItemSelectionGrid(alternatives, this::selectConfiguration)
             : null;
-        if (portType == PortType.CATALYST) return alternatives;
-        return new PortPanel(parent, this, alternatives);
-    }
-
-    @SuppressWarnings("unchecked")
-    private void setPermutationToStack(ItemStack itemStack) {
-        if (port.getType() == RecipePropertyAPI.ITEM) {
-            ((Port<LongItemStack>) port).setValue(new LongItemStack(itemStack.copy(), port.getAmount()));
-        }
-        if (port.getType() == RecipePropertyAPI.FLUID) {
-            FluidStack fluid = StackInfo.getFluid(itemStack);
-            if (fluid == null) return;
-            ((Port<LongFluidStack>) port).setValue(new LongFluidStack(fluid.copy(), port.getAmount()));
-        }
-
-        port.getAllStacks()
-            .forEach(ps -> {
-                PositionedStackAccessor psa = (PositionedStackAccessor) ps;
-                psa.setPermutated(true);
-                ps.setPermutationToRender(itemStack);
-                psa.setPermutated(false);
-            });
-
-        node.getInputConfigurations()
-            .put(index.firstInt(), itemStack);
-    }
-
-    private void enablePermutations() {
-        port.getAllStacks()
-            .forEach(ps -> {
-                PositionedStackAccessor psa = (PositionedStackAccessor) ps;
-                psa.setPermutated(true);
-            });
-
-        node.getInputConfigurations()
-            .remove(index.firstInt());
+        if (portType == PortType.CATALYST) return grid;
+        return new PortPanel(parent, this, grid);
     }
 
     public boolean canConnect(PortWidget other) {
@@ -253,7 +209,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     }
 
     private boolean configurable() {
-        return stack.items.length > 1 && !portType.edgeSource;
+        return alternatives.size() > 1 && !portType.edgeSource;
     }
 
     /**
@@ -404,13 +360,15 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
                         .equals(target.node.getId()))
             .toList();
         final Edge edge = new Edge(source, target);
-        if (((PositionedStackAccessor) target.stack).getPermutated() && target.configurable())
-            target.setPermutationToStack(source.stack.item);
+        final boolean picksTarget = ((PositionedStackAccessor) target.stack).getPermutated() && target.configurable();
+        if (picksTarget) target.node.configurePort(true, target.index.leftInt(), source.stack.item);
 
         for (final Edge old : replaced) canvas.getGraph()
             .removeEdge(old.getId());
         canvas.getGraph()
             .addEdge(edge);
+        // `configurePort()` replaces the port of each `PortWidget` of the target node
+        if (picksTarget) canvas.setGraph(canvas.getGraph());
     }
 
     @Override
