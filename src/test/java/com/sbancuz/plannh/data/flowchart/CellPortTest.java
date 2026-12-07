@@ -292,6 +292,40 @@ class CellPortTest {
         return new Rectangle4i(stack.relx - 1, stack.rely - 1, 18, 18);
     }
 
+    @ParameterizedTest
+    @MethodSource("recipeTicksAndLitres")
+    void craftTakesATickForEachCellAndKeepsItsEnergy(final int recipeTicks, final long litres) {
+        final double energyPerT = 30;
+        final FluidPort fluid = newFluidPort(litres, cellForm(0, 1000), 0, 0);
+        final RecipeContext context = newContext(new ArrayList<>(List.of(fluid)), new ArrayList<>())
+            .withPicks(Map.of(), Map.of());
+        final MachineProfile profile = MachineProfile.builder("cells")
+            .effect((cfg, ctx) -> new EffectResult(recipeTicks, energyPerT, 1))
+            .build();
+
+        final EffectResult effect = new MachineConfig(profile).computeEffect(context);
+
+        final double cells = litres / 1000d;
+        final int ticks = effect.durationTicks();
+        assertTrue(ticks >= recipeTicks && ticks >= cells);
+        assertTrue(ticks == recipeTicks || ticks < cells + 1);
+        assertEquals(energyPerT * recipeTicks, effect.energyPerT() * ticks, energyPerT * recipeTicks * TOLERANCE);
+    }
+
+    private static Stream<Arguments> recipeTicksAndLitres() {
+        final Random random = new Random(SEED);
+        final Stream<Arguments> generated = IntStream.range(0, GENERATED_CASES)
+            .mapToObj(_ -> Arguments.of(1 + random.nextInt(400), 1 + (long) random.nextInt(400_000)));
+        final Stream<Arguments> boundaries = Stream.of(
+            Arguments.of(16, 15_000L),
+            Arguments.of(16, 16_000L),
+            Arguments.of(16, 16_001L),
+            Arguments.of(16, 17_000L),
+            Arguments.of(1, 1L),
+            Arguments.of(1, 1_001L));
+        return Stream.concat(boundaries, generated);
+    }
+
     private static LongStream seeds() {
         final Random random = new Random(SEED);
         return LongStream.concat(LongStream.of(0, 1), random.longs(GENERATED_CASES));
