@@ -80,6 +80,7 @@ public final class MachineProfile {
     private static final BiFunction<IRecipeHandler, Integer, IDrawable> DEFAULT_ICON = (_, _) -> GuiIcon.MACHINE;
 
     private final String id;
+    @Getter
     private final PropertyProvider provider;
     private final BiFunction<IRecipeHandler, Integer, IDrawable> icon;
     private final Map<Class<?>, IDrawable> handlerIcons;

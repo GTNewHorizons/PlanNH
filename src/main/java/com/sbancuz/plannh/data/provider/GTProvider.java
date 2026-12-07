@@ -16,17 +16,20 @@ import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.NodeBadge;
 import com.sbancuz.plannh.data.RecipeContext;
+import com.sbancuz.plannh.data.RecipeRoom;
 import com.sbancuz.plannh.data.effect.Effects;
 import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.properties.PropertyProvider;
 import com.sbancuz.plannh.data.properties.RecipeProperty;
 import com.sbancuz.plannh.data.properties.SummaryProperty;
+import com.sbancuz.plannh.data.provider.gregtech.GTHooks;
 import com.sbancuz.plannh.data.provider.gregtech.GTOverclockStep;
 import com.sbancuz.plannh.data.provider.gregtech.GTSpecialHandlers;
 import com.sbancuz.plannh.data.setting.Settings;
 import com.sbancuz.plannh.mixins.PositionedStackAccessor;
 
+import codechicken.lib.vec.Rectangle4i;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.FurnaceRecipeHandler;
 import codechicken.nei.recipe.IRecipeHandler;
@@ -235,6 +238,11 @@ public class GTProvider implements PropertyProvider {
     public boolean canCraft(final IRecipeHandler handler, final int recipeIndex) {
         if (handler instanceof FurnaceRecipeHandler) return true;
         return handler instanceof GTNEIDefaultHandler;
+    }
+
+    @Override
+    public RecipeRoom findRecipeRoom(final IRecipeHandler handler, final Rectangle4i area) {
+        return GTHooks.findRecipeRoom(handler, area);
     }
 
     @Override
