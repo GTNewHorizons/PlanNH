@@ -7,9 +7,6 @@ import java.util.Objects;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -43,17 +40,6 @@ public final class BloodMagicProvider implements PropertyProvider {
     static final int ALCHEMY_TABLE_TICKS = 100;
     static final int CALCINATOR_TICKS = 200;
     static final int CALCINATOR_LP_AMOUNT = 2000;
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        if (handler instanceof NEIAltarRecipeHandler && ModBlocks.blockAltar != null)
-            return new ItemDrawable(ModBlocks.blockAltar);
-        if (handler instanceof NEIAlchemyRecipeHandler && ModBlocks.blockWritingTable != null)
-            return new ItemDrawable(ModBlocks.blockWritingTable);
-        if (handler instanceof NEICalcinatorHandler && ModBlocks.blockAlchemicCalcinator != null)
-            return new ItemDrawable(ModBlocks.blockAlchemicCalcinator);
-        return GuiTextures.PROCESSOR;
-    }
 
     public static final RecipeProperty<Integer> LP_AMOUNT = SummaryProperty.builder("bloodmagic.lp_amount", 0)
         .build();
@@ -96,7 +82,7 @@ public final class BloodMagicProvider implements PropertyProvider {
                 .amortizeCost(LP_AMOUNT)
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(ModBlocks.blockAltar)
         .build();
 
     private final MachineProfile ALCHEMY = MachineProfile.builder("bloodmagic:alchemy")
@@ -107,7 +93,7 @@ public final class BloodMagicProvider implements PropertyProvider {
                 .amortizeCost(LP_AMOUNT)
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(ModBlocks.blockWritingTable)
         .build();
 
     private final MachineProfile CALCINATOR = MachineProfile.builder("bloodmagic:calcinator")
@@ -118,7 +104,7 @@ public final class BloodMagicProvider implements PropertyProvider {
                 .amortizeCost(LP_AMOUNT)
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(ModBlocks.blockAlchemicCalcinator)
         .build();
 
     @Nullable

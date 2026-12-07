@@ -30,14 +30,12 @@ import net.bdew.gendustry.nei.MutatronHandler;
 import net.bdew.gendustry.nei.ReplicatorHandler;
 import net.bdew.gendustry.nei.SamplerHandler;
 import net.bdew.gendustry.nei.TransposerHandler;
-import net.minecraft.block.Block;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.fluids.FluidStack;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.gtnewhorizon.gtnhlib.util.data.ItemId;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
@@ -115,8 +113,7 @@ public final class GendustryProvider extends BeeProvider {
             name = ICONS.get(type);
             break;
         }
-        final Block block = GameRegistry.findBlock("gendustry", name);
-        return block == null ? GuiTextures.PROCESSOR : new ItemDrawable(block);
+        return new ItemDrawable(GameRegistry.findItemStack("gendustry", name, 1));
     }
 
     @Override

@@ -4,14 +4,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.Compat;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
@@ -51,16 +48,6 @@ import gregtech.nei.GTNEIDefaultHandler.CachedDefaultRecipe;
 import gregtech.nei.formatter.HeatingCoilSpecialValueFormatter;
 
 public class GTProvider implements PropertyProvider {
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        return itemIcon(ItemList.Machine_LV_Macerator, GuiTextures.PROCESSOR);
-    }
-
-    static IDrawable itemIcon(final ItemList machine, final IDrawable fallback) {
-        final var stack = machine.get(1L);
-        return stack == null ? fallback : new ItemDrawable(stack);
-    }
 
     // Vanilla furnace: base cook time of 200 ticks (10 seconds)
     private static final int FURNACE_COOK_TICKS = 200;
@@ -175,7 +162,7 @@ public class GTProvider implements PropertyProvider {
                                 Settings.CATALYST_ASTRAL_ARRAYS,
                                 v -> (int) Math
                                     .pow(2, (int) Math.floor(Math.log(8.0 * Math.min(v, 8637)) / Math.log(1.7)))))))
-        .icon(this::icon)
+        .icon((_, _) -> new ItemDrawable(ItemList.Machine_LV_Macerator.get(1L)))
         .badge((cfg, ctx) -> {
             final MachineProfile profile1 = cfg.getProfile();
             final long eut = ctx.getOrDefault(EU_PER_TICK, 0L);

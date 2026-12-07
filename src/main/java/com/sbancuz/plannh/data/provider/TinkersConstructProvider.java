@@ -2,14 +2,9 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -45,32 +40,12 @@ public final class TinkersConstructProvider implements PropertyProvider {
             Effects.clearCost()
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(TinkerSmeltery.smeltery, 0)
+        .icon(RecipeHandlerDryingRack.class, TinkerArmor.dryingRack)
+        .icon(RecipeHandlerToolMaterials.class, TinkerTools.toolForge)
+        .icon(RecipeHandlerCastingTable.class, TinkerSmeltery.searedBlock, 0)
+        .icon(RecipeHandlerCastingBasin.class, TinkerSmeltery.searedBlock, 2)
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        switch (handler) {
-            case RecipeHandlerDryingRack recipeHandlerDryingRack -> {
-                return TinkerArmor.dryingRack == null ? GuiTextures.PROCESSOR : new ItemDrawable(TinkerArmor.dryingRack);
-            }
-            case RecipeHandlerToolMaterials recipeHandlerToolMaterials -> {
-                return TinkerTools.toolForge == null ? GuiTextures.PROCESSOR : new ItemDrawable(TinkerTools.toolForge);
-            }
-            case RecipeHandlerCastingTable recipeHandlerCastingTable -> {
-                return TinkerSmeltery.searedBlock == null ? GuiTextures.PROCESSOR
-                    : new ItemDrawable(TinkerSmeltery.searedBlock, 0);
-            }
-            case RecipeHandlerCastingBasin recipeHandlerCastingBasin -> {
-                return TinkerSmeltery.searedBlock == null ? GuiTextures.PROCESSOR
-                    : new ItemDrawable(TinkerSmeltery.searedBlock, 2);
-            }
-            default -> {
-            }
-        }
-        if (TinkerSmeltery.smeltery == null) return GuiTextures.PROCESSOR;
-        return new ItemDrawable(TinkerSmeltery.smeltery, 0);
-    }
 
     @Override
     public void register() {

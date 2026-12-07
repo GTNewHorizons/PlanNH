@@ -39,6 +39,7 @@ To use the separate window in another modpack:
 - **[TheYoingLad](https://github.com/TheYoingLad)** for the UI code 
 - **[FlyToSpace](https://github.com/FlyToSpace)** for the logo design
 - **[OrderedSet86](https://github.com/OrderedSet86)** for the production balancer
+- **[Ranzuu](https://github.com/Ranzuu)** for improving the icons
 
 ### External icons
 

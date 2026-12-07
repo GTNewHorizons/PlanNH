@@ -8,7 +8,6 @@ import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
@@ -44,7 +43,7 @@ public class ForestryProvider implements PropertyProvider {
     @Nonnull
     private IDrawable icon(final IRecipeHandler handler,
         final int recipeIndex) {
-        if (PluginFactory.blocks == null) return GuiTextures.MATERIAL;
+        if (PluginFactory.blocks == null) return null;
         if (handler instanceof NEIHandlerFabricator) {
             return new ItemDrawable(
                 PluginFactory.blocks.factoryPlain,
@@ -60,7 +59,7 @@ public class ForestryProvider implements PropertyProvider {
             case NEIHandlerStill _ -> BlockFactoryTesrType.STILL;
             default -> null;
         };
-        return type == null ? GuiTextures.MATERIAL : new ItemDrawable(PluginFactory.blocks.factoryTESR, type.getMeta());
+        return type == null ? null : new ItemDrawable(PluginFactory.blocks.factoryTESR, type.getMeta());
     }
 
     private static final String PROFILE_ID = "forestry:basic";

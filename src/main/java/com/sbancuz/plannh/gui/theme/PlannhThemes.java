@@ -27,6 +27,7 @@ import com.google.gson.JsonPrimitive;
 import com.gtnewhorizon.gtnhlib.color.ColorResource;
 import com.sbancuz.plannh.data.flowchart.Summary;
 import com.sbancuz.plannh.data.flowchart.balancer.Severity;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.PlannhColors;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -96,9 +97,12 @@ public final class PlannhThemes {
 
     // ── Buttons ──
     public static final WidgetThemeKey<WidgetTheme>
-        CLOSE_BUTTON  = IThemeApi.CLOSE_BUTTON.createSubKey("plannh"),
-        DANGER_BUTTON = IThemeApi.BUTTON.createSubKey("plannhDanger");
-    public static final WidgetThemeKey<SelectableTheme> FOLD_TOGGLE = IThemeApi.TOGGLE_BUTTON.createSubKey("plannhFold");
+        CLOSE_BUTTON      = IThemeApi.CLOSE_BUTTON.createSubKey("plannh"),
+        NODE_BUTTON       = IThemeApi.BUTTON.createSubKey("plannhNode"),
+        DANGER_BUTTON     = IThemeApi.BUTTON.createSubKey("plannhDanger");
+    public static final WidgetThemeKey<SelectableTheme>
+        NODE_TOGGLE = IThemeApi.TOGGLE_BUTTON.createSubKey("plannhNode"),
+        FOLD_TOGGLE = NODE_TOGGLE.createSubKey("plannhFold");
     // spotless:on
 
     private static final Map<Summary.Section, WidgetThemeKey<WidgetTheme>> SECTIONS = new EnumMap<>(
@@ -206,7 +210,9 @@ public final class PlannhThemes {
         final IDrawable noteAccentFrame = frame(Color.withAlpha(noteAccent, 0xFF), 2);
         final IDrawable cardFrame = frame(PlannhColors.CARD_FRAME.getColor(), 1);
         THEME.textColor(CARD, PlannhColors.CARD_TEXT.getColor())
+            .iconColor(CARD, PlannhColors.CARD_ICON.getColor())
             .textColor(CARD_MUTED, PlannhColors.CARD_TEXT_MUTED.getColor())
+            .iconColor(CARD_MUTED, PlannhColors.CARD_ICON_MUTED.getColor())
             .textColor(CARD_INPUT, PlannhColors.CARD_INPUT.getColor())
             .textColor(CARD_OUTPUT, PlannhColors.CARD_OUTPUT.getColor())
             .textColor(CARD_INFO, PlannhColors.CARD_INFO.getColor())
@@ -232,15 +238,22 @@ public final class PlannhThemes {
             .textColor(CARD_FIELD, PlannhColors.CARD_TEXT.getColor())
             .background(NOTE_FIELD, fill(PlannhColors.NOTE_BG.getColor()));
 
-        // Buttons: the close button keeps vanilla's textures and turns its icon red on hover
+        // Buttons: vanilla's textures, a red close icon on hover, and node buttons as tall as the profile badge.
+        // MUI2 builds a sub key's hover state from its own normal state, so the node keys name their hover textures.
         final int cardText = PlannhColors.CARD_TEXT.getColor();
+        final int iconOff = PlannhColors.CARD_ICON_MUTED.getColor();
         THEME.background(CLOSE_BUTTON, GuiTextures.MC_BUTTON)
             .textColor(CLOSE_BUTTON, cardText)
-            .iconColor(CLOSE_BUTTON, cardText)
             .hoverBackground(CLOSE_BUTTON, GuiTextures.MC_BUTTON_HOVERED)
             .iconHoverColor(CLOSE_BUTTON, PlannhColors.NEGATIVE.getColor())
-            .iconColor(FOLD_TOGGLE, cardText)
-            .iconHoverColor(FOLD_TOGGLE, cardText)
+            .defaultSize(CLOSE_BUTTON, GuiLayout.BADGE)
+            .hoverBackground(NODE_BUTTON, GuiTextures.MC_BUTTON_HOVERED)
+            .defaultSize(NODE_BUTTON, GuiLayout.BADGE)
+            .hoverBackground(NODE_TOGGLE, GuiTextures.MC_BUTTON_HOVERED)
+            .selectedBackground(NODE_TOGGLE, GuiTextures.MC_BUTTON_PRESSED, GuiTextures.MC_BUTTON_HOVERED_PRESSED)
+            .defaultSize(NODE_TOGGLE, GuiLayout.BADGE)
+            .iconColor(FOLD_TOGGLE, iconOff)
+            .iconHoverColor(FOLD_TOGGLE, iconOff)
             .textColor(DANGER_BUTTON, PlannhColors.NEGATIVE.getColor())
             .selectedBackground(
                 IThemeApi.TOGGLE_BUTTON,
@@ -286,6 +299,15 @@ public final class PlannhThemes {
         public Builder hoverBackground(final WidgetThemeKey<?> key, final IDrawable background) {
             final String hoverKey = key.getFullName() + IThemeApi.HOVER_SUFFIX;
             mergeAdd(hoverKey, new JsonBuilder().add(IThemeApi.BACKGROUND, serialize(background)));
+            return this;
+        }
+
+        // MUI2's `defaultWidth()` and `defaultHeight()` write keys that its `WidgetTheme` parser doesn't read
+        public Builder defaultSize(final WidgetThemeKey<?> key, final int size) {
+            mergeAdd(
+                key.getFullName(),
+                new JsonBuilder().add("width", size)
+                    .add("height", size));
             return this;
         }
 

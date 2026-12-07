@@ -2,11 +2,6 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -28,15 +23,8 @@ public final class ThaumicTinkererProvider implements PropertyProvider {
             Effects.clearCost()
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(ThaumicTinkerer.registry.getFirstItemFromClass(ItemSoulMould.class))
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        final var item = ThaumicTinkerer.registry == null ? null
-            : ThaumicTinkerer.registry.getFirstItemFromClass(ItemSoulMould.class);
-        return item == null ? GuiTextures.PROCESSOR : new ItemDrawable(item);
-    }
 
     // TODO: Open an upstream PR to expose the Soul Mould scan interval from TileSoulMould.
     private static final int SCAN_INTERVAL = 300;

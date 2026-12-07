@@ -7,6 +7,7 @@ public final class GuiLayout {
     public static final int ICON = 12;
     public static final int BUTTON = 16;
     public static final int SMALL_BUTTON = 12;
+    public static final int BADGE = ICON + 2;
     public static final int ROW_HEIGHT = 14;
     public static final int MENU_WIDTH = 110;
     public static final int TIGHT_GAP = 2;

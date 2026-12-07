@@ -3,18 +3,11 @@ package com.sbancuz.plannh.data.provider;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Supplier;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import net.minecraft.block.Block;
 import net.minecraft.item.ItemStack;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.MachineProfile;
@@ -71,36 +64,6 @@ public class EnderIOProvider implements PropertyProvider {
         }
     };
 
-    private static final Map<Class<?>, Supplier<Block>> ICONS = Map.of(
-        AlloySmelterRecipeHandler.class,
-        () -> EnderIO.blockAlloySmelter,
-        FurnaceRecipeHandler.class,
-        () -> EnderIO.blockAlloySmelter,
-        SagMillRecipeHandler.class,
-        () -> EnderIO.blockCrusher,
-        EnchanterRecipeHandler.class,
-        () -> EnderIO.blockEnchanter,
-        SliceAndSpliceRecipeHandler.class,
-        () -> EnderIO.blockSliceAndSplice,
-        SoulBinderRecipeHandler.class,
-        () -> EnderIO.blockSoulFuser,
-        VatRecipeHandler.class,
-        () -> EnderIO.blockVat);
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        for (final Map.Entry<Class<?>, Supplier<Block>> entry : ICONS.entrySet()) {
-            if (entry.getKey()
-                .isAssignableFrom(handler.getClass())) {
-                final Block block = entry.getValue()
-                    .get();
-                if (block != null) return new ItemDrawable(block);
-                break;
-            }
-        }
-        return GuiTextures.PROCESSOR;
-    }
-
     private static final String PROFILE_ID = "enderio";
 
     private static Capacitors capacitorType(final @Nullable ItemStack stack) {
@@ -155,7 +118,13 @@ public class EnderIOProvider implements PropertyProvider {
                     (current, cfg, ctx) -> energy(ctx) > 0 ? (long) cfg.getProfile()
                         .value(Settings.RF_PER_TICK, cfg, ctx) : 0L)
                 .applyParallelism())
-        .icon(this::icon)
+        .icon(AlloySmelterRecipeHandler.class, EnderIO.blockAlloySmelter)
+        .icon(FurnaceRecipeHandler.class, EnderIO.blockAlloySmelter)
+        .icon(SagMillRecipeHandler.class, EnderIO.blockCrusher)
+        .icon(EnchanterRecipeHandler.class, EnderIO.blockEnchanter)
+        .icon(SliceAndSpliceRecipeHandler.class, EnderIO.blockSliceAndSplice)
+        .icon(SoulBinderRecipeHandler.class, EnderIO.blockSoulFuser)
+        .icon(VatRecipeHandler.class, EnderIO.blockVat)
         .provider(this)
         .build();
 
@@ -178,9 +147,7 @@ public class EnderIOProvider implements PropertyProvider {
             .withTotalCost(CoFHCompat.RF_COST, (current, cfg, ctx) -> Config.crafterRfPerCraft)
             .withCostPerT(CoFHCompat.RF_PER_T, (current, cfg, ctx) -> current.energyPerT())
             .applyParallelism())
-        .icon(
-            (handler, recipeIndex) -> EnderIO.blockCrafter == null ? GuiTextures.PROCESSOR
-                : new ItemDrawable(EnderIO.blockCrafter))
+        .icon(EnderIO.blockCrafter)
         .provider(this)
         .build();
 

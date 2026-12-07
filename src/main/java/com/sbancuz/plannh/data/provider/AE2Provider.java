@@ -9,7 +9,6 @@ import javax.annotation.Nonnull;
 import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.Compat;
 import com.sbancuz.plannh.annotation.Versioned;
@@ -150,14 +149,14 @@ public final class AE2Provider implements PropertyProvider {
 
     @Nonnull
     private IDrawable icon(final String profileId) {
+        final IBlocks blocks = AEApi.instance()
+            .definitions()
+            .blocks();
         final ItemStack stack = ICONS.get(profileId)
-            .apply(
-                AEApi.instance()
-                    .definitions()
-                    .blocks())
+            .apply(blocks)
             .maybeStack(1)
             .orNull();
-        return stack == null ? GuiTextures.MATERIAL : new ItemDrawable(stack);
+        return new ItemDrawable(stack);
     }
 
     // TODO: Open an upstream AE2 PR to expose these processing and power constants.

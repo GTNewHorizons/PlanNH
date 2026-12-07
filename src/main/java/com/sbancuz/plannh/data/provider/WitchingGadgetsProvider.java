@@ -2,13 +2,8 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
 import net.minecraft.item.ItemStack;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -58,7 +53,7 @@ public final class WitchingGadgetsProvider implements PropertyProvider {
             Effects.durationFromHandler()
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(WGContent.BlockWoodenDevice, 0)
         .build();
 
     private final MachineProfile INFERNAL_BLAST_FURNACE = MachineProfile
@@ -72,17 +67,8 @@ public final class WitchingGadgetsProvider implements PropertyProvider {
             (_, cfg, ctx,
                 index) -> index == ctx.getOrDefault(BONUS_OUTPUT_INDEX, -1) ? bonusChance(BELLOWS.count(cfg, ctx)) : 1d)
         .provider(this)
-        .icon(this::icon)
+        .icon(WGContent.BlockStoneDevice, 2)
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        if (handler instanceof NEISpinningWheelHandler && WGContent.BlockWoodenDevice != null)
-            return new ItemDrawable(WGContent.BlockWoodenDevice, 0);
-        if (handler instanceof NEIInfernalBlastfurnaceHandler && WGContent.BlockStoneDevice != null)
-            return new ItemDrawable(WGContent.BlockStoneDevice, 2);
-        return GuiTextures.PROCESSOR;
-    }
 
     @Override
     public void register() {

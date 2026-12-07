@@ -20,7 +20,6 @@ import com.cleanroommc.modularui.api.widget.IDraggable;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
@@ -45,6 +44,7 @@ import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
+import com.sbancuz.plannh.gui.GuiIcon;
 import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
@@ -146,7 +146,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         // `Badge.draw()` draws the chance badge in the top left corner. The badge is at half scale when the GUI scale
         // is 2 or more. A gear of 6 pixels in the top right corner then leaves room for a badge of four characters
         if (configurable()) overlay(
-            GuiTextures.GEAR.asIcon()
+            GuiIcon.SETTINGS.asIcon()
                 .size(6)
                 .alignment(Alignment.TopRight));
 

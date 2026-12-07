@@ -2,14 +2,10 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -44,14 +40,8 @@ public final class ProjectRedProvider implements PropertyProvider {
                 .withCostPerT(POWER_UNITS_PER_TICK_PROPERTY, (result, cfg, ctx) -> POWER_UNITS_PER_TICK)
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(ProjectRedExpansion$.MODULE$.machine1(), 0)
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        return ProjectRedExpansion$.MODULE$.machine1() == null ? GuiTextures.PROCESSOR
-            : new ItemDrawable(ProjectRedExpansion$.MODULE$.machine1(), 0);
-    }
 
     @Override
     public void register() {

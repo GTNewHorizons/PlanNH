@@ -2,11 +2,6 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -35,27 +30,6 @@ import vazkii.botania.common.item.block.ItemBlockSpecialFlower;
 
 public class BotaniaProvider implements PropertyProvider {
 
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        if (handler instanceof RecipeHandlerPureDaisy)
-            return ModBlocks.specialFlower == null ? GuiTextures.PROCESSOR
-                : new ItemDrawable(ItemBlockSpecialFlower.ofType("pureDaisy"));
-        if (handler instanceof RecipeHandlerElvenTrade)
-            return ModBlocks.alfPortal == null ? GuiTextures.PROCESSOR : new ItemDrawable(ModBlocks.alfPortal);
-        if (handler instanceof RecipeHandlerLexicaBotania)
-            return ModItems.lexicon == null ? GuiTextures.PROCESSOR : new ItemDrawable(ModItems.lexicon);
-
-        final var block = switch (handler) {
-            case RecipeHandlerFloatingFlowers _ -> ModBlocks.floatingFlower;
-            case RecipeHandlerRunicAltar _ -> ModBlocks.runeAltar;
-            case RecipeHandlerPetalApothecary _ -> ModBlocks.altar;
-            case RecipeHandlerManaPool _ -> ModBlocks.pool;
-            case RecipeHandlerBrewery _ -> ModBlocks.brewery;
-            default -> null;
-        };
-        return block == null ? GuiTextures.PROCESSOR : new ItemDrawable(block);
-    }
-
     public static final RecipeProperty<Integer> MANA_COST = SummaryProperty.builder("botania.mana_cost", 0)
         .build();
 
@@ -68,7 +42,14 @@ public class BotaniaProvider implements PropertyProvider {
                 .amortizeCost(MANA_COST)
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(RecipeHandlerPureDaisy.class, ItemBlockSpecialFlower.ofType("pureDaisy"))
+        .icon(RecipeHandlerElvenTrade.class, ModBlocks.alfPortal)
+        .icon(RecipeHandlerLexicaBotania.class, ModItems.lexicon)
+        .icon(RecipeHandlerFloatingFlowers.class, ModBlocks.floatingFlower)
+        .icon(RecipeHandlerRunicAltar.class, ModBlocks.runeAltar)
+        .icon(RecipeHandlerPetalApothecary.class, ModBlocks.altar)
+        .icon(RecipeHandlerManaPool.class, ModBlocks.pool)
+        .icon(RecipeHandlerBrewery.class, ModBlocks.brewery)
         .build();
 
     @Override

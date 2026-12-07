@@ -2,11 +2,6 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -28,13 +23,8 @@ public final class RandomThingsProvider implements PropertyProvider {
             Effects.clearCost()
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(ModBlocks.imbuingStation)
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        return ModBlocks.imbuingStation == null ? GuiTextures.PROCESSOR : new ItemDrawable(ModBlocks.imbuingStation);
-    }
 
     @Override
     public StackRole otherStackRole(final IRecipeHandler handler, final int recipeIndex, final PositionedStack stack) {
