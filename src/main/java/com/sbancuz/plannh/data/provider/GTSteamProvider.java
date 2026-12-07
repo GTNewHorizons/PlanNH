@@ -7,6 +7,7 @@ import javax.annotation.Nonnull;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
+import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -39,16 +40,16 @@ public class GTSteamProvider implements PropertyProvider {
         if (mapName == null) return GuiTextures.SOUND;
         return switch (mapName) {
             case "gt.recipe.furnace", "gt.recipe.efrsmelting" ->
-                GTProvider.itemIcon(ItemList.Machine_Bronze_Furnace, GuiTextures.SOUND);
+                new ItemDrawable(ItemList.Machine_Bronze_Furnace.get(1L));
             case "gt.recipe.efrblasting" ->
-                GTProvider.itemIcon(ItemList.Machine_Bricked_BlastFurnace, GuiTextures.SOUND);
+                new ItemDrawable(ItemList.Machine_Bricked_BlastFurnace.get(1L));
             case "gt.recipe.macerator" ->
-                GTProvider.itemIcon(ItemList.Machine_Bronze_Macerator, GuiTextures.SOUND);
+                new ItemDrawable(ItemList.Machine_Bronze_Macerator.get(1L));
             case "gt.recipe.compressor" ->
-                GTProvider.itemIcon(ItemList.Machine_Bronze_Compressor, GuiTextures.SOUND);
-            case "gt.recipe.hammer" -> GTProvider.itemIcon(ItemList.Machine_Bronze_Hammer, GuiTextures.SOUND);
+                new ItemDrawable(ItemList.Machine_Bronze_Compressor.get(1L));
+            case "gt.recipe.hammer" -> new ItemDrawable(ItemList.Machine_Bronze_Hammer.get(1L));
             case "gt.recipe.alloysmelter" ->
-                GTProvider.itemIcon(ItemList.Machine_Bronze_AlloySmelter, GuiTextures.SOUND);
+                new ItemDrawable(ItemList.Machine_Bronze_AlloySmelter.get(1L));
             default -> GuiTextures.SOUND;
         };
     }

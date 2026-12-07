@@ -2,11 +2,6 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.pam.harvestcraft.BlockRegistry;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
@@ -41,21 +36,13 @@ public class HarvestCraftProvider implements PropertyProvider {
             Effects.clearCost()
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(RecipeHandlerPresser.class, BlockRegistry.pamPresser)
+        .icon(RecipeHandlerPresserOld.class, BlockRegistry.pamPresser)
+        .icon(RecipeHandlerOven.class, BlockRegistry.pamOven)
+        .icon(RecipeHandlerChurn.class, BlockRegistry.pamChurn)
+        .icon(RecipeHandlerQuern.class, BlockRegistry.pamQuern)
+        .icon(RecipeHandlerApiary.class, BlockRegistry.pamApiary)
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        final var block = switch (handler) {
-            case RecipeHandlerPresser _, RecipeHandlerPresserOld _ -> BlockRegistry.pamPresser;
-            case RecipeHandlerOven _ -> BlockRegistry.pamOven;
-            case RecipeHandlerChurn _ -> BlockRegistry.pamChurn;
-            case RecipeHandlerQuern _ -> BlockRegistry.pamQuern;
-            case RecipeHandlerApiary _ -> BlockRegistry.pamApiary;
-            default -> null;
-        };
-        return block == null ? GuiTextures.PROCESSOR : new ItemDrawable(block);
-    }
 
     private static final int PRESSER_TICKS = 125;
     private static final int OVEN_TICKS = 200;

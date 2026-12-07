@@ -2,11 +2,6 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -27,14 +22,8 @@ public final class ThaumicExplorationProvider implements PropertyProvider {
             Effects.clearCost()
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(ThaumicExploration.replicator)
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        return ThaumicExploration.replicator == null ? GuiTextures.PROCESSOR
-            : new ItemDrawable(ThaumicExploration.replicator);
-    }
 
     @Override
     public void register() {

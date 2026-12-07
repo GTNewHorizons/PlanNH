@@ -7,8 +7,6 @@ import java.util.stream.Stream;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.flowchart.Port;
@@ -56,8 +54,7 @@ public final class MagicBeesProvider extends BeeProvider {
                     if (effect.durationTicks() < 0) throw new IllegalArgumentException("Negative effect duration");
                     return supplied ? effect.durationTicks() : 0d;
                 })
-                .icon(
-                    (_, _) -> Config.magicApiary == null ? GuiTextures.PROCESSOR : new ItemDrawable(Config.magicApiary))
+                .icon(Config.magicApiary)
                 .build());
     }
 

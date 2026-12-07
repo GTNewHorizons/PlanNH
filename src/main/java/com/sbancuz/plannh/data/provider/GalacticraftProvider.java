@@ -2,13 +2,7 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BiFunction;
 
-import javax.annotation.Nonnull;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.MachineProfile;
@@ -58,46 +52,23 @@ public final class GalacticraftProvider implements PropertyProvider {
                 .amortizeCost(CoFHCompat.RF_COST)
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(GCBlocks.refinery)
+        .icon(CircuitFabricatorRecipeHandler.class, GCBlocks.machineBase2, BlockMachine2.CIRCUIT_FABRICATOR_METADATA)
         .build();
 
     private final MachineProfile ELECTRIC_FURNACE_PROFILE = furnaceProfile(
         "gc:electric_furnace",
         (cfg, ctx) -> ELECTRIC_FURNACE_TICKS,
         this::electricFurnaceRate,
-        this::electricFurnaceIcon,
+        BlockMachineTiered.ELECTRIC_FURNACE_METADATA,
         false);
 
     private final MachineProfile ARC_FURNACE_PROFILE = furnaceProfile(
         "gc:electric_arc_furnace",
         this::arcFurnaceDuration,
         this::arcFurnaceRate,
-        this::electricArcFurnaceIcon,
+        BlockMachineTiered.ELECTRIC_FURNACE_METADATA + 8,
         true);
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        if (GCBlocks.machineBase2 == null || GCBlocks.machineBase == null || GCBlocks.refinery == null)
-            return GuiTextures.PROCESSOR;
-        return handler instanceof CircuitFabricatorRecipeHandler
-            ? new ItemDrawable(GCBlocks.machineBase2, BlockMachine2.CIRCUIT_FABRICATOR_METADATA)
-            : new ItemDrawable(GCBlocks.refinery);
-    }
-
-    @Nonnull
-    private IDrawable electricFurnaceIcon(final IRecipeHandler handler, final int recipeIndex) {
-        return furnaceIcon(BlockMachineTiered.ELECTRIC_FURNACE_METADATA);
-    }
-
-    @Nonnull
-    private IDrawable electricArcFurnaceIcon(final IRecipeHandler handler, final int recipeIndex) {
-        return furnaceIcon(BlockMachineTiered.ELECTRIC_FURNACE_METADATA + 8);
-    }
-
-    @Nonnull
-    private IDrawable furnaceIcon(final int metadata) {
-        return GCBlocks.machineTiered == null ? GuiTextures.BLOCK : new ItemDrawable(GCBlocks.machineTiered, metadata);
-    }
 
     @Override
     public void register() {
@@ -122,7 +93,7 @@ public final class GalacticraftProvider implements PropertyProvider {
     }
 
     private MachineProfile furnaceProfile(final String id, final Duration duration, final Rate rate,
-        final BiFunction<IRecipeHandler, Integer, IDrawable> icon, final boolean arc) {
+        final int furnaceMetadata, final boolean arc) {
         final MachineProfile.Builder builder = MachineProfile.builder(id)
             .setting(Settings.MACHINES)
             .setting(Settings.TICK_MODIFIER)
@@ -131,7 +102,7 @@ public final class GalacticraftProvider implements PropertyProvider {
                     .withCostPerT(GJ_PER_TICK, (result, cfg, ctx) -> result.energyPerT())
                     .applyParallelism())
             .provider(this)
-            .icon(icon);
+            .icon(GCBlocks.machineTiered, furnaceMetadata);
         if (arc) builder.setting(ARC_POWER_TIER, 1, 2);
         return builder.outputMultiplier((_, cfg, ctx, index) -> arc && arcFurnaceDoubles(ctx, index) ? 2d : 1d)
             .build();

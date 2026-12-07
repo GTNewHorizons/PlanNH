@@ -7,7 +7,6 @@ import javax.annotation.Nonnull;
 import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.Compat;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
@@ -63,9 +62,9 @@ public final class BinnieProvider implements PropertyProvider {
             case AcclimatiserRecipeHandler _ -> LaboratoryMachine.Acclimatiser.get(1);
             case SplicerRecipeHandler _ -> AdvGeneticMachine.Splicer.get(1);
             case NEIHandlerLumbermill _ -> ExtraTreeMachine.Lumbermill.get(1);
-            default -> Genetics.database == null ? null : new ItemStack(Genetics.database);
+            default -> new ItemStack(Genetics.database);
         };
-        return stack == null ? GuiTextures.PROCESSOR : new ItemDrawable(stack);
+        return new ItemDrawable(stack);
     }
 
     private static final String PROFILE_ID = "binnie:general";

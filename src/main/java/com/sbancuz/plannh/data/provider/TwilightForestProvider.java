@@ -2,14 +2,9 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.oredict.OreDictionary;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -48,13 +43,8 @@ public final class TwilightForestProvider implements PropertyProvider {
                 : 1d)
         .duration((cfg, ctx) -> durationTicks(CINDER_LOG_COUNT.count(cfg, ctx)))
         .provider(this)
-        .icon(this::icon)
+        .icon(TFBlocks.cinderFurnace)
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        return TFBlocks.cinderFurnace == null ? GuiTextures.PROCESSOR : new ItemDrawable(TFBlocks.cinderFurnace);
-    }
 
     @Override
     public void register() {

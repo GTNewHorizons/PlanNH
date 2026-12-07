@@ -2,15 +2,10 @@ package com.sbancuz.plannh.data.provider;
 
 import java.util.List;
 
-import javax.annotation.Nonnull;
-
-import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineProfile;
@@ -48,7 +43,10 @@ public class RailcraftProvider implements PropertyProvider {
                 .amortizeCost(CoFHCompat.RF_COST)
                 .applyParallelism())
         .provider(this)
-        .icon(this::icon)
+        .icon(RecipeHandlerCokeOven.class, EnumMachineAlpha.COKE_OVEN.getItem())
+        .icon(RecipeHandlerBlastFurnace.class, EnumMachineAlpha.BLAST_FURNACE.getItem())
+        .icon(RecipeHandlerRockCrusher.class, EnumMachineAlpha.ROCK_CRUSHER.getItem())
+        .icon(RecipeHandlerRollingMachine.class, EnumMachineAlpha.ROLLING_MACHINE.getItem())
         .build();
 
     private final MachineProfile STEAM_OVEN_PROFILE = MachineProfile.builder("railcraft:steam_oven")
@@ -64,28 +62,8 @@ public class RailcraftProvider implements PropertyProvider {
                 .get(index)
                 .getType() == RecipePropertyAPI.FLUID ? 1d / cfg.value(Settings.PARALLELS, ctx) : 1d)
         .provider(this)
-        .icon((_, _) -> {
-            final ItemStack stack = EnumMachineAlpha.STEAM_OVEN.getItem();
-            return stack.getItem() == null ? GuiTextures.PROCESSOR : new ItemDrawable(stack);
-        })
+        .icon((_, _) -> new ItemDrawable(EnumMachineAlpha.STEAM_OVEN.getItem()))
         .build();
-
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        final var machine = switch (handler) {
-            case RecipeHandlerCokeOven _ -> EnumMachineAlpha.COKE_OVEN;
-            case RecipeHandlerBlastFurnace _ -> EnumMachineAlpha.BLAST_FURNACE;
-            case RecipeHandlerRockCrusher _ -> EnumMachineAlpha.ROCK_CRUSHER;
-            case RecipeHandlerRollingMachine _ -> EnumMachineAlpha.ROLLING_MACHINE;
-            default -> null;
-        };
-        if (machine == null) {
-            return GuiTextures.PROCESSOR;
-        } else {
-            final ItemStack stack = machine.getItem();
-            return stack.getItem() == null ? GuiTextures.PROCESSOR : new ItemDrawable(stack);
-        }
-    }
 
     @Override
     public StackRole otherStackRole(final IRecipeHandler handler, final int recipeIndex, final PositionedStack stack) {

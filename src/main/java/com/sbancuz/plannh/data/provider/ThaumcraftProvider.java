@@ -11,10 +11,8 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 
-import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.cleanroommc.modularui.drawable.UITexture;
 import com.gtnewhorizons.aspectrecipeindex.ModItems;
 import com.gtnewhorizons.aspectrecipeindex.common.items.ItemAspect;
@@ -99,15 +97,6 @@ public class ThaumcraftProvider implements PropertyProvider {
         .<Integer>builder("thaumcraft.infernal_bonus_base", 0)
         .build();
 
-    @Nonnull
-    private IDrawable icon(final IRecipeHandler handler, final int recipeIndex) {
-        if (ConfigBlocks.blockTable == null || ConfigBlocks.blockStoneDevice == null) return GuiTextures.BOOKMARK;
-        if (handler instanceof InfusionRecipeHandler) return new ItemDrawable(ConfigBlocks.blockStoneDevice, 2);
-        if (handler instanceof ShapedArcaneRecipeHandler || handler instanceof ShapelessArcaneRecipeHandler
-            || handler instanceof WandRecipeHandler) return new ItemDrawable(ConfigBlocks.blockTable, 15);
-        return GuiTextures.BOOKMARK;
-    }
-
     public static final RecipeProperty<int[]> VIS_COST = SummaryProperty.builder("thaumcraft.vis_cost", new int[6])
         .build();
 
@@ -137,7 +126,11 @@ public class ThaumcraftProvider implements PropertyProvider {
         .provider(this)
         .asFactory(
             (builder, effect) -> builder.effect(effect)
-                .icon(this::icon));
+                .icon((_, _) -> GuiTextures.BOOKMARK)
+                .icon(InfusionRecipeHandler.class, ConfigBlocks.blockStoneDevice, 2)
+                .icon(ShapedArcaneRecipeHandler.class, ConfigBlocks.blockTable, 15)
+                .icon(ShapelessArcaneRecipeHandler.class, ConfigBlocks.blockTable, 15)
+                .icon(WandRecipeHandler.class, ConfigBlocks.blockTable, 15));
 
     private final MachineProfile ARCANE = BASE_FACTORY
         .builder(
@@ -165,9 +158,7 @@ public class ThaumcraftProvider implements PropertyProvider {
                 .applyParallelism())
         .override(Settings.DURATION_TICKS)
         .derive(Settings.DURATION_TICKS, (cfg, ctx) -> ctx.getOrDefault(RecipePropertyAPI.DURATION_TICKS, 0))
-        .icon(
-            (_, _) -> ConfigBlocks.blockMetalDevice == null ? GuiTextures.BUBBLE
-                : new ItemDrawable(ConfigBlocks.blockMetalDevice, 0))
+        .icon(ConfigBlocks.blockMetalDevice, 0)
         .build();
 
     private final MachineProfile THAUMATORIUM = BASE_FACTORY.builder(
