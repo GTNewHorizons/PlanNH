@@ -21,9 +21,9 @@ import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
+import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
-import com.sbancuz.plannh.gui.common.SelectionPicker;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 /** Client-only item selection: NEI drops edit the plan, never an inventory or server-side slot. */
@@ -38,7 +38,6 @@ public final class ItemChoiceWidget extends ButtonWidget<ItemChoiceWidget>
     private Runnable reset;
     private final ItemDrawable item = new ItemDrawable();
     private ItemStack displayedSelection;
-    private SelectionPicker picker;
     private String hint = "plannh.settings.item_drop_hint";
     private boolean shiftHeld;
     private BiConsumer<RichTooltip, ItemStack> pickerTooltip;
@@ -154,13 +153,15 @@ public final class ItemChoiceWidget extends ButtonWidget<ItemChoiceWidget>
         if (mouseButton == 2) return resetSelection() ? Result.SUCCESS : Result.IGNORE;
         if (mouseButton != 0 && mouseButton != 1) return Result.IGNORE;
         if (!isValid()) return Result.IGNORE;
-        if (picker == null) picker = new SelectionPicker(this, this::createPicker);
-        picker.toggle();
+        final FlowchartScreen screen = (FlowchartScreen) getScreen();
+        screen.togglePicker(this, this::createPicker);
         return Result.SUCCESS;
     }
 
     private void closePicker() {
-        if (picker != null) picker.close();
+        final FlowchartScreen screen = (FlowchartScreen) getScreen();
+        screen.getPicker()
+            .closePanel();
     }
 
     @Override
