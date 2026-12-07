@@ -39,12 +39,16 @@ import forestry.api.genetics.IAllele;
 import forestry.api.genetics.IAlleleFloat;
 import forestry.api.genetics.IAlleleInteger;
 import forestry.api.genetics.IAlleleRegistry;
+import forestry.apiculture.genetics.Bee;
 
 class MagicBeesAuraAccountingTest {
 
     private static final String SPECIES_UID = "plannh:test_species";
     private static final String SPEED_UID = "plannh:test_speed";
     private static final String LIFESPAN_UID = "plannh:test_lifespan";
+    // the corroded bee of Extra Bees
+    private static final float ROCKY_COMB_CHANCE = 0.20f;
+    private static final float COPPER_COMB_CHANCE = 0.06f;
 
     private static MachineProfile magicApiary;
     private static IBeeRoot previousBeeRoot;
@@ -94,6 +98,34 @@ class MagicBeesAuraAccountingTest {
     }
 
     @Test
+    void eachOutputHasTheExpectedCountOfOneWorkCycle() {
+        // `Bee.produceStacks()` rolls each product of the primary species, then rolls each product of the secondary
+        // species at half the chance. The fixture bee has one species
+        final double rocky = Bee.getFinalChance(ROCKY_COMB_CHANCE, 1, 0, 1)
+            + Bee.getFinalChance(ROCKY_COMB_CHANCE / 2, 1, 0, 1);
+        assertEquals(0.2257, rocky, 1e-4);
+        assertEquals(rocky, expectedCount(rockyComb(), ROCKY_COMB_CHANCE), 1e-6);
+        assertEquals(
+            Bee.getFinalChance(COPPER_COMB_CHANCE, 1, 0, 1),
+            expectedCount(copperComb(), COPPER_COMB_CHANCE),
+            1e-6);
+    }
+
+    /**
+     * Return the expected count of {@code comb} in one operation. The test has one item port in each recipe, because
+     * `RecipeContext.Builder.build()` compares two item ports through a mixin that tests don't load.
+     */
+    private static double expectedCount(final ItemStack comb, final float chance) {
+        final RecipeContext recipe = RecipeContext.builder()
+            .property(RecipePropertyAPI.DURATION_TICKS, 400)
+            .property(BeeProvider.SPECIES, SPECIES_UID)
+            .output(new Port<>(RecipePropertyAPI.ITEM, new LongItemStack(comb, 1), chance, null))
+            .build();
+        return config(false, false, 100, 1, 1).computeEffect(recipe)
+            .multiplier(false, 0);
+    }
+
+    @Test
     void disabledAurasHaveZeroDemandWithoutChangingBeeInputs() {
         final EffectResult effect = config(false, false, 100, 1, 1).computeEffect(auraRecipe());
 
@@ -140,10 +172,19 @@ class MagicBeesAuraAccountingTest {
             .build();
     }
 
+    private static ItemStack rockyComb() {
+        return new ItemStack(ProviderTestFixture.item("coal"));
+    }
+
+    private static ItemStack copperComb() {
+        return new ItemStack(ProviderTestFixture.item("redstone"));
+    }
+
     private static IAlleleBeeSpecies species() {
         return proxy(IAlleleBeeSpecies.class, (proxy, method, args) -> switch (method.getName()) {
             case "getUID" -> SPECIES_UID;
-            case "getProductChances", "getSpecialtyChances" -> Map.of();
+            case "getProductChances" -> Map.of(rockyComb(), ROCKY_COMB_CHANCE);
+            case "getSpecialtyChances" -> Map.of(copperComb(), COPPER_COMB_CHANCE);
             case "getName", "getUnlocalizedName" -> SPECIES_UID;
             case "isDominant" -> false;
             default -> throw new UnsupportedOperationException(method.toString());
@@ -175,7 +216,7 @@ class MagicBeesAuraAccountingTest {
         final IBeeGenome genome = proxy(IBeeGenome.class, (proxy, method, args) -> switch (method.getName()) {
             case "getPrimary", "getSecondary" -> species;
             case "getSpeed" -> 1f;
-            case "getLifespan" -> 1;
+            case "getLifespan" -> 20;
             default -> throw new UnsupportedOperationException(method.toString());
         });
         final IAllele[] template = new IAllele[EnumBeeChromosome.values().length];

@@ -36,7 +36,7 @@ public final class Settings {
     public static final IntegerSettingDef RECIPE_HEAT = new IntegerSettingDef("recipe_heat", 0, 0, 100000);
     public static final IntegerSettingDef HEAT_DISCOUNT_MULT = new IntegerSettingDef("heat_discount_mult", 100, 0, 200);
 
-    public static final IntegerSettingDef EUT_DISCOUNT = new IntegerSettingDef("eut_discount", 0, 0, 100);
+    public static final IntegerSettingDef EUT_DISCOUNT = new IntegerSettingDef("eut_discount", 100, 1, 100);
     public static final IntegerSettingDef EUT_INCREASE_PER_OC = new IntegerSettingDef(
         "eut_increase_per_oc",
         400,
@@ -49,7 +49,6 @@ public final class Settings {
         1000);
     public static final IntegerSettingDef MAX_OVERCLOCKS = new IntegerSettingDef("max_overclocks", 0, 0, 64);
     public static final IntegerSettingDef MAX_REGULAR_OC = new IntegerSettingDef("max_regular_oc", 0, 0, 64);
-    public static final IntegerSettingDef MAX_TIER_SKIPS = new IntegerSettingDef("max_tier_skips", 0, 0, 10);
 
     public static final IntegerSettingDef MANA_PER_TICK = new IntegerSettingDef("mana_per_tick", 10, 1, 10000);
     public static final IntegerSettingDef VIS_PER_TICK = new IntegerSettingDef("vis_per_tick", 1, 1, 100);
@@ -73,7 +72,6 @@ public final class Settings {
     public static final BooleanSettingDef HEAT_OC = new BooleanSettingDef("heat_oc", true);
     public static final BooleanSettingDef HEAT_DISCOUNT = new BooleanSettingDef("heat_discount", false);
     public static final BooleanSettingDef LASER_OC = new BooleanSettingDef("laser_oc", false);
-    public static final BooleanSettingDef UNLIMITED_SKIPS = new BooleanSettingDef("unlimited_skips", false);
     public static final BooleanSettingDef NO_OVERCLOCK = new BooleanSettingDef("no_overclock", false);
     public static final BooleanSettingDef GT_MULTIBLOCK = new BooleanSettingDef("gt_multiblock", false);
     public static final IntegerSettingDef CATALYST_ASTRAL_ARRAYS = new IntegerSettingDef(

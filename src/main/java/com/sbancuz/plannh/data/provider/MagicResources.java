@@ -9,9 +9,11 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.data.properties.ResourceProperty;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import codechicken.nei.PositionedStack;
 
@@ -27,11 +29,11 @@ public final class MagicResources {
     public static final ResourceProperty<Amount> NETWORK_VIS = type(
         "thaumcraft.network_vis",
         new Amount("thaumcraft:ignis", "Ignis", 0xFF5555, 0),
-        (out, _) -> out.text("resources.unit.centivis"));
+        (out, _) -> out.line(TooltipTheme.BODY, IKey.lang("plannh.resources.unit.centivis")));
     public static final ResourceProperty<Amount> AURA_CHARGE = type(
         "magicbees.aura_charge",
         new Amount("magicbees:aura", "Aura", 0xAA55FF, 0),
-        (out, value) -> out.text("bees.aura_port", value.name));
+        (out, value) -> out.line(TooltipTheme.BODY, IKey.lang("plannh.bees.aura_port", value.name)));
 
     @Nonnull
     public static Port<Amount> port(final ResourceProperty<Amount> type, final String id, final String name,

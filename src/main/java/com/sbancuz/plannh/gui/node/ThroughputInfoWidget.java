@@ -117,6 +117,7 @@ public class ThroughputInfoWidget extends FlowchartFlow {
         final EffectResult effect = parent.effectSnapshot();
         final int ticks = balanced ? balance.durationPerOp() : durationTicks(node, effect);
 
+        out.title("gui.node.throughput.title");
         if (balance != null && balance.operations() <= 0) writeIdle(out, readIdle(node));
 
         final IKey durationLabel = IKey.str(RecipePropertyAPI.DURATION_TICKS.displayName());

@@ -172,32 +172,30 @@ public class BeeProvider implements PropertyProvider {
         if (!canCraft(handler, recipeIndex))
             throw new IllegalArgumentException("Bee production handler is unavailable");
 
-        String speciesUid = null;
+        IAlleleBeeSpecies species = null;
         for (final PositionedStack ingredient : handler.getIngredientStacks(recipeIndex)) {
             if (ingredient == null || ingredient.item == null || !BeeManager.beeRoot.isMember(ingredient.item))
                 continue;
 
             final IBee bee = BeeManager.beeRoot.getMember(ingredient.item);
             if (bee == null || bee.getGenome() == null) continue;
-            final IAlleleBeeSpecies species = bee.getGenome()
+            species = bee.getGenome()
                 .getPrimary();
-            if (species != null) {
-                speciesUid = species.getUID();
-                break;
-            }
+            if (species != null) break;
         }
-        if (speciesUid == null)
+        if (species == null)
             throw new IllegalArgumentException("Bee production recipe has no species-bearing bee ingredient");
 
+        // the queen and the flower slots of NEI addons aren't consumed in a work cycle
         for (final PositionedStack ingredient : handler.getIngredientStacks(recipeIndex)) {
-            if (ingredient == null || ingredient.item == null || !BeeManager.beeRoot.isMember(ingredient.item))
-                continue;
-
-            final Port<LongItemStack> bee = Port.itemPort(ingredient);
-            // The displayed queen/princess identifies the selected breed but is not consumed per work cycle.
-            bee.getValue().amount = 0;
-            recipe.input(bee);
+            if (ingredient == null || ingredient.item == null) continue;
+            final Port<LongItemStack> catalyst = Port.itemPort(ingredient);
+            catalyst.getValue().amount = 0;
+            recipe.input(catalyst);
         }
+
+        // NEI addons writes the chances only in the labels of the slots
+        final Map<ItemId, Float> chances = readBaseChances(species);
 
         final List<PositionedStack> displayedOutputs = new ArrayList<>();
         displayedOutputs.add(handler.getResultStack(recipeIndex));
@@ -218,9 +216,30 @@ public class BeeProvider implements PropertyProvider {
 
             final PositionedStack product = stack.copy();
             product.item.stackSize = 1;
-            recipe.output(Port.itemPort(product));
+            final ItemId key = ItemId
+                .create(product.item.getItem(), product.item.getItemDamage(), product.item.getTagCompound());
+            final LongItemStack value = new LongItemStack(product.item, 1);
+            recipe.output(new Port<>(RecipePropertyAPI.ITEM, value, chances.getOrDefault(key, 1f), product));
         }
-        recipe.property(SPECIES, speciesUid);
+        recipe.property(SPECIES, species.getUID());
+    }
+
+    /**
+     * Return the chance of each product of {@code species} in one work cycle. For a product that is a specialty too,
+     * return the chance of the product.
+     */
+    private Map<ItemId, Float> readBaseChances(final IAlleleBeeSpecies species) {
+        final Map<ItemId, Float> chances = new HashMap<>();
+        for (final Map<ItemStack, Float> products : List
+            .of(species.getProductChances(), species.getSpecialtyChances())) {
+            for (final Map.Entry<ItemStack, Float> entry : products.entrySet()) {
+                final ItemStack stack = entry.getKey();
+                if (stack == null || stack.getItem() == null || entry.getValue() == null) continue;
+                final ItemId key = ItemId.create(stack.getItem(), stack.getItemDamage(), stack.getTagCompound());
+                chances.putIfAbsent(key, Math.clamp(entry.getValue(), 0f, 1f));
+            }
+        }
+        return chances;
     }
 
     protected final void populateDefault(final RecipeContext.Builder recipe, final IRecipeHandler handler,
@@ -276,11 +295,11 @@ public class BeeProvider implements PropertyProvider {
     }
 
     /**
-     * Compute one queen's expected lifetime and rebreeding time in {@code description} under the frames and alleles of
-     * {@code cfg}. An output's quantity is the expected product of that lifetime times the output's multiplier.
+     * Compute one work cycle of a queen in {@code description} under the frames and alleles of {@code cfg}. The
+     * expected count of an output in one work cycle is the chance of the port times the multiplier of the output.
      *
      * @throws IllegalArgumentException for a frame setting with an item that is not a bee frame, an allele the
-     *                                  chromosome rejects, or a lifetime over {@link Integer#MAX_VALUE} ticks
+     *                                  chromosome rejects, or a work cycle over {@link Integer#MAX_VALUE} ticks
      * @throws IllegalStateException    when Forestry doesn't have a beekeeping mode
      */
     private EffectResult calculate(final Housing description, final MachineConfig cfg, final RecipeContext ctx) {
@@ -325,16 +344,18 @@ public class BeeProvider implements PropertyProvider {
         lifespan *= mode.getLifespanModifier(genome, genome, lifespan);
         final double cycles = expectedWorkCycles(genome.getLifespan(), lifespan);
 
-        // One operation covers the expected queen lifetime and nominal rebreeding time.
+        // one operation is one work cycle, so the chance of a product is the chance of one roll in
+        // `Bee.produceStacks()`. The rebreeding time after the death of the queen is split over the work cycles of her
+        // life
         final int handlerTicks = ctx.get(RecipePropertyAPI.DURATION_TICKS);
         final int cycleTicks = handlerTicks > 0 ? handlerTicks : PluginApiculture.ticksPerBeeWorkCycle;
-        final double ticks = cycles * cycleTicks + Constants.APIARY_BREEDING_TIME;
+        final double ticks = cycleTicks + Constants.APIARY_BREEDING_TIME / cycles;
         if (!Double.isFinite(ticks) || ticks < 1 || ticks > Integer.MAX_VALUE)
-            throw new IllegalArgumentException("Unrepresentable bee lifetime duration: " + ticks);
+            throw new IllegalArgumentException("Unrepresentable bee work cycle duration: " + ticks);
 
         final EffectResult result = new EffectResult((int) Math.round(ticks), 0, 1);
         result.properties()
-            .put(CoFHCompat.RF_COST, extras.rfPerWorkCycle() * cycles + extras.rfPerOperation());
+            .put(CoFHCompat.RF_COST, extras.rfPerWorkCycle() + extras.rfPerOperation() / cycles);
 
         final IAlleleBeeSpecies primary = genome.getPrimary();
         final IAlleleBeeSpecies secondary = genome.getSecondary();
@@ -352,7 +373,7 @@ public class BeeProvider implements PropertyProvider {
             if (port.getValue() instanceof LongItemStack item && baseAmount > 0) {
                 final ItemStack stack = item.stack;
                 final ItemId key = ItemId.create(stack.getItem(), stack.getItemDamage(), stack.getTagCompound());
-                amount = products.getOrDefault(key, 0d) * cycles / baseAmount;
+                amount = products.getOrDefault(key, 0d) / baseAmount;
             }
             result.setMultiplier(false, i, amount);
         }

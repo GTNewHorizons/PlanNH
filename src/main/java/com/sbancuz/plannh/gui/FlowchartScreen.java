@@ -211,6 +211,9 @@ public class FlowchartScreen extends ModularScreen {
             return true;
         }
 
+        // the hovered widget takes the key next, such as a port with NEI's recipe and usage keys
+        if (super.onKeyPressed(typedChar, keyCode)) return true;
+
         final PanelManager panels = getPanelManager();
         if (keyCode == Keyboard.KEY_ESCAPE && !panels.getTopMostPanel()
             .isMainPanel()) {
