@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 
 import com.sbancuz.plannh.data.effect.EffectResult;
+import com.sbancuz.plannh.data.flowchart.CellPort;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Port;
@@ -32,8 +33,9 @@ import lombok.Getter;
 /**
  * {@link PortSlot} draws the count and the chance badge of one port stack in the stack's NEI slot. When the port
  * display is {@link PortDisplay#RATE}, the count is the solved rate in the plan's unit. The rate of an output with a
- * rate target is coloured. When the port display is {@link PortDisplay#RECIPE}, or the stack is a {@code Tank} or
- * smaller than an item, {@code PositionedStack.draw()} draws the stack with the recipe's count.
+ * rate target is coloured. When the port display is {@link PortDisplay#RECIPE}, or the port doesn't have a solved rate,
+ * the count of a {@link CellPort} is the cells in one craft. For any other port, and for a stack that is a {@code Tank}
+ * or smaller than an item, {@code PositionedStack.draw()} draws the recipe's count.
  */
 public final class PortSlot {
 
@@ -97,7 +99,8 @@ public final class PortSlot {
         builtUnit = unit;
         builtItem = stack.item;
 
-        final String rate = display == PortDisplay.RATE ? formatRate(balance, unit) : null;
+        final String solvedRate = display == PortDisplay.RATE ? formatRate(balance, unit) : null;
+        final String rate = solvedRate != null ? solvedRate : formatCellCount();
         rateScale = rate == null ? 1 : countScale(rate);
         rateTarget = rate == null ? null : markTarget(effect);
         final TooltipTheme theme = rateTarget == null ? null : rateTarget.getRole();
@@ -126,6 +129,15 @@ public final class PortSlot {
         final String rate = GuiHelper.formatSlotRate(unit.convertCycleAmount(perCycle, balance.durationPerOp()));
         // NEI writes the amount of a fluid in liters: "144L"
         return StackInfo.isFluidDisplayItem(stack.item) ? rate + "L" : rate;
+    }
+
+    /**
+     * Return the cells in one craft of a cell port, such as {@code "0.5"}. An item's stack size can't be a fraction.
+     */
+    private @Nullable String formatCellCount() {
+        final Port<?> port = owner.getPort();
+        if (!(fitsRate && port instanceof CellPort)) return null;
+        return GuiHelper.formatSlotRate(port.getAmount() / (double) port.getAmountPerUnit());
     }
 
     /** NEI's dynamic font size for a count of this many characters. */

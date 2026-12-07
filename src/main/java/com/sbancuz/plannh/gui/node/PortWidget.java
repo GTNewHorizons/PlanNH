@@ -29,6 +29,7 @@ import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.effect.EffectResult;
+import com.sbancuz.plannh.data.flowchart.CellForm;
 import com.sbancuz.plannh.data.flowchart.CellPort;
 import com.sbancuz.plannh.data.flowchart.Edge;
 import com.sbancuz.plannh.data.flowchart.FluidPort;
@@ -203,10 +204,26 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     /** A port that is not consumed gets only the grid of alternatives: a chance and a target don't apply. */
     private PickerContent createPicker() {
-        final ItemSelectionGrid grid = configurable() ? new ItemSelectionGrid(alternatives, this::selectConfiguration)
+        final ItemSelectionGrid grid = configurable()
+            ? new ItemSelectionGrid(alternatives, this::selectConfiguration).countChoices(this::formatCellCount)
             : null;
         if (portType == PortType.CATALYST) return grid;
         return new PortPanel(parent, this, grid);
+    }
+
+    /**
+     * Return the cells in one craft when {@code choice} is the cell of this port's fluid, and {@code null} otherwise.
+     */
+    private @Nullable String formatCellCount(final ItemStack choice) {
+        final FluidPort fluid;
+        if (port instanceof CellPort cells) fluid = cells.getSources()
+            .getFirst();
+        else if (port instanceof FluidPort fluidPort) fluid = fluidPort;
+        else return null;
+
+        final CellForm cell = fluid.findCellForm();
+        if (cell == null || !choice.isItemEqual(cell.filled())) return null;
+        return GuiHelper.formatSlotRate(fluid.getAmount() / (double) cell.litresPerCell());
     }
 
     public boolean canConnect(PortWidget other) {

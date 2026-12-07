@@ -37,6 +37,7 @@ public class ItemWidget<W extends ItemWidget<W>> extends ButtonWidget<W> {
     @Getter
     private @Nullable ItemStack shownItem;
     private IDrawable count = IDrawable.EMPTY;
+    private @Nullable String countText;
     private boolean shiftHeld;
 
     public ItemWidget(@Nullable final ItemStack item) {
@@ -70,13 +71,25 @@ public class ItemWidget<W extends ItemWidget<W>> extends ButtonWidget<W> {
         if (ItemStack.areItemStacksEqual(shownItem, item)) return;
         shownItem = item == null || item.getItem() == null ? null : item.copy();
         drawable.setItem(shownItem);
-
-        final boolean counted = shownItem != null && shownItem.stackSize != 1;
-        count = counted ? IKey.str(Integer.toString(shownItem.stackSize))
-            .alignment(Alignment.BottomRight)
-            .color(PlannhColors.TEXT::getColor)
-            .shadow(true) : IDrawable.EMPTY;
+        refreshCount();
         markTooltipDirty();
+    }
+
+    /** Write {@code text} in place of the stack size, or the stack size again when {@code text} is {@code null}. */
+    public W countText(@Nullable final String text) {
+        countText = text;
+        refreshCount();
+        return getThis();
+    }
+
+    private void refreshCount() {
+        final boolean counted = shownItem != null && shownItem.stackSize != 1;
+        final String text = countText != null ? countText : counted ? Integer.toString(shownItem.stackSize) : null;
+        count = text == null ? IDrawable.EMPTY
+            : IKey.str(text)
+                .alignment(Alignment.BottomRight)
+                .color(PlannhColors.TEXT::getColor)
+                .shadow(true);
     }
 
     @Override
