@@ -174,7 +174,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
      * output.
      */
     private CycleButtonWidget targetSelector() {
-        final IDrawable none = GuiTextures.GRAPH.withColorOverride(PlannhColors.CARD_TEXT.getColor())
+        final IDrawable none = GuiTextures.GRAPH.withColorOverride(PlannhColors.CARD_ICON.getColor())
             .asIcon();
         final EnumValue.Dynamic<Pin> held = new EnumValue.Dynamic<>(
             Pin.class,

@@ -206,7 +206,9 @@ public final class PlannhThemes {
         final IDrawable noteAccentFrame = frame(Color.withAlpha(noteAccent, 0xFF), 2);
         final IDrawable cardFrame = frame(PlannhColors.CARD_FRAME.getColor(), 1);
         THEME.textColor(CARD, PlannhColors.CARD_TEXT.getColor())
+            .iconColor(CARD, PlannhColors.CARD_ICON.getColor())
             .textColor(CARD_MUTED, PlannhColors.CARD_TEXT_MUTED.getColor())
+            .iconColor(CARD_MUTED, PlannhColors.CARD_ICON_MUTED.getColor())
             .textColor(CARD_INPUT, PlannhColors.CARD_INPUT.getColor())
             .textColor(CARD_OUTPUT, PlannhColors.CARD_OUTPUT.getColor())
             .textColor(CARD_INFO, PlannhColors.CARD_INFO.getColor())
@@ -234,13 +236,14 @@ public final class PlannhThemes {
 
         // Buttons: the close button keeps vanilla's textures and turns its icon red on hover
         final int cardText = PlannhColors.CARD_TEXT.getColor();
+        final int cardIcon = PlannhColors.CARD_ICON.getColor();
         THEME.background(CLOSE_BUTTON, GuiTextures.MC_BUTTON)
             .textColor(CLOSE_BUTTON, cardText)
-            .iconColor(CLOSE_BUTTON, cardText)
+            .iconColor(CLOSE_BUTTON, cardIcon)
             .hoverBackground(CLOSE_BUTTON, GuiTextures.MC_BUTTON_HOVERED)
             .iconHoverColor(CLOSE_BUTTON, PlannhColors.NEGATIVE.getColor())
-            .iconColor(FOLD_TOGGLE, cardText)
-            .iconHoverColor(FOLD_TOGGLE, cardText)
+            .iconColor(FOLD_TOGGLE, cardIcon)
+            .iconHoverColor(FOLD_TOGGLE, cardIcon)
             .textColor(DANGER_BUTTON, PlannhColors.NEGATIVE.getColor())
             .selectedBackground(
                 IThemeApi.TOGGLE_BUTTON,
