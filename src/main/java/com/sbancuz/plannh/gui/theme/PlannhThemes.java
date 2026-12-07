@@ -239,7 +239,6 @@ public final class PlannhThemes {
         final int cardIcon = PlannhColors.CARD_ICON.getColor();
         THEME.background(CLOSE_BUTTON, GuiTextures.MC_BUTTON)
             .textColor(CLOSE_BUTTON, cardText)
-            .iconColor(CLOSE_BUTTON, cardIcon)
             .hoverBackground(CLOSE_BUTTON, GuiTextures.MC_BUTTON_HOVERED)
             .iconHoverColor(CLOSE_BUTTON, PlannhColors.NEGATIVE.getColor())
             .iconColor(FOLD_TOGGLE, cardIcon)
