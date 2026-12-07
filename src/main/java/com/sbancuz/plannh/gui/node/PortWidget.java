@@ -7,6 +7,7 @@ import java.util.SortedMap;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 
@@ -63,8 +64,8 @@ import lombok.Getter;
 
 public class PortWidget extends Widget<PortWidget> implements Interactable, IDraggable {
 
-    private static final int RECIPE_KEYCODE = KeyManager.getKeyCode("recipe.recipe");
-    private static final int USAGE_KEYCODE = KeyManager.getKeyCode("recipe.usage");
+    private static final KeyBinding RECIPE_KEY = KeyManager.getKeyBinding("recipe.recipe");
+    private static final KeyBinding USAGE_KEY = KeyManager.getKeyBinding("recipe.usage");
 
     private static final LangScope PORT = LangScope.ROOT.child("gui.node.port");
 
@@ -179,12 +180,12 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     @Override
     public @NotNull Result onKeyPressed(char typedChar, int keyCode) {
-        if (keyCode == RECIPE_KEYCODE) {
+        if (keyCode == RECIPE_KEY.getKeyCode()) {
             GuiCraftingRecipe.openRecipeGui("item", stack.item);
             if (portType.isSupportsEdge() && !portType.isEdgeSource()) canvas.setNeiTransferSource(this);
             return Result.ACCEPT;
         }
-        if (keyCode == USAGE_KEYCODE) {
+        if (keyCode == USAGE_KEY.getKeyCode()) {
             GuiUsageRecipe.openRecipeGui("item", stack.item);
             if (portType.isSupportsEdge() && portType.isEdgeSource()) canvas.setNeiTransferSource(this);
             return Result.ACCEPT;
