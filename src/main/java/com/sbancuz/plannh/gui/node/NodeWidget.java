@@ -14,7 +14,6 @@ import javax.annotation.Nullable;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
-import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -33,6 +32,7 @@ import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.data.flowchart.balancer.Pin;
 import com.sbancuz.plannh.data.setting.CopyCountTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
+import com.sbancuz.plannh.gui.GuiIcon;
 import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.PlannhColors;
@@ -115,8 +115,8 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         mainColumn.child(recipeAreaWidget);
 
         if (data.isAvailable()) {
-            propertiesFold = fold(GuiTextures.FILE, "properties", data::isPropertiesOpen, data::setPropertiesOpen);
-            settingsFold = fold(GuiTextures.GEAR, "settings", data::isSettingsOpen, data::setSettingsOpen);
+            propertiesFold = fold(GuiIcon.PROPERTIES, "properties", data::isPropertiesOpen, data::setPropertiesOpen);
+            settingsFold = fold(GuiIcon.SETTINGS, "settings", data::isSettingsOpen, data::setSettingsOpen);
 
             // What this machine is, on the left as the folds that decide what else it says, and on the
             // right the profile it is being read as - which is what the settings fold below is a list of.
@@ -136,7 +136,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                     .child(propertiesFold)
                     .child(targetSelector())
                     .child(settingsFold)
-                    .child(new SummaryFilterButton(this).size(GuiLayout.SMALL_BUTTON)))
+                    .child(new SummaryFilterButton(this).widgetTheme(PlannhThemes.NODE_TOGGLE)))
                 .child(new ThroughputInfoWidget(this))
                 .child(new ExtractorWidget(this));
             mainColumn.child(optionRow);
@@ -158,10 +158,9 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         child(mainColumn);
     }
 
-    private ToggleButton fold(final UITexture icon, final String name, final BooleanSupplier open,
+    private ToggleButton fold(final GuiIcon icon, final String name, final BooleanSupplier open,
         final Consumer<Boolean> set) {
-        return new ToggleButton().size(GuiLayout.SMALL_BUTTON)
-            .name("node.fold.toggle")
+        return new ToggleButton().name("node.fold.toggle")
             .widgetTheme(PlannhThemes.FOLD_TOGGLE)
             .overlay(icon.asIcon())
             .value(new BoolValue.Dynamic(open, set::accept))
@@ -174,20 +173,23 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
      * output.
      */
     private CycleButtonWidget targetSelector() {
-        final IDrawable none = GuiTextures.GRAPH.withColorOverride(PlannhColors.CARD_ICON.getColor())
-            .asIcon();
+        // The override drops the icon's own size, so the icon takes it back
+        final IDrawable none = GuiIcon.RATE.texture()
+            .withColorOverride(PlannhColors.CARD_ICON_MUTED.getColor())
+            .asIcon()
+            .size(GuiIcon.RATE.getDefaultWidth());
         final EnumValue.Dynamic<Pin> held = new EnumValue.Dynamic<>(
             Pin.class,
             () -> data.getMachineConfig()
                 .getTargetKind(),
             this::selectTarget);
 
-        return new CycleButtonWidget().size(GuiLayout.SMALL_BUTTON)
+        return new CycleButtonWidget().widgetTheme(PlannhThemes.NODE_BUTTON)
             .name("node.target")
             .value(held)
             .stateOverlay(Pin.NONE, none)
-            .stateOverlay(Pin.FIXED_COPIES, GuiTextures.LOCKED.asIcon())
-            .stateOverlay(Pin.TARGET_RATE, GuiTextures.GRAPH.asIcon())
+            .stateOverlay(Pin.FIXED_COPIES, GuiIcon.LOCK.asIcon())
+            .stateOverlay(Pin.TARGET_RATE, GuiIcon.RATE.asIcon())
             .tooltipBuilder(TooltipBuilder.build(TARGET, this::writeTargetTooltip))
             .tooltipAutoUpdate(true);
     }
