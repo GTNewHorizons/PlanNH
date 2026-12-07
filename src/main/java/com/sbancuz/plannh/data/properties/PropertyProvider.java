@@ -5,8 +5,10 @@ import java.util.List;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.data.MachineProfile;
 import com.sbancuz.plannh.data.RecipeContext;
+import com.sbancuz.plannh.data.RecipeRoom;
 import com.sbancuz.plannh.data.flowchart.Port;
 
+import codechicken.lib.vec.Rectangle4i;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.FurnaceRecipeHandler;
 import codechicken.nei.recipe.IRecipeHandler;
@@ -61,6 +63,10 @@ public interface PropertyProvider {
 
     default boolean canCraft(final IRecipeHandler handler, final int recipeIndex) {
         return true;
+    }
+
+    default RecipeRoom findRecipeRoom(final IRecipeHandler handler, final Rectangle4i area) {
+        return new RecipeRoom(area, List.of(), List.of());
     }
 
 }

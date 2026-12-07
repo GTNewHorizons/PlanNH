@@ -20,12 +20,15 @@ import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.gtnewhorizons.modularui.api.math.Size;
 import com.sbancuz.plannh.Compat;
+import com.sbancuz.plannh.data.MachineProfile;
+import com.sbancuz.plannh.data.RecipeRoom;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.common.IFlowchartDraggable;
 import com.sbancuz.plannh.mixins.GTNEIDefaultHandlerAccessor;
 
+import codechicken.lib.vec.Rectangle4i;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.RecipeHandlerRef;
 import codechicken.nei.recipe.widget.RecipeWidget;
@@ -73,8 +76,10 @@ public class RecipeAreaWidget extends ParentWidget<RecipeAreaWidget> implements 
         neiWidget.x = WIDGET_OFFSET_X;
 
         final int recipeHeight;
-        if (Compat.GREGTECH.isLoaded && handlerRef.handler instanceof GTNEIDefaultHandlerAccessor handler) {
-            Size size = handler.getNeiProperties().recipeBackgroundSize;
+        final GTNEIDefaultHandlerAccessor gtHandler = Compat.GREGTECH.isLoaded
+            && handlerRef.handler instanceof GTNEIDefaultHandlerAccessor handler ? handler : null;
+        if (gtHandler != null) {
+            Size size = gtHandler.getNeiProperties().recipeBackgroundSize;
             recipeHeight = size.height;
             recipeWidth = size.width;
         } else {
@@ -85,6 +90,16 @@ public class RecipeAreaWidget extends ParentWidget<RecipeAreaWidget> implements 
         RecipeWidgetAccessor accessor = (RecipeWidgetAccessor) neiWidget;
         int yShift = accessor.plannh$getHandlerInfo()
             .getYShift();
+
+        // a port widget is in the recipe area when the slot of the port's stack is in `slotArea`
+        final int slotLeft = -1 - PortWidget.PORT_OFFSET_X;
+        final int slotTop = -1 - PortWidget.PORT_OFFSET_Y - yShift;
+        final Rectangle4i slotArea = new Rectangle4i(slotLeft, slotTop, recipeWidth, recipeHeight);
+        final MachineProfile profile = data.getSelectedProfile();
+        final RecipeRoom room = profile.getProvider()
+            .findRecipeRoom(handlerRef.handler, slotArea);
+        data.recipeContext()
+            .placeAddedPorts(room);
 
         List<Port<?>> inputs = data.getInputs();
         List<Port<?>> outputs = data.getOutputs();
