@@ -164,6 +164,10 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
             graph.removeEdges(node.getId(), input, edgeIndex -> edgeIndex == portIndex);
 
             node.configurePort(input, portIndex, itemStack);
+
+            // `configurePort()` can remove a port that `Port.expand()` added on the other side
+            final int otherSideSize = (input ? node.getOutputs() : node.getInputs()).size();
+            graph.removeEdges(node.getId(), !input, edgeIndex -> edgeIndex >= otherSideSize);
             // `configurePort()` replaces the port of each `PortWidget` of the node
             canvas.setGraph(graph);
         });

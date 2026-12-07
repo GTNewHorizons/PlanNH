@@ -156,7 +156,10 @@ public final class GuideNHExporter {
         text.append("\n" + heading + ":");
         for (final Port<?> port : ports) {
             final String unit = RecipePropertyAPI.FLUID.equals(port.getType()) ? " mB " : " x ";
-            text.append("\n" + port.getAmount() + unit + port.getDisplayName());
+            final long perUnit = port.getAmountPerUnit();
+            final String amount = port.getAmount() % perUnit == 0 ? Long.toString(port.getAmount() / perUnit)
+                : Double.toString(port.getAmount() / (double) perUnit);
+            text.append("\n" + amount + unit + port.getDisplayName());
             if (port.getChance() == 1) continue;
 
             // Chance as a percentage with at most two decimals

@@ -29,6 +29,7 @@ public class Port<T> {
     private final ResourceProperty<T> type;
     private T value;
     private float chance;
+    private long amountPerUnit = 1;
     private final List<PositionedStack> allStacks = new ArrayList<>();
 
     public Port(final ResourceProperty<T> type, final T value, final float chance, PositionedStack stack) {
@@ -38,13 +39,13 @@ public class Port<T> {
         allStacks.add(stack);
     }
 
-    public static Port<LongFluidStack> fluid(final FluidStack stack, final float chance, final int x, final int y) {
+    public static FluidPort fluid(final FluidStack stack, final float chance, final int x, final int y) {
         return fluid(stack, stack.amount, chance, new PositionedStack(ItemFluidDisplay.createStack(stack), x, y));
     }
 
-    public static Port<LongFluidStack> fluid(final FluidStack stack, final long amount, final float chance,
+    public static FluidPort fluid(final FluidStack stack, final long amount, final float chance,
         final PositionedStack display) {
-        return new Port<>(RecipePropertyAPI.FLUID, new LongFluidStack(stack.copy(), amount), chance, display);
+        return new FluidPort(new LongFluidStack(stack.copy(), amount), chance, display);
     }
 
     public long getAmount() {
@@ -68,6 +69,10 @@ public class Port<T> {
             stack.setPermutationToRender(choice);
             accessor.setPermutated(false);
         }
+    }
+
+    public Expansion expand() {
+        return new Expansion(this, List.of());
     }
 
     public String getDisplayName() {
@@ -103,14 +108,20 @@ public class Port<T> {
     }
 
     public void merge(final Port<?> other) {
+        addAmount(other);
+        allStacks.addAll(other.allStacks);
+    }
+
+    /**
+     * Add the amount of {@code other} to this port. The chance becomes the amount-weighted mean of the two chances.
+     */
+    protected void addAmount(final Port<?> other) {
         final long newAmount = Math.addExact(getAmount(), other.getAmount());
         if (newAmount != 0) {
             final double a = getAmount();
             final double b = other.getAmount();
             chance = (float) ((a * chance + b * other.chance) / (a + b));
         }
-
-        allStacks.addAll(other.allStacks);
         type.setAmount(value, newAmount);
     }
 
@@ -137,4 +148,10 @@ public class Port<T> {
         type.setAmount(value, type.extractAmount(this.value));
         this.value = value;
     }
+
+    /**
+     * {@code shown} replaces one port of the recipe, and {@code otherSide} goes after the ports of the recipe on the
+     * other side.
+     */
+    public record Expansion(Port<?> shown, List<Port<?>> otherSide) {}
 }
