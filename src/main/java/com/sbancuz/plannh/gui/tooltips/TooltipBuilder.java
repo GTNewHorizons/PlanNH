@@ -4,12 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
-
-import org.apache.commons.lang3.StringUtils;
 
 import com.cleanroommc.modularui.api.MCHelper;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -57,10 +56,13 @@ public final class TooltipBuilder {
 
     // `DividerConverter` matches a colour code, then three dashes or more
     private static final String CHROMATIC_DIVIDER = TooltipTheme.DIVIDER.prefix() + "---";
-    // `MCHelper.getItemToolTip()` of MUI2 puts §7 before each line after the name, and `ModifierConverter` matches a
-    // modifier marker such as `§!shift` only at the start of a line
-    private static final String ITEM_LINE_PREFIX = EnumChatFormatting.GRAY.toString();
+    // `ModifierConverter` matches a modifier marker such as `§!shift` only as the whole line
     private static final String MODIFIER_PREFIX = "§!";
+    // the colour code before the rarity colour keeps the rarity colour of the name
+    private static final String TITLE_PREFIX = EnumChatFormatting.WHITE.toString();
+    // matches:
+    // `§r§r§7Rate`, the §r codes before the first colour code of a line
+    private static final Pattern LEADING_RESET = Pattern.compile("^(?:§r)+");
 
     private LangScope scope;
     private final List<Consumer<RichTooltip>> rows = new ArrayList<>();
@@ -93,8 +95,8 @@ public final class TooltipBuilder {
 
     /**
      * Write the lines of the tooltip of {@code stack}. The first line is the name of the stack. When CHROMATIC is true,
-     * strip the §7 before a modifier marker of ChromaticTooltips. ChromaticTooltips then puts the badge of the modifier
-     * in the header.
+     * the name is the title of the header, and the badge of a modifier marker goes on the line under the title, as in
+     * the tooltip of an item in NEI.
      */
     public TooltipBuilder item(final ItemStack stack) {
         if (!CHROMATIC) {
@@ -104,10 +106,17 @@ public final class TooltipBuilder {
 
         rows.add(tooltip -> {
             final List<String> lines = MCHelper.getItemToolTip(stack);
-            tooltip.addLine(lines.get(0));
-            if (lines.size() > 1) tooltip.spaceLine();
+
+            // `RichTooltipMixin` takes the first line as the title only when the line starts with §f and the second
+            // line is text. Else it adds an empty title, and the modifier badge goes above the name. The header
+            // already has a gap under it, so the name doesn't need a spacer
+            final String name = lines.get(0);
+            tooltip.addLine(name.startsWith(TITLE_PREFIX) ? name : TITLE_PREFIX + name);
+
+            // `MCHelper.getItemToolTip()` wraps each line after the name in §7 and, in a GUI of NEI, §r. The marker of
+            // an item such as a Forestry frame matches only without them
             for (final String line : lines.subList(1, lines.size())) {
-                final String bare = StringUtils.removeStart(line, ITEM_LINE_PREFIX);
+                final String bare = EnumChatFormatting.getTextWithoutFormattingCodes(line);
                 tooltip.addLine(bare.startsWith(MODIFIER_PREFIX) ? bare : line);
             }
         });
@@ -286,7 +295,18 @@ public final class TooltipBuilder {
     }
 
     private TooltipBuilder add(final IKey text) {
-        rows.add(tooltip -> tooltip.addLine(text));
+        if (!CHROMATIC) {
+            rows.add(tooltip -> tooltip.addLine(text));
+            return this;
+        }
+
+        // MUI2 starts the text of a styled key with §r. `applyBaseColorIfAbsent()` of ChromaticTooltips then puts §f
+        // before the line, and `RichTooltipMixin` takes the first line as the title only when the second line
+        // doesn't start with §f
+        rows.add(tooltip -> {
+            final Matcher reset = LEADING_RESET.matcher(text.getFormatted());
+            tooltip.addLine(reset.replaceFirst(""));
+        });
         return this;
     }
 }

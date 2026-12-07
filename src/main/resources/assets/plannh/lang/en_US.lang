@@ -287,6 +287,7 @@ key.categories.neiflowchart=PlanNH
 key.neiflowchart.open=Open flowchart
 key.neiflowchart.secondscreen=Toggle second screen
 ## GUI - Node throughput
+plannh.gui.node.throughput.title=Node summary
 plannh.gui.node.throughput.duration=%s
 plannh.gui.node.throughput.unbalanced=not balanced
 plannh.gui.node.throughput.idle.no_target.why=The chart doesn't have a target.
