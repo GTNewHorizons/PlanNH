@@ -80,9 +80,7 @@ public final class CopiesPanel extends Flow implements PickerContent {
             .childPadding(GuiLayout.GAP)
             .child(new TextWidget<>(label).size(labelWidth, GuiLayout.ROW_HEIGHT))
             .child(field)
-            .tooltipBuilder(
-                tooltip -> row.addResetRows(TooltipBuilder.create(tooltip))
-                    .flush())
+            .tooltipBuilder(TooltipBuilder.build(out -> out.resetHint(row.isExplicit())))
             .tooltipAutoUpdate(true);
         return row;
     }

@@ -11,15 +11,12 @@ import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.util.StatCollector;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.value.BoolValue;
 import com.cleanroommc.modularui.value.EnumValue;
@@ -37,6 +34,7 @@ import com.sbancuz.plannh.data.flowchart.balancer.Pin;
 import com.sbancuz.plannh.data.setting.CopyCountTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.GuiLayout;
+import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.CloseButtonWidget;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
@@ -53,10 +51,8 @@ import it.unimi.dsi.fastutil.ints.IntIntPair;
 
 public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
-    private static final String SETTINGS_LANG = "plannh.gui.node.settings";
-    public static final String TARGET_LANG = "plannh.gui.node.target.button";
-    private static final String TARGET_HINT_LANG = "plannh.gui.node.target.";
-    private static final String PROPERTIES_LANG = "plannh.gui.node.properties";
+    private static final LangScope NODE = LangScope.ROOT.child("gui.node");
+    private static final LangScope TARGET = NODE.child("target");
 
     private final RecipeAreaWidget recipeAreaWidget;
     private final ToggleButton settingsFold;
@@ -119,8 +115,8 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         mainColumn.child(recipeAreaWidget);
 
         if (data.isAvailable()) {
-            propertiesFold = fold(GuiTextures.FILE, PROPERTIES_LANG, data::isPropertiesOpen, data::setPropertiesOpen);
-            settingsFold = fold(GuiTextures.GEAR, SETTINGS_LANG, data::isSettingsOpen, data::setSettingsOpen);
+            propertiesFold = fold(GuiTextures.FILE, "properties", data::isPropertiesOpen, data::setPropertiesOpen);
+            settingsFold = fold(GuiTextures.GEAR, "settings", data::isSettingsOpen, data::setSettingsOpen);
 
             // What this machine is, on the left as the folds that decide what else it says, and on the
             // right the profile it is being read as - which is what the settings fold below is a list of.
@@ -162,17 +158,14 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         child(mainColumn);
     }
 
-    private ToggleButton fold(final UITexture icon, final String langKey, final BooleanSupplier open,
+    private ToggleButton fold(final UITexture icon, final String name, final BooleanSupplier open,
         final Consumer<Boolean> set) {
         return new ToggleButton().size(GuiLayout.SMALL_BUTTON)
             .name("node.fold.toggle")
             .widgetTheme(PlannhThemes.FOLD_TOGGLE)
             .overlay(icon.asIcon())
             .value(new BoolValue.Dynamic(open, set::accept))
-            .tooltipBuilder(
-                tooltip -> TooltipBuilder.create(tooltip)
-                    .langRows(langKey, langKey + (open.getAsBoolean() ? ".hide_hint" : ".show_hint"))
-                    .flush());
+            .tooltipBuilder(TooltipBuilder.build(NODE, out -> out.title(name)));
     }
 
     /**
@@ -195,7 +188,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .stateOverlay(Pin.NONE, none)
             .stateOverlay(Pin.FIXED_COPIES, GuiTextures.LOCKED.asIcon())
             .stateOverlay(Pin.TARGET_RATE, GuiTextures.GRAPH.asIcon())
-            .tooltipBuilder(this::writeTargetTooltip)
+            .tooltipBuilder(TooltipBuilder.build(TARGET, this::writeTargetTooltip))
             .tooltipAutoUpdate(true);
     }
 
@@ -225,23 +218,17 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         return pickable;
     }
 
-    private void writeTargetTooltip(final RichTooltip tooltip) {
-        final TooltipBuilder out = TooltipBuilder.create(tooltip)
-            .row(
-                IKey.lang(TARGET_LANG)
-                    .style(TooltipTheme.Role.LABEL.code()));
+    private void writeTargetTooltip(final TooltipBuilder out) {
+        out.title("button");
         final List<Pin> pickable = pickablePins();
         if (pickable.size() <= 1) {
-            out.langRow(TARGET_HINT_LANG + "unsupported", balanceMode().displayName())
-                .flush();
+            out.text("unsupported", balanceMode().displayName());
             return;
         }
 
         final Pin held = data.getMachineConfig()
             .getTargetKind();
-        for (final Pin pin : pickable) {
-            out.marker(held == pin ? ">" : " ", StatCollector.translateToLocal(pin.key()), held == pin);
-        }
+        for (final Pin pin : pickable) out.marker(IKey.lang(pin.key()), held == pin);
 
         final String hint = switch (held) {
             case NONE -> "none_hint";
@@ -250,12 +237,9 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             case EXTENT -> "extent";
         };
         out.separator()
-            .langRow(TARGET_HINT_LANG + hint)
+            .text(hint)
             .separator()
-            .row(
-                IKey.lang("plannh.gui.toolbar.balance.cycle")
-                    .style(TooltipTheme.Role.TUNABLE.code()))
-            .flush();
+            .line(TooltipTheme.HINT, LangScope.ROOT.lang("gui.toolbar.balance.cycle"));
     }
 
     /** Records an edit to this node's machine, so undo can take it back and the chart is re-solved. */

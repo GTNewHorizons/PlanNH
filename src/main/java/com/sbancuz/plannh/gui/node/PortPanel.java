@@ -31,8 +31,8 @@ import com.sbancuz.plannh.gui.common.ResetTextFieldWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 /**
- * The right-click panel of a port that a craft consumes or produces, with the port's alternatives and chance. An output
- * gets a target row when {@link NodeWidget#isRateTargeted} is true.
+ * The right-click panel of a port that a craft consumes or produces. The panel has the port's alternatives and chance.
+ * An output gets a target row when {@link NodeWidget#isRateTargeted} is true.
  */
 public final class PortPanel extends Flow implements PickerContent {
 
@@ -127,9 +127,7 @@ public final class PortPanel extends Flow implements PickerContent {
             null,
             () -> config.chanceOverride(input, index) != null,
             () -> parent.commitEdit(() -> config.overrideChance(input, index, null)));
-        row.tooltipBuilder(
-            tooltip -> row.addResetRows(TooltipBuilder.create(tooltip))
-                .flush())
+        row.tooltipBuilder(TooltipBuilder.build(out -> out.resetHint(row.isExplicit())))
             .tooltipAutoUpdate(true);
         return fillRow(row, CHANCE_KEY, field, IKey.lang(PERCENT_KEY));
     }
@@ -151,10 +149,7 @@ public final class PortPanel extends Flow implements PickerContent {
             null,
             () -> rates.rate(index) > 0,
             () -> parent.commitEdit(() -> rates.setRate(index, 0)));
-        row.tooltipBuilder(
-            tooltip -> TooltipBuilder.create(tooltip)
-                .langRow("plannh.settings.middle_reset_hint")
-                .flush())
+        row.tooltipBuilder(TooltipBuilder.build(out -> out.resetHint(row.isExplicit())))
             .tooltipAutoUpdate(true);
 
         final IKey unit = IKey.dynamicKey(() -> IKey.lang(summary.getRateUnit().suffixKey));
@@ -162,7 +157,7 @@ public final class PortPanel extends Flow implements PickerContent {
     }
 
     /**
-     * Add the label, the field and the unit to {@code row}. The three widgets line up with the columns of the panel.
+     * Add the label, the field, and the unit to {@code row}. The three widgets line up with the columns of the panel.
      */
     private ResetRow fillRow(final ResetRow row, final String labelKey, final TextFieldWidget field, final IKey side) {
         row.name("port.panel.row")

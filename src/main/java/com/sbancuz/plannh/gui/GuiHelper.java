@@ -6,6 +6,7 @@ import net.minecraft.util.StatCollector;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import com.sbancuz.plannh.data.flowchart.balancer.Numerics;
 
 /** {@code GuiHelper} formats machine counts, rates, and durations. */
@@ -14,8 +15,9 @@ public final class GuiHelper {
     // NEI's and AE2's ReadableNumberConverter use these suffixes over 1000. Fluid amounts in buckets end in B, so a
     // billion is G
     private static final String SI_SUFFIXES = "kMGTPE";
-    public static final String WITH_UNIT_KEY = "plannh.gui.number.with_unit";
     private static final double[] THOUSANDS = { 1, 1e3, 1e6, 1e9, 1e12, 1e15, 1e18 };
+
+    private static final LangScope NUMBER = LangScope.ROOT.child("gui.number");
 
     private GuiHelper() {}
 
@@ -112,29 +114,42 @@ public final class GuiHelper {
      * </pre>
      */
     public static String formatDuration(final long ticks) {
-        final RateUnit unit = pickDurationUnit(ticks);
-        final double seconds = Math.max(0, ticks) / (double) Numerics.TICKS_PER_SECOND;
-        return formatInUnit(seconds, unit);
-    }
-
-    /** Format {@code seconds} in {@code unit} with up to two decimals, such as {@code 1.5h}. */
-    public static String formatInUnit(final double seconds, final RateUnit unit) {
-        final String amount = trimTrailingZeros(String.format(Locale.ROOT, "%.2f", seconds / unit.secondsPerUnit));
-        final String symbol = StatCollector.translateToLocal(unit.langKey);
-        return StatCollector.translateToLocalFormatted(WITH_UNIT_KEY, amount, symbol);
-    }
-
-    /** Pick the largest duration unit in which the duration is 1 or more. */
-    private static RateUnit pickDurationUnit(final long ticks) {
-        if (ticks <= 0) return RateUnit.SECONDS;
-        if (ticks < Numerics.TICKS_PER_SECOND) return RateUnit.TICKS;
+        if (ticks <= 0) return formatDuration(ticks, RateUnit.SECONDS);
+        if (ticks < Numerics.TICKS_PER_SECOND) return formatDuration(ticks, RateUnit.TICKS);
 
         final double seconds = ticks / (double) Numerics.TICKS_PER_SECOND;
         RateUnit chosen = RateUnit.SECONDS;
         for (final RateUnit unit : RateUnit.VALUES) {
             if (unit.isDurationUnit && seconds >= unit.secondsPerUnit) chosen = unit;
         }
-        return chosen;
+        return formatDuration(ticks, chosen);
+    }
+
+    /**
+     * Format ticks as a duration in {@code unit} with up to two decimals.
+     *
+     * <pre>
+     *     40, SECONDS  ->  2s
+     *     40, TICKS    ->  40t
+     *     30, MINUTES  ->  0.03m
+     * </pre>
+     */
+    public static String formatDuration(final long ticks, final RateUnit unit) {
+        final double seconds = Math.max(0, ticks) / (double) Numerics.TICKS_PER_SECOND;
+        final String amount = trimTrailingZeros(String.format(Locale.ROOT, "%.2f", seconds / unit.secondsPerUnit));
+        return StatCollector.translateToLocalFormatted(unit.durationKey, amount);
+    }
+
+    public static String formatRate(final String amount, final RateUnit unit) {
+        return StatCollector.translateToLocalFormatted(unit.amountKey, amount);
+    }
+
+    public static IKey multiple(final double count) {
+        return NUMBER.lang("multiple", formatCount(count));
+    }
+
+    public static IKey ratio(final Object count, final Object maximum) {
+        return NUMBER.lang("ratio", count, maximum);
     }
 
     public enum RateUnit {
@@ -150,6 +165,8 @@ public final class GuiHelper {
         public final String noun;
         public final String langKey;
         public final String suffixKey;
+        public final String durationKey;
+        public final String amountKey;
         public final double secondsPerUnit;
         public final boolean isDurationUnit;
 
@@ -157,6 +174,8 @@ public final class GuiHelper {
             this.noun = noun;
             this.langKey = "plannh.gui.rate." + noun;
             this.suffixKey = langKey + ".suffix";
+            this.durationKey = langKey + ".duration";
+            this.amountKey = langKey + ".amount";
             this.secondsPerUnit = secondsPerUnit;
             this.isDurationUnit = isDurationUnit;
         }

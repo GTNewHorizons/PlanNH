@@ -114,7 +114,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                         areaWidget.configureCoverChildren();
                     }))
                     .overlay(GuiIcon.COVER_CHILDREN.asIcon())
-                    .addTooltipLine(IKey.lang("plannh.gui.group.cover.title")))
+                    .addTooltipLine(IKey.lang("plannh.gui.group.cover_children")))
             .child(
                 new ButtonWidget<>().name("group.color")
                     .size(GuiLayout.BUTTON)
@@ -125,7 +125,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                         canvas.toggleColorPicker(data);
                         return true;
                     })
-                    .addTooltipLine(IKey.lang("plannh.gui.group.color.title")));
+                    .addTooltipLine(IKey.lang("plannh.gui.group.color")));
     }
 
     public boolean canContain(FlowchartWidget<?, ?> widget) {
