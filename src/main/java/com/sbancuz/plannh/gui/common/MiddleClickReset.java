@@ -3,26 +3,36 @@ package com.sbancuz.plannh.gui.common;
 import org.jetbrains.annotations.NotNull;
 
 import com.cleanroommc.modularui.api.widget.Interactable;
+import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
-/** A row that a middle-click resets. {@link #addResetRows} adds the tooltip rows of the reset. */
+/**
+ * A widget that a middle-click resets. When the player didn't set the value of the widget under the mouse, the
+ * middle-click stops at that widget, and the player doesn't reset the values of a {@link MiddleClickReset} around the
+ * widget.
+ */
 public interface MiddleClickReset extends Interactable {
 
     @Override
     default @NotNull Result onMousePressed(final int mouseButton) {
-        return mouseButton == 2 && resetSelection() ? Result.SUCCESS : Result.IGNORE;
+        if (mouseButton != 2) return Result.IGNORE;
+        return resetSelection() ? Result.SUCCESS : Result.STOP;
     }
 
-    /** Reset the row when the user set the row's value. */
     default boolean resetSelection() {
         if (!(isValid() && isExplicit())) return false;
+        // `ModularPanel` drops the focus after the click, and `onRemoveFocus()` would write the field's text over the
+        // reset value
+        getContext().removeFocus();
         reset();
         return true;
     }
 
     boolean isValid();
 
-    /** Whether the user set the value of this row. */
+    ModularGuiContext getContext();
+
+    /** Whether the player set the value. */
     boolean isExplicit();
 
     void reset();

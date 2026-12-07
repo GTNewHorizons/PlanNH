@@ -15,11 +15,11 @@ import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
 import com.sbancuz.plannh.data.setting.SettingDef;
-import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
@@ -145,7 +145,7 @@ public final class AlvearyStimulators {
             TooltipTheme.Role.POWER,
             IKey.lang("plannh.bees.mj_per_cycle", stimulator.getPowerUsage()));
 
-        if (GuiHelper.shiftHeld()) {
+        if (Interactable.hasShiftDown()) {
             final List<String> effects = new ArrayList<>();
             stimulator.addTooltip(effects);
             out.group(
@@ -360,7 +360,7 @@ public final class AlvearyStimulators {
     }
 
     /** Start each board at production 0 and lifespan 1, regardless of preceding frames or boards. */
-    static IBeeModifier boardModifier(final List<? extends IBeeModifier> circuits) {
+    public static IBeeModifier boardModifier(final List<? extends IBeeModifier> circuits) {
         final IBeeModifier inner = BeeProvider.combinedModifier(circuits);
         return new DefaultBeeModifier() {
 

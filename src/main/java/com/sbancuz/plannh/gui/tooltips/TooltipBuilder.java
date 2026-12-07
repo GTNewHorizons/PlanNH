@@ -2,7 +2,7 @@ package com.sbancuz.plannh.gui.tooltips;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import java.util.StringJoiner;
 import java.util.function.Consumer;
 
 import net.minecraft.util.StatCollector;
@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.screen.RichTooltip;
+import com.sbancuz.plannh.data.flowchart.balancer.Numerics;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
 
@@ -180,16 +181,16 @@ public final class TooltipBuilder {
     }
 
     public TooltipBuilder duration(final String label, final int ticks, final RateUnit unit, final boolean allUnits) {
-        return entry(
-            label,
-            TooltipTheme.Role.IDENTITY,
-            durationValue(ticks, unit, allUnits),
-            allUnits || !unit.duration ? null : ticks + " " + mark(RateUnit.TICKS));
+        final double seconds = ticks / (double) Numerics.TICKS_PER_SECOND;
+        final String inTicks = !allUnits && unit.isDurationUnit ? GuiHelper.formatInUnit(seconds, RateUnit.TICKS)
+            : null;
+        return entry(label, TooltipTheme.Role.IDENTITY, durationValue(seconds, unit, allUnits), inTicks);
     }
 
     /** An amount with its per-unit suffix, the way every rate in the pack is written. */
     public static String rate(final String amount, final RateUnit unit) {
-        return amount + StatCollector.translateToLocal(unit.suffixKey());
+        final String suffix = StatCollector.translateToLocal(unit.suffixKey);
+        return StatCollector.translateToLocalFormatted(GuiHelper.WITH_UNIT_KEY, amount, suffix);
     }
 
     /**
@@ -199,36 +200,21 @@ public final class TooltipBuilder {
         return IKey.lang("plannh.gui.number.multiple", GuiHelper.formatCount(factor));
     }
 
-    private static String durationValue(final int ticks, final RateUnit unit, final boolean allUnits) {
-        final double seconds = ticks / (double) GuiHelper.TICKS_PER_SECOND;
-        if (!allUnits) return number(seconds / unit.secondsPerUnit) + " " + mark(unit);
+    private static String durationValue(final double seconds, final RateUnit unit, final boolean allUnits) {
+        if (!allUnits) return GuiHelper.formatInUnit(seconds, unit);
 
-        final StringBuilder all = new StringBuilder();
+        final StringJoiner all = new StringJoiner(", ");
         for (final RateUnit each : RateUnit.VALUES) {
-            if (!each.duration) continue;
-            all.append(number(seconds / each.secondsPerUnit))
-                .append(' ')
-                .append(mark(each))
-                .append(", ");
+            if (each.isDurationUnit) all.add(GuiHelper.formatInUnit(seconds, each));
         }
-        return all.append(ticks)
-            .append(' ')
-            .append(mark(RateUnit.TICKS))
+        return all.add(GuiHelper.formatInUnit(seconds, RateUnit.TICKS))
             .toString();
     }
 
-    private static String mark(final RateUnit unit) {
-        return StatCollector.translateToLocal(unit.langKey);
-    }
-
-    private static String number(final double value) {
-        return GuiHelper.trimTrailingZeros(String.format(Locale.ROOT, "%.2f", value));
-    }
-
     /**
-     * Hands the rows to the tooltip. Called once per build, on the builder {@link #create} made, after
-     * the content is written - which is every time, {@link RichTooltip} starting from scratch on a
-     * hover.
+     * Write the rows to the tooltip of {@link #create}, and clear the rows.
+     *
+     * @throws IllegalStateException when {@link #nest} made the builder
      */
     public void flush() {
         if (target == null) throw new IllegalStateException("only the root builder writes to a tooltip");

@@ -7,11 +7,11 @@ import java.util.Map;
 
 import net.minecraft.util.StatCollector;
 
+import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.widget.ParentWidget;
-import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -35,88 +35,75 @@ import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartTextWidget;
-import com.sbancuz.plannh.gui.common.FlowchartWidget;
-import com.sbancuz.plannh.gui.common.IFlowchartDraggable;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
-public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> implements IFlowchartDraggable {
+/**
+ * {@link ThroughputInfoWidget} has the {@link ProfileBadge} of the node on the left and the duration of one operation
+ * on the right.
+ */
+public class ThroughputInfoWidget extends FlowchartFlow {
 
     private static final String LANG = "plannh.gui.node.throughput.";
     private static final String TARGET = "plannh.gui.node.target.";
 
     private final NodeWidget parent;
-    private final Flow lines;
-
-    private Flow row;
 
     private int lastDuration = Integer.MIN_VALUE;
+    private String durationText = "";
 
     private BalanceResult lastBalance;
     private boolean lastShift;
     private RateUnit lastUnit;
 
     public ThroughputInfoWidget(NodeWidget parent) {
+        super(GuiAxis.X, parent);
         this.parent = parent;
         name("node.info");
-        fullWidth();
+        expanded();
         coverChildrenHeight();
+        childPadding(3);
+        crossAxisAlignment(Alignment.CrossAxis.CENTER);
+        collapseDisabledChild();
+        tooltipBuilder(this::writeTooltip);
 
-        lines = FlowchartFlow.col(parent)
-            .name("node.info.lines")
-            .fullWidth()
-            .coverChildrenHeight();
-        child(lines);
-
-        rebuild();
+        final FlowchartTextWidget duration = new FlowchartTextWidget(IKey.dynamic(() -> durationText), parent)
+            .name("node.info.duration")
+            .expanded()
+            .textAlign(Alignment.CenterRight);
+        child(new ProfileBadge(parent));
+        child(duration);
+        readDuration();
     }
 
     @Override
     public void onUpdate() {
         super.onUpdate();
         invalidateTooltip();
-        rebuild();
-    }
-
-    @Override
-    public FlowchartWidget<?, ?> getFlowchartParent() {
-        return parent;
+        readDuration();
     }
 
     private void invalidateTooltip() {
         final Graph graph = parent.getCanvas()
             .getGraph();
         final BalanceResult balance = graph.balance();
-        final boolean shift = GuiHelper.shiftHeld();
+        final boolean shift = Interactable.hasShiftDown();
         final RateUnit unit = rateUnit();
         if (balance == lastBalance && shift == lastShift && unit == lastUnit) return;
         lastBalance = balance;
         lastShift = shift;
         lastUnit = unit;
-        if (row != null) row.markTooltipDirty();
+        markTooltipDirty();
     }
 
-    private void rebuild() {
+    private void readDuration() {
         final Balancer.NodeBalance balance = parent.balance();
         final int duration = balance == null ? durationTicks(parent.getData(), parent.effectSnapshot())
             : balance.durationPerOp();
         if (duration == lastDuration) return;
         lastDuration = duration;
-
-        lines.removeAll();
-        row = FlowchartFlow.row(parent)
-            .name("throughput")
-            .fullWidth()
-            .coverChildrenHeight()
-            .mainAxisAlignment(Alignment.MainAxis.END)
-            .tooltipBuilder(this::writeTooltip)
-            .child(
-                new FlowchartTextWidget(IKey.lang(LANG + "duration", GuiHelper.formatDuration(duration)), parent)
-                    .name("node.info.duration")
-                    .textAlign(Alignment.CenterRight));
-        lines.child(row);
-
-        scheduleResize();
+        durationText = StatCollector
+            .translateToLocalFormatted("plannh.gui.node.throughput.duration", GuiHelper.formatDuration(duration));
     }
 
     private void writeTooltip(final RichTooltip tooltip) {
@@ -130,7 +117,8 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
         final TooltipBuilder out = TooltipBuilder.create(tooltip);
         if (balance != null && balance.operations() <= 0) writeIdle(out, readIdle(node));
 
-        if (ticks > 0) out.duration(RecipePropertyAPI.DURATION_TICKS.displayName(), ticks, unit, GuiHelper.shiftHeld());
+        if (ticks > 0)
+            out.duration(RecipePropertyAPI.DURATION_TICKS.displayName(), ticks, unit, Interactable.hasShiftDown());
         else out.langRow(LANG + "unbalanced");
 
         out.group(
@@ -145,7 +133,7 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
 
         // Shift trades the hint that says what shift does for the thing it does, which is the only
         // reason to have a hint.
-        if (GuiHelper.shiftHeld()) writeSettings(out);
+        if (Interactable.hasShiftDown()) writeSettings(out);
         else out.separator()
             .langRow(LANG + "shift_hint");
 
@@ -270,7 +258,7 @@ public class ThroughputInfoWidget extends ParentWidget<ThroughputInfoWidget> imp
                 TooltipTheme.Role.RATE,
                 TooltipBuilder.rate(
                     port.getType()
-                        .formatAmount(GuiHelper.rate(rate, duration, unit)),
+                        .formatAmount(unit.convertCycleAmount(rate, duration)),
                     unit));
         }
     }

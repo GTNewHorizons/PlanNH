@@ -45,10 +45,6 @@ public final class FlowchartList extends ClampedListWidget<IWidget, FlowchartLis
 
     private record Glide(IWidget child, Area from, Area to, long start) {}
 
-    public void beginReorderAnimation() {
-        this.captureNextLayout = true;
-    }
-
     public FlowchartList onMove(final Consumer<List<IWidget>> onMove) {
         this.onMove = onMove;
         return this;
@@ -56,7 +52,7 @@ public final class FlowchartList extends ClampedListWidget<IWidget, FlowchartLis
 
     private void moveTo(final int from, final int to) {
         if (from == to || from < 0 || to < 0 || from >= getChildren().size()) return;
-        beginReorderAnimation();
+        captureNextLayout = true;
         final List<IWidget> children = getTypeChildren();
         children.add(to, children.remove(from));
         if (dragFrom == from) dragFrom = to;

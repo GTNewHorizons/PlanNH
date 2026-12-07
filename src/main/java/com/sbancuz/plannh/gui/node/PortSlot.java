@@ -5,7 +5,6 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumChatFormatting;
 import net.minecraftforge.fluids.FluidStack;
 
 import com.sbancuz.plannh.data.effect.EffectResult;
@@ -101,8 +100,8 @@ public final class PortSlot {
         final String rate = display == PortDisplay.RATE ? formatRate(balance, unit) : null;
         rateScale = rate == null ? 1 : countScale(rate);
         rateTarget = rate == null ? null : markTarget(effect);
-        final EnumChatFormatting colour = rateTarget == null ? null : rateTarget.role.code();
-        rateText = colour == null ? rate : colour + rate;
+        final TooltipTheme.Role role = rateTarget == null ? null : rateTarget.getRole();
+        rateText = role == null ? rate : role.code() + rate;
         rateItem = rate == null ? null : itemWithoutAmount(stack.item);
         badges = chanceBadges(effect);
     }
@@ -124,13 +123,13 @@ public final class PortSlot {
         final double perCycle = owner.perCycle(balance);
         if (perCycle <= 0) return null;
 
-        final String rate = GuiHelper.formatSlotRate(GuiHelper.rate(perCycle, balance.durationPerOp(), unit));
+        final String rate = GuiHelper.formatSlotRate(unit.convertCycleAmount(perCycle, balance.durationPerOp()));
         // NEI writes the amount of a fluid in liters: "144L"
         return StackInfo.isFluidDisplayItem(stack.item) ? rate + "L" : rate;
     }
 
     /** NEI's dynamic font size for a count of this many characters. */
-    private static float countScale(final String count) {
+    public static float countScale(final String count) {
         final int length = count.length();
         if (length <= 2) return 1f;
         if (length == 3) return 0.8f;
@@ -192,24 +191,5 @@ public final class PortSlot {
         if (override != null) badge.setColor(PlannhColors.WARNING.getColor())
             .setShadow(true);
         return List.of(badge);
-    }
-
-    /** The colour of a targeted rate and the tooltip line for the colour. */
-    public enum TargetMark {
-
-        /** The target of {@link RateTarget#binding}. The output makes this rate at the solved machine count. */
-        MET(TooltipTheme.Role.ACCENT, "plannh.gui.node.port.target.met"),
-        /** The output overshoots this target. The machine count for another target of the machine is higher. */
-        OVERSHOT(TooltipTheme.Role.TUNABLE, "plannh.gui.node.port.target.overshot");
-
-        @Getter
-        private final TooltipTheme.Role role;
-        @Getter
-        private final String langKey;
-
-        TargetMark(final TooltipTheme.Role role, final String langKey) {
-            this.role = role;
-            this.langKey = langKey;
-        }
     }
 }

@@ -13,7 +13,6 @@ import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetTheme;
 import com.cleanroommc.modularui.widgets.textfield.BaseTextFieldWidget;
 import com.sbancuz.plannh.api.PlanAPI;
-import com.sbancuz.plannh.gui.GuiHelper;
 
 public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<FlowchartTextFieldWidget>
     implements IFlowchartDraggable {
@@ -32,9 +31,11 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
     private static final int PENCIL_SPACE = PENCIL_GAP + PENCIL_SIZE;
 
     protected final FlowchartWidget<?, ?> parent;
-    protected final GuiHelper.DoubleClickDetector doubleClick = new GuiHelper.DoubleClickDetector();
+    // `BaseTextFieldWidget.DOUBLE_CLICK_THRESHOLD` is private
+    private static final long DOUBLE_CLICK_MILLIS = 300;
 
     protected boolean isEditing = false;
+    private long lastClickMillis;
     // Text mutates the model per keystroke, so the whole focus session is one undo step.
     private String editToken;
 
@@ -46,8 +47,16 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
     public @NotNull Result onMousePressed(int mouseButton) {
         if (!parent.getCanvas()
             .isMouseInsideCanvas()) return Result.STOP;
-        if (!doubleClick.check() && !isFocused()) return Result.IGNORE;
+        final boolean isDoubleClick = completesDoubleClick();
+        if (!(isDoubleClick || isFocused())) return Result.IGNORE;
         return super.onMousePressed(mouseButton);
+    }
+
+    private boolean completesDoubleClick() {
+        final long now = Minecraft.getSystemTime();
+        final boolean isDoubleClick = now - lastClickMillis < DOUBLE_CLICK_MILLIS;
+        lastClickMillis = isDoubleClick ? 0 : now;
+        return isDoubleClick;
     }
 
     @Override

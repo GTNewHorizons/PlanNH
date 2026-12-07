@@ -27,11 +27,6 @@ public class MachineGroup extends Group {
      */
     private int machineCapacity;
 
-    public MachineGroup() {
-        // GraphData names a fresh chart element after its type, which spells this one "Machine_group".
-        header = "Machine Group";
-    }
-
     @Override
     public String getType() {
         return TYPE;

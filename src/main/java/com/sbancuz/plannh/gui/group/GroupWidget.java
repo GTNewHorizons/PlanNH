@@ -5,6 +5,7 @@ import static com.sbancuz.plannh.data.flowchart.Group.GROUP_MIN_W;
 import java.util.SortedMap;
 import java.util.UUID;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.layout.IViewportStack;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
@@ -20,6 +21,7 @@ import com.sbancuz.plannh.data.flowchart.Group;
 import com.sbancuz.plannh.data.flowchart.MachineGroup;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.GuiIcon;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.CloseButtonWidget;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
@@ -30,8 +32,6 @@ import com.sbancuz.plannh.gui.common.SummaryFilterButton;
 import lombok.Getter;
 
 public abstract class GroupWidget<G extends Group> extends FlowchartWidget<GroupWidget<G>, G> {
-
-    protected static final int HEADER_BUTTON_SIZE = 16;
 
     @Getter
     protected final GroupAreaWidget areaWidget;
@@ -47,13 +47,11 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
 
         coverChildren(GROUP_MIN_W, 0);
 
+        final Rectangle groupFrame = new Rectangle().hollow(2);
+        final Rectangle cardFrame = new Rectangle().hollow(1);
         background(
-            new DynamicDrawable(
-                () -> new Rectangle().hollow(2)
-                    .color(Color.withAlpha(data.getColor(), 255))),
-            new DynamicDrawable(
-                () -> new Rectangle().hollow(1)
-                    .color(PlannhColors.CARD_FRAME.getColor())));
+            new DynamicDrawable(() -> groupFrame.color(Color.withAlpha(data.getColor(), 255))),
+            new DynamicDrawable(() -> cardFrame.color(PlannhColors.CARD_FRAME.getColor())));
 
         data.getChildren()
             .values()
@@ -82,17 +80,17 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
     }
 
     protected Flow getTopRow() {
+        final Rectangle groupFill = new Rectangle();
+        final Rectangle cardFrame = new Rectangle().hollow(1);
         return FlowchartFlow.row(this)
             .name("group.header")
             .coverChildrenHeight()
             .fullWidth()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .padding(2, 0)
             .background(
-                new DynamicDrawable(() -> new Rectangle().color(data.getColor())),
-                new DynamicDrawable(
-                    () -> new Rectangle().hollow(1)
-                        .color(PlannhColors.CARD_FRAME.getColor())))
+                new DynamicDrawable(() -> groupFill.color(data.getColor())),
+                new DynamicDrawable(() -> cardFrame.color(PlannhColors.CARD_FRAME.getColor())))
             .child(
                 new HeaderTextWidget(this, data::getColor).height(20)
                     .setScale(1.5f));
@@ -102,26 +100,24 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
         return FlowchartFlow.row(this)
             .name("group.buttons")
             .coverChildren()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .reverseLayout()
             .child(
-                new CloseButtonWidget(this).size(HEADER_BUTTON_SIZE)
+                new CloseButtonWidget(this).size(GuiLayout.BUTTON)
                     .marginRight(0))
-            .child(new SummaryFilterButton(this).size(HEADER_BUTTON_SIZE))
+            .child(new SummaryFilterButton(this).size(GuiLayout.BUTTON))
             .child(
                 new ToggleButton().name("group.coverChildren")
-                    .size(HEADER_BUTTON_SIZE)
+                    .size(GuiLayout.BUTTON)
                     .value(new BoolValue.Dynamic(data::isCoverChildren, val -> {
                         data.setCoverChildren(val);
                         areaWidget.configureCoverChildren();
                     }))
-                    .overlay(
-                        GuiIcon.COVER_CHILDREN.asIcon()
-                            .size(GuiIcon.COVER_CHILDREN.size()))
-                    .addTooltipLine("Toggle Cover Children"))
+                    .overlay(GuiIcon.COVER_CHILDREN.asIcon())
+                    .addTooltipLine(IKey.lang("plannh.gui.group.cover.title")))
             .child(
                 new ButtonWidget<>().name("group.color")
-                    .size(HEADER_BUTTON_SIZE)
+                    .size(GuiLayout.BUTTON)
                     .overlay(
                         GuiTextures.COLOR_WHEEL.asIcon()
                             .size(10))
@@ -129,7 +125,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                         canvas.toggleColorPicker(data);
                         return true;
                     })
-                    .addTooltipLine("Open Color Picker"));
+                    .addTooltipLine(IKey.lang("plannh.gui.group.color.title")));
     }
 
     public boolean canContain(FlowchartWidget<?, ?> widget) {

@@ -12,14 +12,10 @@ import com.sbancuz.plannh.gui.common.ContentFlow;
  * {@link IDraggable} on any parent that wraps its content in
  * a backed {@link Flow}.
  */
-class SummaryFlow extends ContentFlow {
+public class SummaryFlow extends ContentFlow {
 
-    SummaryFlow(final GuiAxis axis) {
+    public SummaryFlow(final GuiAxis axis) {
         super(axis);
-    }
-
-    public static SummaryFlow col() {
-        return new SummaryFlow(GuiAxis.Y);
     }
 
     public static SummaryFlow column() {

@@ -19,8 +19,8 @@ import com.sbancuz.plannh.data.flowchart.Group;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Note;
 import com.sbancuz.plannh.gui.CanvasWidget;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
-import com.sbancuz.plannh.gui.common.HeaderTextWidget;
 import com.sbancuz.plannh.gui.group.GroupWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.note.NoteWidget;
@@ -389,14 +389,9 @@ private int[] noteSize(final Note note) {
     }
 
     /**
-     * A group's title row, measured off its widget.
-     *
-     * <p>
-     * <b>Measured, not declared.</b> The row is {@code coverChildrenHeight()} over the title text and the
-     * button row, so its height is whatever the tallest child is - not the 20 that
-     * {@code HeaderTextWidget} happens to declare. Falling back to that declared height when the widget
-     * has not been laid out yet is better than nothing, because a group with no reserved header puts its
-     * machines under the title.
+     * Return the height of the title row of {@code group}. The title row is as tall as the tallest child of the title
+     * row. Before the first layout of the widget, the height is {@link GuiLayout#ROW_HEIGHT}. When the layout doesn't
+     * reserve the title row, the machines of the group overlap the title.
      */
     private int headerOf(final Group group) {
         if (canvas.getFlowchartWidgets()
@@ -404,6 +399,6 @@ private int[] noteSize(final Note note) {
             final int measured = widget.contentAreaOffset();
             if (measured > 0) return measured;
         }
-        return HeaderTextWidget.HEIGHT;
+        return GuiLayout.ROW_HEIGHT;
     }
 }

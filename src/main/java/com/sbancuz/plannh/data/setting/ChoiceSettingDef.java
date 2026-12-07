@@ -7,6 +7,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.MCHelper;
@@ -15,6 +17,7 @@ import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.drawable.text.TextRenderer;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.sbancuz.plannh.data.MachineConfig;
+import com.sbancuz.plannh.data.NodeBadge;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.gui.setting.ItemChoiceWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
@@ -76,6 +79,21 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
         return maximum < 1 ? 0 : Math.clamp(stack.stackSize, minimumCount(cfg, ctx), maximum);
     }
 
+    /**
+     * Return the selected item while this setting is visible. A counted choice has the count as the code, and a count
+     * of 0 doesn't have a badge.
+     */
+    public @Nullable NodeBadge readBadge(final MachineConfig cfg, final RecipeContext ctx) {
+        final boolean visible = cfg.getProfile()
+            .visibleSettings(cfg, ctx)
+            .anyMatch(this::equals);
+        if (!(visible && cfg.value(this, ctx) instanceof ItemStack stack)) return null;
+        if (!counted) return new NodeBadge(stack, "");
+
+        final int count = count(cfg, ctx);
+        return count > 0 ? new NodeBadge(stack, Integer.toString(count)) : null;
+    }
+
     public void setCount(final MachineConfig cfg, final RecipeContext ctx, final int count) {
         if (count <= 0 && minimumCount(cfg, ctx) == 0) {
             cfg.set(this, null);
@@ -124,8 +142,9 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                 () -> (ItemStack) cfg.value(this, ctx),
                 this::acceptsItem,
                 stack -> {
-                    if (counted) stack.stackSize = Math
-                        .clamp(stack.stackSize, Math.max(1, minimumCount(cfg, ctx)), maximumCount(cfg, ctx));
+                    final int min = Math.max(1, minimumCount(cfg, ctx));
+                    if (counted)
+                        stack.stackSize = Math.clamp(stack.stackSize, min, Math.max(min, maximumCount(cfg, ctx)));
                     cfg.set(this, type.cast(stack));
                 },
                 edit).picker(
@@ -133,6 +152,7 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                         .stream()
                         .map(value -> (ItemStack) value)
                         .toList(),
+                    () -> cfg.isExplicit(this),
                     () -> cfg.reset(this))
                     .hint("plannh.settings.item_choice_hint")
                     .tooltipBuilder(
@@ -141,11 +161,7 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                                 cfg.isExplicit(this) ? "plannh.settings.choice_manual" : "plannh.settings.choice_auto")
                             .flush());
 
-            if (counted) widget.scrollHandler(direction -> {
-                final int current = count(cfg, ctx);
-                final int next = Math.clamp(current + direction, minimumCount(cfg, ctx), maximumCount(cfg, ctx));
-                if (next != current) edit.accept(() -> setCount(cfg, ctx, next));
-            })
+            if (counted) widget.countScroll(cfg, ctx)
                 .tooltipBuilder(
                     tooltip -> TooltipBuilder.create(tooltip)
                         .langRow("plannh.settings.item_count_scroll")
@@ -181,11 +197,7 @@ public class ChoiceSettingDef<T> extends SettingDef<T> {
                     cfg.getProfile()
                         .value(this, cfg, ctx))))
             .onMousePressed(mouseButton -> {
-                if (mouseButton == 2) {
-                    edit.accept(() -> cfg.reset(this));
-                    return true;
-                }
-                if (mouseButton != 0 && mouseButton != 1 || values.isEmpty()) return false;
+                if ((mouseButton != 0 && mouseButton != 1) || values.isEmpty()) return false;
                 int index = -1;
                 final T current = cfg.getProfile()
                     .value(this, cfg, ctx);

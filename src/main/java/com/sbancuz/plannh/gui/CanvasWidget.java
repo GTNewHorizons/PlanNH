@@ -23,6 +23,7 @@ import com.cleanroommc.modularui.drawable.Stencil;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
+import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.utils.HoveredWidgetList;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.WidgetTree;
@@ -70,7 +71,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     private static final int AUTO_PLACE_GAP_X = 80;
     private static final int MIN_GRID_SPACING = 4;
 
-    private static final float ZOOM_STEP = 0.15f;
+    private static final float ZOOM_FACTOR = 1.15f;
     private static final float ZOOM_MIN = 0.1f;
     private static final float ZOOM_MAX = 5.0f;
 
@@ -153,7 +154,8 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         child(arrows.getCovered());
         rebuildWidgets();
 
-        background(new DynamicDrawable(() -> new Rectangle().color(getBackgroundColor())));
+        final Rectangle backgroundFill = new Rectangle();
+        background(new DynamicDrawable(() -> backgroundFill.color(AppearanceConfig.backgroundColor())));
     }
 
     /**
@@ -383,10 +385,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         }
     }
 
-    public int getBackgroundColor() {
-        return AppearanceConfig.backgroundColor();
-    }
-
     @Override
     public void draw(final ModularGuiContext context, final WidgetThemeEntry<?> widgetTheme) {
         final int width = getArea().width;
@@ -408,7 +406,7 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         final float spacing = GRID_SIZE * graph.getZoom();
         if (spacing < MIN_GRID_SPACING) return;
 
-        final int majorColor = PlannhColors.gridMajor(gridColor);
+        final int majorColor = Color.withAlpha(gridColor, Math.min(255, Color.getAlpha(gridColor) * 2));
 
         final int firstKX = (int) Math.ceil(-graph.getPanX() / spacing);
         final float startX = graph.getPanX() + firstKX * spacing;
@@ -488,18 +486,15 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
     @Override
     public boolean onMouseScroll(final UpOrDown direction, final int amount) {
-        // Close context menu on any scroll ?
-        // menuOpen = false;
-
-        float delta = direction == UpOrDown.UP ? ZOOM_STEP : -ZOOM_STEP;
-
-        // IMPORTANT DO NOT REMOVE
-        // This fixes a bug in java 8 (lwjgl2 clients) where scrolling jumps rapidly to max and min values
+        // IMPORTANT DO NOT REMOVE. LWJGL2 on Java 8 passes 120 as the `amount` of one notch. A step for each of the 120
+        // would take the zoom to `ZOOM_MIN` or `ZOOM_MAX`
         final int magnitude = Math.abs(amount);
-        delta *= Math.max(1, magnitude >= 120 ? magnitude / 120 : magnitude);
+        final int notches = Math.max(1, magnitude >= 120 ? magnitude / 120 : magnitude);
+        final int steps = direction == UpOrDown.UP ? notches : -notches;
 
         final float oldZoom = graph.getZoom();
-        graph.setZoom(Math.clamp(graph.getZoom() + delta, ZOOM_MIN, ZOOM_MAX));
+        final float zoom = oldZoom * (float) Math.pow(ZOOM_FACTOR, steps);
+        graph.setZoom(Math.clamp(zoom, ZOOM_MIN, ZOOM_MAX));
         final float ratio = graph.getZoom() / oldZoom;
 
         final float mxRel = getCanvasPosX(getContext().getAbsMouseX());
@@ -507,8 +502,6 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
 
         graph.setPanX(mxRel - (mxRel - graph.getPanX()) * ratio);
         graph.setPanY(myRel - (myRel - graph.getPanY()) * ratio);
-
-        // updatePositions();
         return true;
     }
 

@@ -8,8 +8,6 @@ public record FlowchartBounds(int x, int y, int width, int height, int itemColum
     public static final int TOP_MARGIN = 2;
     public static final int BOTTOM_MARGIN = 30;
     public static final int NEI_GAP = 6;
-    public static final int BUTTON_SIZE = 16;
-    public static final int TOOLBAR_GAP = 2;
     private static final int PANEL_PADDING = 2;
     private static final int SLOT_SIZE = 18;
 

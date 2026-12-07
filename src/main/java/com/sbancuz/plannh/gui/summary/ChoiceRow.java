@@ -19,6 +19,7 @@ import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Summary;
 import com.sbancuz.plannh.data.flowchart.balancer.Note;
 import com.sbancuz.plannh.gui.GuiIcon;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
@@ -26,12 +27,12 @@ import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 /**
  * A clickable choice row: a checkbox ticked on the active answer, and the reason on hover.
  */
-final class ChoiceRow extends SummaryFlow implements Interactable {
+public final class ChoiceRow extends SummaryFlow implements Interactable {
 
     private final Summary.Line.Choice choice;
 
     /** The row for one answer, with the answer's status, reason and solver notes in the tooltip. */
-    ChoiceRow(final Summary.Line.Choice choice, final List<Note> notes) {
+    public ChoiceRow(final Summary.Line.Choice choice, final List<Note> notes) {
         super(GuiAxis.X);
         this.choice = choice;
 
@@ -39,7 +40,7 @@ final class ChoiceRow extends SummaryFlow implements Interactable {
         final WidgetThemeKey<WidgetTheme> role = choice.active() ? PlannhThemes.TEXT_SELECTED : PlannhThemes.TEXT_MUTED;
         final GuiIcon box = choice.active() ? GuiIcon.CHECKBOX_ON : GuiIcon.CHECKBOX;
         final IDrawable check = box.asIcon()
-            .size(SummaryHeader.ICON_SIZE);
+            .size(GuiLayout.ICON);
 
         fullWidth().coverChildrenHeight(SummaryBody.LINE_H)
             .widgetTheme(PlannhThemes.ROW)
@@ -47,7 +48,7 @@ final class ChoiceRow extends SummaryFlow implements Interactable {
             .child(
                 // The box fills the text gutter, so the answer lines up with the text of every other row.
                 new Widget<>().name("summary.choice.check")
-                    .size(SummaryBody.TEXT_X, SummaryHeader.ICON_SIZE)
+                    .size(SummaryBody.TEXT_X, GuiLayout.ICON)
                     .widgetTheme(role)
                     .overlay(check))
             .child(

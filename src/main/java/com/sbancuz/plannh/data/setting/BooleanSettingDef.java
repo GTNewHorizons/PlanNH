@@ -2,12 +2,12 @@ package com.sbancuz.plannh.data.setting;
 
 import java.util.function.Consumer;
 
-import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.value.BoolValue;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
+import com.sbancuz.plannh.gui.GuiIcon;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
 public class BooleanSettingDef extends SettingDef<Boolean> {
@@ -29,8 +29,8 @@ public class BooleanSettingDef extends SettingDef<Boolean> {
                     () -> cfg.getProfile()
                         .value(this, cfg, ctx),
                     val -> edit.accept(() -> cfg.set(this, val))))
-            .overlay(false, IKey.str("[ ]"))
-            .overlay(true, IKey.str("[✓]"));
+            .overlay(false, GuiIcon.CHECKBOX.asIcon())
+            .overlay(true, GuiIcon.CHECKBOX_ON.asIcon());
     }
 
     @Override

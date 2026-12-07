@@ -18,10 +18,9 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
  * section's name (with a row count for the content sections), and a fold toggle wired straight
  * into the {@link Summary}'s fold bitmask.
  */
-class SummaryHeader extends ParentWidget<SummaryHeader> {
+public class SummaryHeader extends ParentWidget<SummaryHeader> {
 
     public static final int HEADER_H = 18;
-    public static final int ICON_SIZE = 12;
     private static final int PAD = 4;
 
     protected SummaryHeader(final SummaryWidget panel, final Summary data, final Summary.Section section,
@@ -64,20 +63,14 @@ class SummaryHeader extends ParentWidget<SummaryHeader> {
         return true;
     }
 
-    static CycleButtonWidget foldToggle(final Summary data, final Summary.Section section) {
+    public static CycleButtonWidget foldToggle(final Summary data, final Summary.Section section) {
         final BoolValue.Dynamic folded = new BoolValue.Dynamic(
             () -> data.isSummaryFold(section),
             val -> data.setSummaryFold(section, val));
         return headerButton(new CycleButtonWidget()).name("summary.fold")
             .stateCount(2)
-            .stateOverlay(
-                true,
-                GuiIcon.FOLDED.asIcon()
-                    .size(ICON_SIZE))
-            .stateOverlay(
-                false,
-                GuiIcon.UNFOLDED.asIcon()
-                    .size(ICON_SIZE))
+            .stateOverlay(true, GuiIcon.FOLDED.asIcon())
+            .stateOverlay(false, GuiIcon.UNFOLDED.asIcon())
             .value(folded);
     }
 

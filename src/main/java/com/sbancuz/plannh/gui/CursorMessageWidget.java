@@ -37,11 +37,11 @@ public final class CursorMessageWidget extends ParentWidget<CursorMessageWidget>
             .color(
                 () -> Color.withAlpha(PlannhColors.TEXT.getColor(), Math.max(4 / 255f, opacity(lifetime.getValue()))));
         child(text);
+        final Rectangle fill = new Rectangle();
+        final Rectangle frame = new Rectangle().hollow();
         background(
-            new DynamicDrawable(() -> new Rectangle().color(fadedColor(PlannhColors.PANEL_BG.getColor()))),
-            new DynamicDrawable(
-                () -> new Rectangle().hollow()
-                    .color(fadedColor(PlannhColors.PANEL_BORDER.getColor()))));
+            new DynamicDrawable(() -> fill.color(fadedColor(PlannhColors.PANEL_BG.getColor()))),
+            new DynamicDrawable(() -> frame.color(fadedColor(PlannhColors.PANEL_BORDER.getColor()))));
         left(
             () -> clampPosition(
                 cursorX + CURSOR_OFFSET,
@@ -65,11 +65,11 @@ public final class CursorMessageWidget extends ParentWidget<CursorMessageWidget>
         return Color.withAlpha(color, Color.getAlphaF(color) * opacity(lifetime.getValue()));
     }
 
-    static float opacity(final float progress) {
+    private static float opacity(final float progress) {
         return Math.clamp((1 - progress) * DURATION_MS / FADE_MS, 0, 1);
     }
 
-    static int clampPosition(final int position, final int size, final int screenSize) {
+    private static int clampPosition(final int position, final int size, final int screenSize) {
         return Math.clamp(position, MARGIN, screenSize - size - MARGIN);
     }
 

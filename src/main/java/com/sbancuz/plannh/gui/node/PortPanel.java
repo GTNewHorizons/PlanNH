@@ -2,7 +2,6 @@ package com.sbancuz.plannh.gui.node;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 
 import javax.annotation.Nullable;
 
@@ -24,9 +23,10 @@ import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.data.flowchart.Summary;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
-import com.sbancuz.plannh.gui.common.MiddleClickReset;
 import com.sbancuz.plannh.gui.common.PickerContent;
+import com.sbancuz.plannh.gui.common.ResetRow;
 import com.sbancuz.plannh.gui.common.ResetTextFieldWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 
@@ -36,9 +36,7 @@ import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
  */
 public final class PortPanel extends Flow implements PickerContent {
 
-    public static final int ROW_HEIGHT = 14;
     public static final int FIELD_WIDTH = 56;
-    public static final int GAP = 4;
     private static final double PERCENT = 100;
     private static final String CHANCE_KEY = "plannh.gui.node.port.chance";
     private static final String TARGET_KEY = "plannh.gui.node.port.target";
@@ -58,7 +56,7 @@ public final class PortPanel extends Flow implements PickerContent {
     public PortPanel(final NodeWidget parent, final PortWidget owner, @Nullable final ItemSelectionGrid alternatives) {
         super(GuiAxis.Y);
         name("port.panel");
-        childPadding(GAP);
+        childPadding(GuiLayout.GAP);
         crossAxisAlignment(Alignment.CrossAxis.START);
 
         this.parent = parent;
@@ -71,21 +69,21 @@ public final class PortPanel extends Flow implements PickerContent {
 
         labelWidth = widestText(List.of(CHANCE_KEY, TARGET_KEY));
         final List<String> sideKeys = new ArrayList<>(List.of(PERCENT_KEY));
-        for (final RateUnit unit : RateUnit.VALUES) sideKeys.add(unit.suffixKey());
+        for (final RateUnit unit : RateUnit.VALUES) sideKeys.add(unit.suffixKey);
         sideWidth = widestText(sideKeys);
 
-        int width = labelWidth + FIELD_WIDTH + sideWidth + 2 * GAP;
-        int height = ROW_HEIGHT;
+        int width = labelWidth + FIELD_WIDTH + sideWidth + 2 * GuiLayout.GAP;
+        int height = GuiLayout.ROW_HEIGHT;
         if (alternatives != null) {
             child(alternatives);
             width = Math.max(width, alternatives.pickerWidth());
-            height += alternatives.pickerHeight() + GAP;
+            height += alternatives.pickerHeight() + GuiLayout.GAP;
         }
         child(chanceRow());
 
         if (!input && parent.isRateTargeted()) {
             child(targetRow());
-            height += ROW_HEIGHT + GAP;
+            height += GuiLayout.ROW_HEIGHT + GuiLayout.GAP;
         }
 
         pickerWidth = width;
@@ -121,18 +119,19 @@ public final class PortPanel extends Flow implements PickerContent {
             return chance * PERCENT;
         }, typed -> parent.commitEdit(() -> config.overrideChance(input, index, typed / PERCENT)));
         final TextFieldWidget field = new ResetTextFieldWidget().name("port.panel.chance")
-            .size(FIELD_WIDTH, ROW_HEIGHT)
+            .size(FIELD_WIDTH, GuiLayout.ROW_HEIGHT)
             .value(value)
             .numbersDouble(0, MAX_PERCENT);
 
         final ResetRow row = new ResetRow(
+            null,
             () -> config.chanceOverride(input, index) != null,
             () -> parent.commitEdit(() -> config.overrideChance(input, index, null)));
         row.tooltipBuilder(
             tooltip -> row.addResetRows(TooltipBuilder.create(tooltip))
                 .flush())
             .tooltipAutoUpdate(true);
-        return row.fill(CHANCE_KEY, field, IKey.lang(PERCENT_KEY));
+        return fillRow(row, CHANCE_KEY, field, IKey.lang(PERCENT_KEY));
     }
 
     /** The rate target of this output in the plan's unit. Middle-click to remove the target. */
@@ -144,11 +143,12 @@ public final class PortPanel extends Flow implements PickerContent {
             () -> rates.rate(index) * summary.getRateUnit().secondsPerUnit,
             typed -> parent.commitEdit(() -> rates.setRate(index, typed / summary.getRateUnit().secondsPerUnit)));
         final TextFieldWidget field = new ResetTextFieldWidget().name("port.panel.target")
-            .size(FIELD_WIDTH, ROW_HEIGHT)
+            .size(FIELD_WIDTH, GuiLayout.ROW_HEIGHT)
             .value(value)
             .numbersDouble(0, RateTarget.MAX_RATE);
 
         final ResetRow row = new ResetRow(
+            null,
             () -> rates.rate(index) > 0,
             () -> parent.commitEdit(() -> rates.setRate(index, 0)));
         row.tooltipBuilder(
@@ -157,44 +157,21 @@ public final class PortPanel extends Flow implements PickerContent {
                 .flush())
             .tooltipAutoUpdate(true);
 
-        final IKey unit = IKey.dynamicKey(
-            () -> IKey.lang(
-                summary.getRateUnit()
-                    .suffixKey()));
-        return row.fill(TARGET_KEY, field, unit);
+        final IKey unit = IKey.dynamicKey(() -> IKey.lang(summary.getRateUnit().suffixKey));
+        return fillRow(row, TARGET_KEY, field, unit);
     }
 
-    /** A row of the panel that a middle-click resets, like a settings row. */
-    private final class ResetRow extends Flow implements MiddleClickReset {
-
-        private final BooleanSupplier explicit;
-        private final Runnable resetAction;
-
-        private ResetRow(final BooleanSupplier explicit, final Runnable resetAction) {
-            super(GuiAxis.X);
-            this.explicit = explicit;
-            this.resetAction = resetAction;
-        }
-
-        @Override
-        public boolean isExplicit() {
-            return explicit.getAsBoolean();
-        }
-
-        @Override
-        public void reset() {
-            resetAction.run();
-        }
-
-        /** Add the label, the field and the unit, in the columns of the panel. */
-        private ResetRow fill(final String labelKey, final TextFieldWidget field, final IKey side) {
-            name("port.panel.row").fullWidth()
-                .height(ROW_HEIGHT)
-                .childPadding(GAP)
-                .child(new TextWidget<>(IKey.lang(labelKey)).size(labelWidth, ROW_HEIGHT))
-                .child(field)
-                .child(new TextWidget<>(side).size(sideWidth, ROW_HEIGHT));
-            return this;
-        }
+    /**
+     * Add the label, the field and the unit to {@code row}. The three widgets line up with the columns of the panel.
+     */
+    private ResetRow fillRow(final ResetRow row, final String labelKey, final TextFieldWidget field, final IKey side) {
+        row.name("port.panel.row")
+            .fullWidth()
+            .height(GuiLayout.ROW_HEIGHT)
+            .childPadding(GuiLayout.GAP)
+            .child(new TextWidget<>(IKey.lang(labelKey)).size(labelWidth, GuiLayout.ROW_HEIGHT))
+            .child(field)
+            .child(new TextWidget<>(side).size(sideWidth, GuiLayout.ROW_HEIGHT));
+        return row;
     }
 }

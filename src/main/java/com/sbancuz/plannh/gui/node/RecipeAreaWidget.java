@@ -112,7 +112,7 @@ public class RecipeAreaWidget extends ParentWidget<RecipeAreaWidget> implements 
             .mapToInt(stack -> PortWidget.portBottom(stack, yShift))
             .max()
             .orElse(0);
-        recipeWidth = widthWithPorts(recipeWidth, portsWidth);
+        recipeWidth = Math.max(recipeWidth, portsWidth);
         size(recipeWidth, Math.max(recipeHeight, portsHeight));
 
         // `RecipeWidget.drawItem()` passes each stack to the `PortSlot` of the stack's port
@@ -207,9 +207,5 @@ public class RecipeAreaWidget extends ParentWidget<RecipeAreaWidget> implements 
 
     public Map<IntIntPair, PortWidget> getPortWidgets(boolean isInput) {
         return isInput ? inputPortWidgets : outputPortWidgets;
-    }
-
-    static int widthWithPorts(final int recipeWidth, final int rightmostPort) {
-        return Math.max(recipeWidth, rightmostPort);
     }
 }

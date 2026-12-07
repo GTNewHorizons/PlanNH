@@ -49,7 +49,7 @@ class GendustryProviderBeeTest {
         assertEquals(2, cfg.value(upgrade, ctx).stackSize);
         assertEquals(8, selected.stackSize);
 
-        GendustryProvider.resetUpgrade(0, cfg);
+        cfg.reset(upgrade);
         assertEquals(0, upgrade.count(cfg, ctx));
     }
 

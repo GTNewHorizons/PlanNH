@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.util.StatCollector;
+
 import org.jetbrains.annotations.Nullable;
 
 import com.sbancuz.plannh.PlanNH;
@@ -42,7 +44,8 @@ public class Plan {
     public static Graph getActiveGraph() {
         Plan plan = getInstance();
         if (plan.graphs.isEmpty()) {
-            plan.graphs.add(new Graph("Slot 1"));
+            plan.graphs
+                .add(new Graph(StatCollector.translateToLocalFormatted("plannh.gui.toolbar.graph.default_name", 1)));
         }
         if (plan.activeIndex < 0 || plan.activeIndex >= plan.graphs.size()) {
             plan.activeIndex = 0;

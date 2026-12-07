@@ -14,6 +14,7 @@ import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.theme.ReloadThemeEvent;
+import com.cleanroommc.modularui.theme.SelectableTheme;
 import com.cleanroommc.modularui.theme.TextFieldTheme;
 import com.cleanroommc.modularui.theme.ThemeBuilder;
 import com.cleanroommc.modularui.theme.WidgetTheme;
@@ -78,6 +79,7 @@ public final class PlannhThemes {
         CARD_OUTPUT = CARD.createSubKey("cardOutput"),
         CARD_INFO   = CARD.createSubKey("cardInfo"),
         CARD_POWER  = CARD.createSubKey("cardPower"),
+        CARD_BADGE  = CARD.createSubKey("cardBadge"),
         NOTE        = CARD.createSubKey("note"),
         NOTE_HEADER = NOTE.createSubKey("noteHeader");
 
@@ -95,6 +97,7 @@ public final class PlannhThemes {
     public static final WidgetThemeKey<WidgetTheme>
         CLOSE_BUTTON  = IThemeApi.CLOSE_BUTTON.createSubKey("plannh"),
         DANGER_BUTTON = IThemeApi.BUTTON.createSubKey("plannhDanger");
+    public static final WidgetThemeKey<SelectableTheme> FOLD_TOGGLE = IThemeApi.TOGGLE_BUTTON.createSubKey("plannhFold");
     // spotless:on
 
     private static final Map<Summary.Section, WidgetThemeKey<WidgetTheme>> SECTIONS = new EnumMap<>(
@@ -207,6 +210,8 @@ public final class PlannhThemes {
             .textColor(CARD_OUTPUT, PlannhColors.CARD_OUTPUT.getColor())
             .textColor(CARD_INFO, PlannhColors.CARD_INFO.getColor())
             .textColor(CARD_POWER, PlannhColors.CARD_POWER.getColor())
+            .textColor(CARD_BADGE, PlannhColors.TEXT.getColor())
+            .textShadow(CARD_BADGE, true)
             .background(NOTE, new DrawableStack(noteAccentFrame, cardFrame))
             .background(NOTE_HEADER, fill(noteAccent));
 
@@ -232,7 +237,13 @@ public final class PlannhThemes {
             .iconColor(CLOSE_BUTTON, cardText)
             .hoverBackground(CLOSE_BUTTON, GuiTextures.MC_BUTTON_HOVERED)
             .iconHoverColor(CLOSE_BUTTON, PlannhColors.NEGATIVE.getColor())
-            .textColor(DANGER_BUTTON, PlannhColors.NEGATIVE.getColor());
+            .iconColor(FOLD_TOGGLE, cardText)
+            .iconHoverColor(FOLD_TOGGLE, cardText)
+            .textColor(DANGER_BUTTON, PlannhColors.NEGATIVE.getColor())
+            .selectedBackground(
+                IThemeApi.TOGGLE_BUTTON,
+                GuiTextures.MC_BUTTON_PRESSED,
+                GuiTextures.MC_BUTTON_HOVERED_PRESSED);
     }
 
     private static ColorResource sectionColor(final Summary.Section section) {
@@ -273,6 +284,14 @@ public final class PlannhThemes {
         public Builder hoverBackground(final WidgetThemeKey<?> key, final IDrawable background) {
             final String hoverKey = key.getFullName() + IThemeApi.HOVER_SUFFIX;
             mergeAdd(hoverKey, new JsonBuilder().add(IThemeApi.BACKGROUND, serialize(background)));
+            return this;
+        }
+
+        public Builder selectedBackground(final WidgetThemeKey<?> key, final IDrawable background,
+            final IDrawable hoverBackground) {
+            final String hoverKey = key.getFullName() + IThemeApi.HOVER_SUFFIX;
+            mergeAdd(key.getFullName(), new JsonBuilder().add(IThemeApi.SELECTED_BACKGROUND, serialize(background)));
+            mergeAdd(hoverKey, new JsonBuilder().add(IThemeApi.SELECTED_BACKGROUND, serialize(hoverBackground)));
             return this;
         }
 

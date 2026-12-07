@@ -6,11 +6,11 @@ import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widget.scroll.VerticalScrollData;
 import com.cleanroommc.modularui.widgets.layout.Grid;
+import com.sbancuz.plannh.gui.GuiLayout;
 
 /** Compact, uniformly sized choices shared by item and extractor pickers. */
 public class SelectionGrid extends Grid implements PickerContent {
 
-    public static final int SLOT = 18;
     public static final int COLUMNS = 9;
 
     private int pickerWidth;
@@ -26,8 +26,8 @@ public class SelectionGrid extends Grid implements PickerContent {
         final int totalRows = (count + columns - 1) / columns;
         final int rows = Math.clamp(maxRows, 1, totalRows);
         final boolean scrolling = totalRows > rows;
-        pickerWidth = columns * SLOT + (scrolling ? 4 : 0);
-        pickerHeight = rows * SLOT;
+        pickerWidth = columns * GuiLayout.SLOT + (scrolling ? 4 : 0);
+        pickerHeight = rows * GuiLayout.SLOT;
         size(pickerWidth, pickerHeight);
         alignment(Alignment.TopLeft);
         if (scrolling) scrollable(new VerticalScrollData(false, 4));

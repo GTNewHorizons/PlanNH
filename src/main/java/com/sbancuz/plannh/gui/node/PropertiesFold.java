@@ -11,11 +11,13 @@ import com.sbancuz.plannh.data.effect.EffectResult;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.properties.RecipeProperty;
 import com.sbancuz.plannh.data.properties.SummaryProperty;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartTextWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 
-class PropertiesFold extends NodeFold {
+/** {@code PropertiesFold} lists the recipe properties of a node, and rebuilds the rows on a graph edit. */
+public class PropertiesFold extends NodeFold {
 
     private static final String LANG = "plannh.gui.node.properties.";
     private long lastVersion = Long.MIN_VALUE;
@@ -25,7 +27,7 @@ class PropertiesFold extends NodeFold {
             node,
             () -> node.getData()
                 .isPropertiesOpen());
-        name("fold.properties");
+        name("node.fold.properties");
         onUpdateListener(w -> {
             final long version = node.getCanvas()
                 .getGraph()
@@ -60,18 +62,18 @@ class PropertiesFold extends NodeFold {
 
             child(
                 FlowchartFlow.row(node)
-                    .name("properties.value")
+                    .name("node.fold.properties.value")
                     .fullWidth()
-                    .marginBottom(ROW_GAP)
+                    .marginBottom(GuiLayout.GAP)
                     .coverChildrenHeight()
-                    .childPadding(2)
+                    .childPadding(GuiLayout.TIGHT_GAP)
                     .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN)
                     .child(
                         FlowchartFlow.row(node)
                             .widthRel(LABEL_RATIO)
                             .crossAxisAlignment(Alignment.CrossAxis.START)
                             .coverChildrenHeight()
-                            .childPadding(2)
+                            .childPadding(GuiLayout.TIGHT_GAP)
                             .child(new FlowchartTextWidget(IKey.str(name), node)))
                     .child(
                         new FlowchartTextWidget(IKey.str(prop.formatAmount(amount)), node)

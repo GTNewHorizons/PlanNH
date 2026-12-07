@@ -2,6 +2,8 @@ package com.sbancuz.plannh.gui.group;
 
 import java.util.UUID;
 
+import net.minecraft.util.StatCollector;
+
 import org.jetbrains.annotations.Nullable;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -20,6 +22,7 @@ import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiIcon;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
@@ -100,10 +103,9 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
         return super.getTopRow().child(
             0,
             GuiIcon.MACHINE.asIcon()
-                .size(12)
                 .asWidget()
                 .name("group.machine.badge")
-                .size(16)
+                .size(GuiLayout.BUTTON)
                 .margin(2, 0, 0, 0)
                 .tooltipPos(RichTooltip.Pos.NEXT_TO_MOUSE)
                 .tooltipBuilder(this::writeMachineTooltip)
@@ -124,7 +126,7 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
      */
     private ButtonWidget<?> capacityButton(final String label, final int step) {
         return new ButtonWidget<>().name(step > 0 ? "group.capacity.add" : "group.capacity.remove")
-            .size(HEADER_BUTTON_SIZE)
+            .size(GuiLayout.BUTTON)
             .overlay(IKey.str(label))
             .onMousePressed(_ -> {
                 PlanAPI.recordEdit(canvas.getGraph(), () -> {
@@ -151,9 +153,11 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
         return new TextWidget<>(IKey.dynamic(() -> {
             final double load = copyLoad();
             if (load <= 0) return "";
-            final String used = "×" + GuiHelper.formatCount(load);
-            return used + " / "
-                + (data.getMachineCapacity() > 0 ? Integer.toString(data.getMachineCapacity()) : "\u221e");
+            final int capacity = data.getMachineCapacity();
+            final String limit = capacity > 0 ? Integer.toString(capacity)
+                : StatCollector.translateToLocal("plannh.gui.group.load.unlimited");
+            return StatCollector
+                .translateToLocalFormatted("plannh.gui.group.load.label", GuiHelper.formatCount(load), limit);
         })).name("group.load")
             .widgetTheme(PlannhThemes.TEXT)
             .textAlign(Alignment.CenterRight)
@@ -170,7 +174,7 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
             .entry(
                 IKey.lang("plannh.gui.node.machine"),
                 TooltipTheme.Role.IDENTITY,
-                mainNode == null ? IKey.lang("plannh.gui.group.machine.empty") : IKey.str(machineName()));
+                mainNode == null ? IKey.lang("plannh.gui.group.machine.empty") : IKey.str(mainNode.getMachineName()));
         if (canvas.getGraph()
             .balance() != null) {
             out.entry(
@@ -221,12 +225,5 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
             load += nb.operations();
         }
         return load;
-    }
-
-    /**
-     * The machine the group stands for, from any member; empty until a node is framed.
-     */
-    private String machineName() {
-        return mainNode != null ? mainNode.getMachineName() : "";
     }
 }

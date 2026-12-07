@@ -12,6 +12,8 @@ import it.unimi.dsi.fastutil.Pair;
 
 public interface IFlowchartDraggable extends IDraggable {
 
+    /** Return the card that a drag moves, or {@code null} for a widget outside a card. */
+    @Nullable
     FlowchartWidget<?, ?> getFlowchartParent();
 
     Area getArea();
@@ -25,6 +27,7 @@ public interface IFlowchartDraggable extends IDraggable {
 
     @Override
     default boolean onDragStart(int i) {
+        if (getFlowchartParent() == null) return false;
         Pair<Integer, Integer> offset = dragOffset();
         return getFlowchartParent().onDragStartWithOffset(i, offset.left(), offset.right());
     }

@@ -1,11 +1,13 @@
 package com.sbancuz.plannh.gui;
 
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -32,10 +34,11 @@ import com.sbancuz.plannh.nei.config.KeybindsConfig.Shortcut;
 /** The graph controls that sit above a {@link CanvasWidget}. */
 public final class FlowchartToolbar extends Flow {
 
-    private static final int BUTTON_SIZE = FlowchartBounds.BUTTON_SIZE;
+    private final CanvasWidget canvas;
 
     public FlowchartToolbar(final CanvasWidget canvas) {
         super(GuiAxis.X);
+        this.canvas = canvas;
         name("screen.toolbar").fullWidth()
             .coverChildrenHeight()
             .wrap()
@@ -48,17 +51,17 @@ public final class FlowchartToolbar extends Flow {
                     .name("screen.toolbar.edit")
                     .coverChildren()
                     .childPadding(6)
-                    .child(historyGroup(canvas))
-                    .child(layoutGroup(canvas))
-                    .child(addGroup(canvas))
-                    .child(shareGroup(canvas)))
-            .child(graphGroup(canvas));
+                    .child(historyGroup())
+                    .child(layoutGroup())
+                    .child(addGroup())
+                    .child(shareGroup()))
+            .child(graphGroup());
     }
 
-    private static Flow graphGroup(final CanvasWidget canvas) {
+    private Flow graphGroup() {
         final TextFieldWidget name = new TextFieldWidget().name("graph.name")
             .width(90)
-            .height(BUTTON_SIZE)
+            .height(GuiLayout.BUTTON)
             .padding(4, 2)
             .widgetTheme(PlannhThemes.TOOLBAR_FIELD)
             .value(
@@ -80,9 +83,9 @@ public final class FlowchartToolbar extends Flow {
         return Flow.row()
             .name("screen.toolbar.graphs")
             .coverChildren()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .child(name)
-            .child(graphStep(canvas, -1))
+            .child(graphStep(-1))
             .child(
                 new TextWidget<>(
                     IKey.dynamic(
@@ -92,34 +95,34 @@ public final class FlowchartToolbar extends Flow {
                                 .getGraphs()
                                 .size())).name("graph.index")
                                     .widgetTheme(PlannhThemes.TEXT))
-            .child(graphStep(canvas, 1));
+            .child(graphStep(1));
     }
 
-    private static ButtonWidget<?> graphStep(final CanvasWidget canvas, final int direction) {
+    private ButtonWidget<?> graphStep(final int direction) {
         final IPanelHandler deleteConfirmation = direction < 0
-            ? IPanelHandler.simple(canvas.getPanel(), (_, _) -> deleteGraphDialog(canvas), true)
+            ? IPanelHandler.simple(canvas.getPanel(), (_, _) -> deleteGraphDialog(), true)
             : null;
 
         return leftButton(direction < 0 ? "graph.prev" : "graph.next", IKey.EMPTY, () -> {
             canvas.getContext()
                 .removeFocus();
-            if (!GuiHelper.shiftHeld()) cycleGraphs(canvas, direction);
+            if (!Interactable.hasShiftDown()) cycleGraphs(direction);
             else if (direction < 0) {
                 if (Plan.getInstance()
                     .getGraphs()
                     .size() <= 1 || deleteConfirmation.isPanelOpen()) return;
                 deleteConfirmation.deleteCachedPanel();
                 deleteConfirmation.openPanel();
-            } else addGraph(canvas);
+            } else addGraph();
         }).overlay(IKey.dynamicKey(() -> {
-            if (!GuiHelper.shiftHeld()) {
+            if (!Interactable.hasShiftDown()) {
                 return IKey.str(direction < 0 ? "<" : ">");
             }
             return IKey.str(direction < 0 ? "-" : "+")
                 .color(direction < 0 ? PlannhColors.NEGATIVE::getColor : PlannhColors.POSITIVE::getColor);
         }))
             .tooltipBuilder(tooltip -> {
-                final boolean shift = GuiHelper.shiftHeld();
+                final boolean shift = Interactable.hasShiftDown();
                 final String action = shift ? (direction < 0 ? "delete" : "add")
                     : (direction < 0 ? "previous" : "next");
                 tooltip.addLine(IKey.lang("plannh.gui.toolbar.graph." + action + ".title"));
@@ -141,11 +144,11 @@ public final class FlowchartToolbar extends Flow {
     }
 
     /** The undo and redo buttons, with each NEI binding of a button that has a key in the button's tooltip. */
-    private static Flow historyGroup(final CanvasWidget canvas) {
+    private Flow historyGroup() {
         return Flow.row()
             .name("screen.toolbar.history")
             .coverChildren()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .child(leftButton("edit.undo", GuiIcon.UNDO, canvas::undoGraph).tooltipBuilder(tooltip -> {
                 tooltip.addLine(IKey.lang("plannh.gui.toolbar.undo.title"));
                 final String binding = Shortcut.UNDO.keyName();
@@ -171,7 +174,7 @@ public final class FlowchartToolbar extends Flow {
      *
      * @throws IllegalStateException for a balance mode with no tooltip text
      */
-    private static Flow layoutGroup(final CanvasWidget canvas) {
+    private Flow layoutGroup() {
         final BoolValue.Dynamic snapValue = new BoolValue.Dynamic(
             () -> canvas.getGraph()
                 .isSnapToGrid(),
@@ -195,9 +198,7 @@ public final class FlowchartToolbar extends Flow {
             });
 
         final CycleButtonWidget balance = new CycleButtonWidget().name("edit.balanceMode")
-            .size(78, BUTTON_SIZE)
-            .background(GuiTextures.MC_BUTTON)
-            .hoverBackground(GuiTextures.MC_BUTTON_HOVERED)
+            .size(78, GuiLayout.BUTTON)
             .value(
                 new EnumValue.Dynamic<>(
                     BalanceMode.class,
@@ -205,18 +206,6 @@ public final class FlowchartToolbar extends Flow {
                         .getBalanceMode(),
                     value -> canvas.getGraph()
                         .setBalanceMode(value)))
-            .stateOverlay(
-                BalanceMode.NONE,
-                IKey.lang("plannh.gui.toolbar.balance.label", IKey.lang("plannh.gui.toolbar.balance.off")))
-            .stateOverlay(
-                BalanceMode.INPUT,
-                IKey.lang("plannh.gui.toolbar.balance.label", IKey.lang("plannh.gui.toolbar.balance.input")))
-            .stateOverlay(
-                BalanceMode.OUTPUT,
-                IKey.lang("plannh.gui.toolbar.balance.label", IKey.lang("plannh.gui.toolbar.balance.output")))
-            .stateOverlay(
-                BalanceMode.AUTO,
-                IKey.lang("plannh.gui.toolbar.balance.label", IKey.lang("plannh.gui.toolbar.balance.auto")))
             .tooltipBuilder(tooltip -> {
                 final BalanceMode active = canvas.getGraph()
                     .getBalanceMode();
@@ -228,30 +217,9 @@ public final class FlowchartToolbar extends Flow {
                     out.marker(active == mode ? ">" : " ", mode.displayName(), active == mode);
                 }
 
-                final String explanationKey;
-                final String pinHintKey;
-                switch (active) {
-                    case NONE -> {
-                        explanationKey = "plannh.gui.toolbar.balance.mode.none";
-                        pinHintKey = "plannh.gui.toolbar.balance.pins.none";
-                    }
-                    case INPUT -> {
-                        explanationKey = "plannh.gui.toolbar.balance.mode.input";
-                        pinHintKey = "plannh.gui.toolbar.balance.pins.fixed";
-                    }
-                    case OUTPUT -> {
-                        explanationKey = "plannh.gui.toolbar.balance.mode.output";
-                        pinHintKey = "plannh.gui.toolbar.balance.pins.fixed";
-                    }
-                    case AUTO -> {
-                        explanationKey = "plannh.gui.toolbar.balance.mode.auto";
-                        pinHintKey = "plannh.gui.toolbar.balance.pins.auto";
-                    }
-                    default -> throw new IllegalStateException("Unknown balance mode: " + active);
-                }
                 out.separator()
-                    .langRow(explanationKey)
-                    .langRow(pinHintKey)
+                    .langRow("plannh.gui.balancer_mode." + active.getLangName() + ".explanation")
+                    .langRow("plannh.gui.balancer_mode." + active.getLangName() + ".pins")
                     .separator()
                     .row(
                         IKey.lang("plannh.gui.toolbar.balance.cycle")
@@ -259,11 +227,15 @@ public final class FlowchartToolbar extends Flow {
                     .flush();
             })
             .tooltipAutoUpdate(true);
+        for (final BalanceMode mode : BalanceMode.values()) {
+            final IKey shortName = IKey.lang("plannh.gui.balancer_mode." + mode.getLangName() + ".short");
+            balance.stateOverlay(mode, IKey.lang("plannh.gui.toolbar.balance.label", shortName));
+        }
 
         return Flow.row()
             .name("screen.toolbar.layout")
             .coverChildren()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .child(
                 leftButton("edit.autoLayout", GuiIcon.AUTO_LAYOUT, canvas::autoLayout)
                     .addTooltipLine(IKey.lang("plannh.gui.toolbar.layout.title")))
@@ -274,20 +246,14 @@ public final class FlowchartToolbar extends Flow {
     }
 
     /** The toggle between the recipe amount and the rate in every port slot. */
-    private static CycleButtonWidget portDisplayToggle() {
+    private CycleButtonWidget portDisplayToggle() {
         final Summary summary = Plan.getInstance()
             .getSummary();
-        final IDrawable recipe = GuiIcon.CYCLES.asIcon()
-            .size(12);
-        final IDrawable rate = GuiIcon.THROUGHPUT.asIcon()
-            .size(12);
         return new CycleButtonWidget().name("edit.portDisplay")
-            .size(BUTTON_SIZE, BUTTON_SIZE)
-            .background(GuiTextures.MC_BUTTON)
-            .hoverBackground(GuiTextures.MC_BUTTON_HOVERED)
+            .size(GuiLayout.BUTTON, GuiLayout.BUTTON)
             .value(new EnumValue.Dynamic<>(Summary.PortDisplay.class, summary::getPortDisplay, summary::setPortDisplay))
-            .stateOverlay(Summary.PortDisplay.RECIPE, recipe)
-            .stateOverlay(Summary.PortDisplay.RATE, rate)
+            .stateOverlay(Summary.PortDisplay.RECIPE, GuiIcon.CYCLES.asIcon())
+            .stateOverlay(Summary.PortDisplay.RATE, GuiIcon.THROUGHPUT.asIcon())
             .tooltipBuilder(tooltip -> {
                 final Summary.PortDisplay active = summary.getPortDisplay();
                 final TooltipBuilder out = TooltipBuilder.create(tooltip)
@@ -309,25 +275,18 @@ public final class FlowchartToolbar extends Flow {
             .tooltipAutoUpdate(true);
     }
 
-    private static ToggleButton toggleButton(final String name, final GuiIcon icon, final BoolValue.Dynamic value) {
-        final IDrawable shownIcon = icon.asIcon()
-            .size(12);
+    private ToggleButton toggleButton(final String name, final GuiIcon icon, final BoolValue.Dynamic value) {
         return new ToggleButton().name(name)
-            .size(BUTTON_SIZE, BUTTON_SIZE)
-            .background(false, GuiTextures.MC_BUTTON)
-            .background(true, GuiTextures.MC_BUTTON_PRESSED)
-            .hoverBackground(false, GuiTextures.MC_BUTTON_HOVERED)
-            .hoverBackground(true, GuiTextures.MC_BUTTON_HOVERED_PRESSED)
+            .size(GuiLayout.BUTTON, GuiLayout.BUTTON)
             .value(value)
-            .overlay(false, shownIcon)
-            .overlay(true, shownIcon);
+            .overlay(icon.asIcon());
     }
 
-    private static Flow addGroup(final CanvasWidget canvas) {
+    private Flow addGroup() {
         return Flow.row()
             .name("screen.toolbar.add")
             .coverChildren()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .child(
                 leftButton(
                     "add.group",
@@ -342,9 +301,9 @@ public final class FlowchartToolbar extends Flow {
                         .addTooltipLine(IKey.lang("plannh.gui.toolbar.add.note.title")));
     }
 
-    private static Flow shareGroup(final CanvasWidget canvas) {
+    private Flow shareGroup() {
         final ButtonWidget<?> share = leftButton("share.link", GuiIcon.SHARE, () -> {
-            if (!GuiHelper.shiftHeld()) PlanAPI.shareGraph(canvas.getGraph());
+            if (!Interactable.hasShiftDown()) PlanAPI.shareGraph(canvas.getGraph());
             else if (PlanAPI.copyGuideNHToClipboard(canvas.getGraph())) {
                 PlanAPI.showMessage("plannh.share.guidenh_to_clipboard");
             }
@@ -355,7 +314,7 @@ public final class FlowchartToolbar extends Flow {
         shiftHint.style(TooltipTheme.Role.TUNABLE.code());
         share.tooltipAutoUpdate(true);
         share.tooltipBuilder(tooltip -> {
-            final boolean guideNH = GuiHelper.shiftHeld();
+            final boolean guideNH = Interactable.hasShiftDown();
             tooltip.addLine(
                 IKey.lang(guideNH ? "plannh.gui.toolbar.share.guidenh.title" : "plannh.gui.toolbar.share.title"));
             tooltip.addLine(shiftHint);
@@ -364,7 +323,7 @@ public final class FlowchartToolbar extends Flow {
         return Flow.row()
             .name("screen.toolbar.share")
             .coverChildren()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .child(share)
             .child(leftButton("share.copy", GuiIcon.COPY, () -> {
                 if (PlanAPI.copyToClipboard(canvas.getGraph())) {
@@ -380,14 +339,10 @@ public final class FlowchartToolbar extends Flow {
             }).addTooltipLine(IKey.lang("plannh.gui.toolbar.import.title")));
     }
 
-    private static ButtonWidget<?> leftButton(final String name, final IDrawable icon, final Runnable action) {
+    private ButtonWidget<?> leftButton(final String name, final IDrawable icon, final Runnable action) {
         return new ButtonWidget<>().name(name)
-            .size(BUTTON_SIZE, BUTTON_SIZE)
-            .background(GuiTextures.MC_BUTTON)
-            .hoverBackground(GuiTextures.MC_BUTTON_HOVERED)
-            .overlay(
-                icon.asIcon()
-                    .size(12))
+            .size(GuiLayout.BUTTON, GuiLayout.BUTTON)
+            .overlay(icon.asIcon())
             .onMousePressed(mouseButton -> {
                 if (mouseButton != 0) return false;
                 action.run();
@@ -395,30 +350,28 @@ public final class FlowchartToolbar extends Flow {
             });
     }
 
-    private static void refreshGraph(final CanvasWidget canvas) {
-        canvas.setGraph(Plan.getActiveGraph());
-    }
-
-    private static void cycleGraphs(final CanvasWidget canvas, final int direction) {
+    private void cycleGraphs(final int direction) {
         final Plan plan = Plan.getInstance();
         final int size = plan.getGraphs()
             .size();
         if (size <= 1) return;
         plan.setActiveIndex((plan.getActiveIndex() + direction + size) % size);
-        refreshGraph(canvas);
+        canvas.setGraph(Plan.getActiveGraph());
     }
 
-    private static void addGraph(final CanvasWidget canvas) {
+    private void addGraph() {
         final Plan plan = Plan.getInstance();
         final int size = plan.getGraphs()
             .size();
         plan.getGraphs()
-            .add(new Graph("Slot " + (size + 1)));
+            .add(new Graph(StatCollector.translateToLocalFormatted("plannh.gui.toolbar.graph.default_name", size + 1)));
         plan.setActiveIndex(size);
-        refreshGraph(canvas);
+        canvas.setGraph(Plan.getActiveGraph());
     }
 
-    private static Dialog<Boolean> deleteGraphDialog(final CanvasWidget canvas) {
+    private Dialog<Boolean> deleteGraphDialog() {
+        final int BUTTON_WIDTH = 110;
+        final int BUTTON_HEIGHT = 20;
         final Plan plan = Plan.getInstance();
         final Graph graph = Plan.getActiveGraph();
         final Dialog<Boolean> dialog = new Dialog<>("graph.delete.confirmation", confirmed -> {
@@ -430,7 +383,7 @@ public final class FlowchartToolbar extends Flow {
             plan.getGraphs()
                 .remove(active);
             if (active >= size - 1) plan.setActiveIndex(size - 2);
-            refreshGraph(canvas);
+            canvas.setGraph(Plan.getActiveGraph());
         });
         dialog.width(260)
             .coverChildrenHeight()
@@ -458,11 +411,11 @@ public final class FlowchartToolbar extends Flow {
                             .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN)
                             .child(
                                 leftButton("graph.delete.cancel", IKey.EMPTY, () -> dialog.closeWith(false))
-                                    .size(110, 20)
+                                    .size(BUTTON_WIDTH, BUTTON_HEIGHT)
                                     .overlay(IKey.lang("gui.cancel")))
                             .child(
                                 leftButton("graph.delete.confirm", IKey.EMPTY, () -> dialog.closeWith(true))
-                                    .size(110, 20)
+                                    .size(BUTTON_WIDTH, BUTTON_HEIGHT)
                                     .widgetTheme(PlannhThemes.DANGER_BUTTON)
                                     .overlay(IKey.lang("plannh.gui.toolbar.graph.delete.button")))));
         return dialog;

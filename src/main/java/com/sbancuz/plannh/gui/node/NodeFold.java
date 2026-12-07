@@ -6,6 +6,7 @@ import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.viewport.LocatedWidget;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartTextWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
@@ -13,10 +14,8 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
 /**
  * Foldable aware area part of the configuration widget
  */
-abstract class NodeFold extends FlowchartFlow {
+public abstract class NodeFold extends FlowchartFlow {
 
-    /** The gap between two rows of a fold, and either side of the rule between two folds. */
-    protected static final int ROW_GAP = 4;
     protected static final float LABEL_RATIO = 2 / 3f;
 
     protected final NodeWidget node;
@@ -38,7 +37,7 @@ abstract class NodeFold extends FlowchartFlow {
         // The margin goes with the rows: a shut fold is skipped whole by the area, margin included, so
         // the gap between two folds is there only while both of them are open.
         fullWidth().coverChildrenHeight()
-            .marginBottom(ROW_GAP)
+            .marginBottom(GuiLayout.GAP)
             .setEnabledIf(_ -> open.getAsBoolean());
 
         onUpdateListener(w -> {

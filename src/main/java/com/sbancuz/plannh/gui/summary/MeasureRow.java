@@ -1,9 +1,12 @@
 package com.sbancuz.plannh.gui.summary;
 
+import java.util.function.UnaryOperator;
+
 import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -14,24 +17,26 @@ import com.sbancuz.plannh.data.flowchart.resource.LongFluidStack;
 import com.sbancuz.plannh.data.flowchart.resource.LongItemStack;
 import com.sbancuz.plannh.data.properties.ResourceProperty;
 import com.sbancuz.plannh.gui.GuiHelper;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import codechicken.nei.item.ItemFluidDisplay;
 
-final class MeasureRow extends SummaryFlow {
+/** {@code MeasureRow} has the icon, name, and amount of one resource or property of the summary. */
+public final class MeasureRow extends SummaryFlow {
 
     private static final float NAME_RATIO = 2 / 3f;
 
-    MeasureRow(final Summary.Line.Measure<?> measure, final String suffix, final double scale,
+    public MeasureRow(final Summary.Line.Measure<?> measure, final UnaryOperator<String> amountFormat, final double scale,
         final Summary.Section section, final Summary.Mode mode) {
         super(GuiAxis.X);
         name("summary.measure");
 
         final String raw = measure.displayAmount(measure.amount() * scale);
-        final String displaySuffix = section == Summary.Section.PROPERTIES ? "" : suffix;
-        final String amount = raw.isEmpty() ? "" : raw + displaySuffix;
+        final boolean hasUnit = !(raw.isEmpty() || section == Summary.Section.PROPERTIES);
+        final String amount = hasUnit ? amountFormat.apply(raw) : raw;
         final boolean resourceRow = section == Summary.Section.OUTPUTS || section == Summary.Section.INPUTS;
         final boolean rate = resourceRow && mode == Summary.Mode.THROUGHPUT;
         final ItemStack stack = switch (measure.resource()) {
@@ -48,8 +53,8 @@ final class MeasureRow extends SummaryFlow {
         final Widget<?> label = resourceRow && hasItem
             ? SummaryFlow.row().widthRel(NAME_RATIO)
                 .coverChildrenHeight()
-                .childPadding(3)
-                .child(new ItemDrawable(stack).asWidget().name("summary.measure.icon").size(12))
+                .childPadding(GuiLayout.ICON_GAP)
+                .child(new ItemDrawable(stack).asWidget().name("summary.measure.icon").size(GuiLayout.ICON))
                 .child(text.expanded())
             : text.widthRel(NAME_RATIO);
 
@@ -86,7 +91,7 @@ final class MeasureRow extends SummaryFlow {
                 }
 
                 if (rate) {
-                    if (GuiHelper.shiftHeld()) {
+                    if (Interactable.hasShiftDown()) {
                         out.group("plannh.gui.node.port.per_unit", rows -> {
                             for (final GuiHelper.RateUnit unit : GuiHelper.RateUnit.VALUES) {
                                 rows.entry(IKey.EMPTY, TooltipTheme.Role.RATE,

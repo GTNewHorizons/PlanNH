@@ -12,14 +12,14 @@ import com.sbancuz.plannh.gui.FlowchartList;
  * is hidden when the section has nothing to show, or when the user hid the section from the sections menu. The body
  * alone is hidden when the section is folded away, so the header stays clickable.
  */
-class SummarySection extends ParentWidget<SummarySection> {
+public class SummarySection extends ParentWidget<SummarySection> {
 
     private static final int INNER_GAP = 3;
 
     private final Summary data;
     private final Summary.Section section;
 
-    SummarySection(final SummaryWidget panel, final Summary.Section section, FlowchartList sectionsList) {
+    public SummarySection(final SummaryWidget panel, final Summary.Section section, FlowchartList sectionsList) {
         this.data = Plan.getInstance()
             .getSummary();
         this.section = section;
@@ -31,7 +31,7 @@ class SummarySection extends ParentWidget<SummarySection> {
             .setEnabledIf(_ -> !data.isSectionHidden(section) && data.lineCount(section) > 0);
 
         child(
-            SummaryFlow.col()
+            SummaryFlow.column()
                 .name("summary.section.stack")
                 .fullWidth()
                 .coverChildrenHeight()

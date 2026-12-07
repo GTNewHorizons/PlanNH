@@ -16,13 +16,13 @@ import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.widget.Widget;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.BooleanSettingDef;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
 import com.sbancuz.plannh.data.setting.SettingDef;
-import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
@@ -68,7 +68,7 @@ public final class BeeSettings {
                         StatCollector.translateToLocal(enabled ? "plannh.bees.aura_on" : "plannh.bees.aura_off"));
                     out.langRows("plannh.bees.aura_toggle", "plannh.settings.middle_reset_hint");
 
-                    if (GuiHelper.shiftHeld()) {
+                    if (Interactable.hasShiftDown()) {
                         out.group(
                             "plannh.bees.requirements",
                             rows -> rows.langRows(
@@ -116,7 +116,7 @@ public final class BeeSettings {
                             IKey.lang("plannh.bees.work_cycles", lifespan.getValue()));
                     }
 
-                    if (GuiHelper.shiftHeld()) {
+                    if (Interactable.hasShiftDown()) {
                         out.group(
                             "plannh.bees.calculation",
                             rows -> rows.langRows(

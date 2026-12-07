@@ -22,6 +22,7 @@ import com.mojang.authlib.GameProfile;
 import com.sbancuz.plannh.api.RecipePropertyAPI;
 import com.sbancuz.plannh.data.MachineConfig;
 import com.sbancuz.plannh.data.MachineProfile;
+import com.sbancuz.plannh.data.NodeBadge;
 import com.sbancuz.plannh.data.ProfileFactory;
 import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.effect.EffectResult;
@@ -95,7 +96,10 @@ public class BeeProvider implements PropertyProvider {
             .icon((_, _) -> GuiTextures.PROCESSOR)
             .asFactory(
                 (builder, housing) -> builder
-                    .configureIf(housing.frameSlots() > 0, b -> b.setting(BeeSettings.FRAMES.getFirst()))
+                    .configureIf(
+                        housing.frameSlots() > 0,
+                        b -> b.setting(BeeSettings.FRAMES.getFirst())
+                            .badge((cfg, ctx) -> readFrameBadge(housing, cfg, ctx)))
                     .effect((cfg, ctx) -> calculate(housing, cfg, ctx))
                     .applyParallelism()
                     .totalCost(
@@ -103,6 +107,16 @@ public class BeeProvider implements PropertyProvider {
                         CoFHCompat.RF_PER_T,
                         (result, cfg, ctx) -> (Number) result.properties()
                             .get(CoFHCompat.RF_COST)));
+    }
+
+    /** Return the frame of the first filled slot of the housing, or {@code null} when every slot is empty. */
+    private static @Nullable NodeBadge readFrameBadge(final Housing housing, final MachineConfig cfg,
+        final RecipeContext ctx) {
+        for (int i = 0; i < housing.frameSlots(); i++) {
+            final ItemStack frame = cfg.value(BeeSettings.FRAMES.get(i), ctx);
+            if (frame != null) return new NodeBadge(frame, "");
+        }
+        return null;
     }
 
     protected final MachineProfile.Builder housingBuilder(final String id, final Housing housing) {
@@ -221,12 +235,12 @@ public class BeeProvider implements PropertyProvider {
         return template;
     }
 
-    static IBeekeepingMode currentMode() {
+    public static IBeekeepingMode currentMode() {
         final Minecraft client = Minecraft.getMinecraft();
         return defaultMode(client.theWorld, client.thePlayer == null ? null : client.thePlayer.getGameProfile());
     }
 
-    static IBeekeepingMode defaultMode(final @Nullable World world, final @Nullable GameProfile player) {
+    public static IBeekeepingMode defaultMode(final @Nullable World world, final @Nullable GameProfile player) {
         if (world != null && !world.isRemote) return BeeManager.beeRoot.getBeekeepingMode(world);
 
         // Forestry synchronizes the player's tracker, not the client's common world tracker.
@@ -240,7 +254,7 @@ public class BeeProvider implements PropertyProvider {
         return BeeManager.beeRoot.getBeekeepingMode(PluginApiculture.beekeepingMode);
     }
 
-    static IBeeModifier combinedModifier(final List<? extends IBeeModifier> modifiers) {
+    public static IBeeModifier combinedModifier(final List<? extends IBeeModifier> modifiers) {
         final List<IBeeModifier> snapshot = List.copyOf(modifiers);
         // Forestry's combiner only needs the modifier list, not a live housing or world.
         final IBeeHousing modifierHousing = (IBeeHousing) Proxy.newProxyInstance(
@@ -346,7 +360,7 @@ public class BeeProvider implements PropertyProvider {
         return result;
     }
 
-    static void addExpectedProducts(final Map<ItemId, Double> amounts, final Map<ItemStack, Float> products,
+    public static void addExpectedProducts(final Map<ItemId, Double> amounts, final Map<ItemStack, Float> products,
         final float chanceFactor, final float speed, final float production) {
         for (final Map.Entry<ItemStack, Float> entry : products.entrySet()) {
             final ItemStack stack = entry.getKey();
@@ -361,8 +375,12 @@ public class BeeProvider implements PropertyProvider {
         }
     }
 
-    /** Expected stopping time of Forestry's fractional aging, rather than sampled lifecycles. */
-    static double expectedWorkCycles(final int health, final float lifespanModifier) {
+    /**
+     * Return the expected number of work cycles before the bee dies of Forestry's fractional aging.
+     *
+     * @throws IllegalArgumentException when {@code health} isn't positive or {@code lifespanModifier} isn't finite
+     */
+    public static double expectedWorkCycles(final int health, final float lifespanModifier) {
         if (health <= 0 || !Float.isFinite(lifespanModifier))
             throw new IllegalArgumentException("Invalid bee lifespan");
         if (lifespanModifier < 0.001f) return 1;

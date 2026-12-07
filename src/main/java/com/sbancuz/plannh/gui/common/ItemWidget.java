@@ -60,8 +60,12 @@ public class ItemWidget<W extends ItemWidget<W>> extends ButtonWidget<W> {
         markTooltipDirty();
     }
 
+    public @Nullable ItemStack readItem() {
+        return source.get();
+    }
+
     private void refreshItem() {
-        final ItemStack item = source.get();
+        final ItemStack item = readItem();
         if (ItemStack.areItemStacksEqual(shownItem, item)) return;
         shownItem = item == null || item.getItem() == null ? null : item.copy();
         drawable.setItem(shownItem);

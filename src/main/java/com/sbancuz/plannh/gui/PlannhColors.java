@@ -63,7 +63,6 @@ public final class PlannhColors {
     private static final int SECTION_BAR_ALPHA = 0x92;
     private static final float SECTION_BAR_SHADE = 0.7f;
     private static final int NOTE_EDITING_ALPHA = 0xC8;
-    private static final int PORT_INACTIVE_OVERLAY_ALPHA = 0x80;
 
     private PlannhColors() {}
 
@@ -75,16 +74,8 @@ public final class PlannhColors {
             SECTION_BAR_ALPHA);
     }
 
-    public static int gridMajor(final int grid) {
-        return Color.withAlpha(grid, Math.min(255, Color.getAlpha(grid) * 2));
-    }
-
     public static int noteEditing() {
         return Color.withAlpha(NOTE_ACCENT.getColor(), NOTE_EDITING_ALPHA);
-    }
-
-    public static int portInactiveOverlay() {
-        return Color.withAlpha(PORT_INACTIVE.getColor(), PORT_INACTIVE_OVERLAY_ALPHA);
     }
 
     /**

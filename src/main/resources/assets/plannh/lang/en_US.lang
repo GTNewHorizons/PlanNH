@@ -23,7 +23,6 @@ plannh.settings.duration_decrease_per_oc=Spd%/OC
 plannh.settings.max_overclocks=Max OC
 plannh.settings.max_regular_oc=Max Reg OC
 plannh.settings.max_tier_skips=Max Skips
-plannh.settings.fuel_efficiency=Fuel Eff.%
 plannh.settings.perfect_oc=Perfect OC
 plannh.settings.heat_oc=Heat OC
 plannh.settings.heat_discount=Heat Disc.
@@ -53,7 +52,6 @@ plannh.settings.galacticraft.arc_power_tier=Power Tier
 plannh.settings.twilightforest.cinder_log_count=Cinder Logs
 
 ## Settings - Forestry
-plannh.settings.forestry_rf_per_tick=For. RF/t
 plannh.settings.bee_speed=Bee Speed
 plannh.settings.bee_lifespan=Bee Lifespan
 plannh.settings.bee_frame_1=Frame 1
@@ -82,10 +80,6 @@ plannh.settings.gendustry_apiary_upgrade_1=Upgrade 1
 plannh.settings.gendustry_apiary_upgrade_2=Upgrade 2
 plannh.settings.gendustry_apiary_upgrade_3=Upgrade 3
 plannh.settings.gendustry_apiary_upgrade_4=Upgrade 4
-plannh.settings.gendustry_apiary_upgrade_1_count=Upgrade 1 Count
-plannh.settings.gendustry_apiary_upgrade_2_count=Upgrade 2 Count
-plannh.settings.gendustry_apiary_upgrade_3_count=Upgrade 3 Count
-plannh.settings.gendustry_apiary_upgrade_4_count=Upgrade 4 Count
 plannh.gui.gendustry.upgrades=Apiary Upgrades
 plannh.gui.gendustry.installed=Installed
 plannh.settings.choice_hint=Left/Right-click to cycle; middle-click to reset
@@ -165,8 +159,6 @@ plannh.properties.thaumcraft.stored_vis_units=Stored Vis Units
 plannh.gui.node.port.inactive=Not required with these settings
 plannh.gui.arrow.remove=Click to remove this arrow
 plannh.gui.arrow.shared=%s arrows share this line. Click a branch to remove one of them.
-plannh.gui.node.port.base_amount=Base Amount
-plannh.gui.node.port.per_operation=Per Operation
 ## Properties - General
 plannh.properties.duration_ticks=Duration
 plannh.properties.num_components=Components
@@ -223,13 +215,12 @@ plannh.properties.enderio.experience=Experience
 ## Share messages
 plannh.share.import_link=> PlanNH Import
 plannh.share.item_name=§bPlanNH Share
-plannh.share.item_lore=§7%s
 plannh.share.lore_shared=§7Shared flowchart
 plannh.share.click_to_import=§eClick to import
 plannh.share.import_error.missing=§cMissing NBT data
 plannh.share.import_error.invalid=§cInvalid PlanNH data
-plannh.share.import_error.decode=§cFailed to decode: %s
 plannh.share.slot_imported=Imported
+plannh.gui.toolbar.graph.default_name=Slot %s
 plannh.share.copy_to_clipboard=Plan exported to clipboard
 plannh.share.guidenh_to_clipboard=GuideNH Markdown exported to clipboard
 plannh.share.copy_from_clipboard=Plan imported from clipboard
@@ -252,6 +243,7 @@ plannh.warning.malformed_entries=Removed %s malformed entries from the plan.
 plannh.warning.backup_loaded=Loaded the backup plan. The unreadable original was preserved separately.
 plannh.warning.non_atomic_save=This filesystem does not support atomic save replacement. Using a backup-protected write.
 plannh.gui.node.unavailable=Recipe unavailable. Excluded from all results.
+key.categories.neiflowchart=PlanNH
 key.neiflowchart.open=Open flowchart
 key.neiflowchart.secondscreen=Toggle second screen
 ## GUI - Node throughput
@@ -282,13 +274,17 @@ plannh.gui.node.port.percent=%%
 plannh.gui.node.port.target=Target
 plannh.gui.node.port.target.met=On target
 plannh.gui.node.port.target.overshot=Overshoots target
+plannh.gui.node.port.target.missed=Off target
+plannh.gui.node.port.target.pending=Balancing...
+plannh.gui.node.badge.tier=%s%s§r
+plannh.gui.node.badge.power=%s %sA
 plannh.gui.node.port.shift_hint=Hold §f§l[LSHIFT]§7 for the rate in every unit
 plannh.gui.node.port.configure_hint=Right-Click to Configure
 
 ## GUI - Node balancer target
 ## Target selector button, beside the other fold toggles
 plannh.gui.node.target.button=Target
-plannh.gui.node.target.copies_hint=Right-click to type the machine count
+plannh.gui.node.target.copies_hint=Scroll on the machine icon, or click the icon to type the count
 plannh.gui.node.target.title=Held by
 plannh.gui.node.target.none_hint=No target selected, so the balance picks this machine's count
 plannh.gui.node.target.copies=Copies
@@ -307,9 +303,6 @@ plannh.gui.node.properties.none_hint=This recipe carries no properties to show
 ## GUI - Node extractor
 ## The switcher on the node's option row, over how this recipe is read
 plannh.gui.node.machine=Machine
-plannh.gui.node.extractor.prev=Previous extractor
-plannh.gui.node.extractor.next=Next extractor
-plannh.gui.node.extractor.choose=Click to choose an extractor
 
 ## GUI - Node settings
 plannh.gui.node.settings=Machine settings
@@ -318,6 +311,14 @@ plannh.gui.node.settings.show_hint=Click to show the rows again
 
 ## GUI - Groups
 plannh.gui.group.add_machine_group=Add Machine Group
+plannh.gui.group.cover.title=Toggle Cover Children
+plannh.gui.group.color.title=Open Color Picker
+plannh.gui.card.delete=Delete this widget
+plannh.gui.header.group=Group
+plannh.gui.header.machine_group=Machine Group
+plannh.gui.header.note=Note
+plannh.gui.header.node=Node
+plannh.gui.header.summary=Summary
 plannh.gui.group.machine.title=Machine group
 plannh.gui.group.machine.empty=No recipes yet
 plannh.gui.group.machine.shared=Recipes share machine settings and their loads add up.
@@ -325,14 +326,27 @@ plannh.gui.group.machine_capacity=Maximum machines
 plannh.gui.group.capacity.increase=Increase maximum by 1
 plannh.gui.group.capacity.decrease=Decrease maximum by 1
 plannh.gui.group.load=Combined load
+plannh.gui.group.load.label=×%s / %s
+plannh.gui.group.load.unlimited=∞
 plannh.gui.group.load.unbalanced=No solved load yet
 
 ## GUI - Balancer
-plannh.gui.balancer_mode=Mode: %s
 plannh.gui.balancer_mode.none=Normal
+plannh.gui.balancer_mode.none.short=Off
+plannh.gui.balancer_mode.none.explanation=Displays configured machine counts without balancing.
+plannh.gui.balancer_mode.none.pins=No machine count or rate target is required.
 plannh.gui.balancer_mode.input=Fixed Machines (input)
+plannh.gui.balancer_mode.input.short=In
+plannh.gui.balancer_mode.input.explanation=Uses whole machines; connected inputs are consumed exactly.
+plannh.gui.balancer_mode.input.pins=Fix at least one machine count; rate targets are ignored.
 plannh.gui.balancer_mode.output=Fixed Machines (output)
+plannh.gui.balancer_mode.output.short=Out
+plannh.gui.balancer_mode.output.explanation=Uses whole machines; connected output demand is supplied exactly.
+plannh.gui.balancer_mode.output.pins=Fix at least one machine count; rate targets are ignored.
 plannh.gui.balancer_mode.auto=Auto
+plannh.gui.balancer_mode.auto.short=Auto
+plannh.gui.balancer_mode.auto.explanation=Balances connected recipes and loops with fractional machine counts.
+plannh.gui.balancer_mode.auto.pins=Fix a machine count or set a target rate to start balancing.
 
 ## GUI - Balancer messages
 ## Failures
@@ -473,8 +487,8 @@ plannh.summary.scope.filter.action=Add to summary filter
 plannh.summary.scope.filter.remove=Remove from summary filter
 plannh.summary.scope.filter.ctrl_hint=Ctrl-click to add/remove this node/group.
 plannh.summary.scope.clear=Clear all summary filters
-plannh.summary.totals.cycles=Ops: %s Time: %d t (%ss/cycle)
-plannh.summary.totals.throughput=Ops: %s Cycle: %ss
+plannh.summary.totals.cycles=Ops: %s Time: %s (%s/cycle)
+plannh.summary.totals.throughput=Ops: %s Cycle: %s
 plannh.summary.help.zoom=[Scroll] zoom
 plannh.summary.help.move=[LMB drag] move node
 plannh.summary.help.nei=[%s/%s] open NEI
@@ -517,6 +531,7 @@ plannh.gui.rate.day.suffix=/d
 ## GUI - Numbers
 ## How a count of something is written, beside the thing it counts
 plannh.gui.number.multiple=×%s
+plannh.gui.number.with_unit=%s%s
 
 ## Unsupported pack screen
 ## FML shows this screen at startup in place of the main menu, when a mod is older than PlanNH supports
@@ -552,17 +567,6 @@ plannh.gui.toolbar.port_display.RATE=Rate, in the summary's unit
 
 plannh.gui.toolbar.balance.title=Balance mode
 plannh.gui.toolbar.balance.cycle=Left-click: next / Right-click: previous
-plannh.gui.toolbar.balance.off=Off
-plannh.gui.toolbar.balance.input=In
-plannh.gui.toolbar.balance.output=Out
-plannh.gui.toolbar.balance.auto=Auto
-plannh.gui.toolbar.balance.mode.none=Displays configured machine counts without balancing.
-plannh.gui.toolbar.balance.mode.input=Uses whole machines; connected inputs are consumed exactly.
-plannh.gui.toolbar.balance.mode.output=Uses whole machines; connected output demand is supplied exactly.
-plannh.gui.toolbar.balance.mode.auto=Balances connected recipes and loops with fractional machine counts.
-plannh.gui.toolbar.balance.pins.none=No machine count or rate target is required.
-plannh.gui.toolbar.balance.pins.fixed=Fix at least one machine count; rate targets are ignored.
-plannh.gui.toolbar.balance.pins.auto=Fix a machine count or set a target rate to start balancing.
 
 plannh.gui.toolbar.add.group.title=Add group
 plannh.gui.toolbar.add.note.title=Add note

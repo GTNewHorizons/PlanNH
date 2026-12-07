@@ -65,7 +65,7 @@ public class FlowchartScreen extends ModularScreen {
 
         final var actions = new ListWidget<>().name("context.menu")
             .coverChildrenHeight()
-            .width(110);
+            .width(GuiLayout.MENU_WIDTH);
         actions.child(
             contextAction(
                 "context.addNote",
@@ -97,7 +97,7 @@ public class FlowchartScreen extends ModularScreen {
             Flow.column()
                 .name("screen.column")
                 .full()
-                .childPadding(FlowchartBounds.TOOLBAR_GAP)
+                .childPadding(GuiLayout.TIGHT_GAP)
                 .child(new FlowchartToolbar(canvas))
                 .child(canvas));
         final SummaryWidget summary = new SummaryWidget(canvas);
@@ -191,12 +191,18 @@ public class FlowchartScreen extends ModularScreen {
 
     @Override
     public boolean onKeyPressed(final char typedChar, final int keyCode) {
-        final boolean undo = KeybindsConfig.isUndo(keyCode);
-        if (undo || KeybindsConfig.isRedo(keyCode)) {
-            if (undo) canvas.undoGraph();
-            else canvas.redoGraph();
+        // a shortcut would edit the graph while the player types in a text field
+        if (getContext().isFocused()) return super.onKeyPressed(typedChar, keyCode);
+
+        if (KeybindsConfig.isUndo(keyCode)) {
+            canvas.undoGraph();
             return true;
         }
+        if (KeybindsConfig.isRedo(keyCode)) {
+            canvas.redoGraph();
+            return true;
+        }
+
         if (KeybindsConfig.isPortDisplayToggle(keyCode)) {
             final Summary summary = Plan.getInstance()
                 .getSummary();
@@ -204,8 +210,6 @@ public class FlowchartScreen extends ModularScreen {
             summary.setPortDisplay(showsRecipe ? Summary.PortDisplay.RATE : Summary.PortDisplay.RECIPE);
             return true;
         }
-        // a focused text field takes the key first
-        if (super.onKeyPressed(typedChar, keyCode)) return true;
 
         final PanelManager panels = getPanelManager();
         if (keyCode == Keyboard.KEY_ESCAPE && !panels.getTopMostPanel()

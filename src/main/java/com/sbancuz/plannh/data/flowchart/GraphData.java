@@ -2,7 +2,7 @@ package com.sbancuz.plannh.data.flowchart;
 
 import java.util.UUID;
 
-import org.apache.commons.lang3.StringUtils;
+import net.minecraft.util.StatCollector;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -20,7 +20,7 @@ public abstract class GraphData implements IValidated {
 
     protected GraphData(UUID id) {
         this.id = id;
-        header = StringUtils.capitalize(getType());
+        header = StatCollector.translateToLocal("plannh.gui.header." + getType());
     }
 
     public abstract String getType();

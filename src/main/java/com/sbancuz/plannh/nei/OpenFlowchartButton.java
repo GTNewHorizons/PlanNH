@@ -13,7 +13,7 @@ import codechicken.nei.drawable.DrawableResource;
 public class OpenFlowchartButton extends Button {
 
     public OpenFlowchartButton() {
-        final int size = GuiIcon.FLOWCHART.size();
+        final int size = GuiIcon.FLOWCHART.getDefaultWidth();
         icon = new DrawableResource(
             GuiIcon.FLOWCHART.texture()
                 .getLocation(),

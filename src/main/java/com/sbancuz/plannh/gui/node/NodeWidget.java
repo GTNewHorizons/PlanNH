@@ -13,8 +13,6 @@ import javax.annotation.Nullable;
 
 import net.minecraft.util.StatCollector;
 
-import org.jetbrains.annotations.NotNull;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
@@ -26,6 +24,7 @@ import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.value.BoolValue;
 import com.cleanroommc.modularui.value.EnumValue;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
+import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
@@ -35,8 +34,9 @@ import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceMode;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.data.flowchart.balancer.Pin;
+import com.sbancuz.plannh.data.setting.CopyCountTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
-import com.sbancuz.plannh.gui.FlowchartScreen;
+import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.CloseButtonWidget;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
@@ -58,12 +58,9 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
     private static final String TARGET_HINT_LANG = "plannh.gui.node.target.";
     private static final String PROPERTIES_LANG = "plannh.gui.node.properties";
 
-    /** Compact square toggles for the node's configuration folds. */
-    private static final int FOLD_BUTTON = 12;
-
     private final RecipeAreaWidget recipeAreaWidget;
-    private final CycleButtonWidget settingsFold;
-    private final CycleButtonWidget propertiesFold;
+    private final ToggleButton settingsFold;
+    private final ToggleButton propertiesFold;
     private boolean lastSettingsOpen;
     private boolean lastPropertiesOpen;
     private long effectVersion = Long.MIN_VALUE;
@@ -88,27 +85,26 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         name("node");
 
         recipeAreaWidget = new RecipeAreaWidget(this);
-        Flow mainColumn = FlowchartFlow.col(this)
+        Flow mainColumn = FlowchartFlow.column(this)
             .name("node.column")
             .coverChildrenHeight()
             .width(recipeAreaWidget.getRecipeWidth())
             .collapseDisabledChild()
-            .childPadding(4);
+            .childPadding(GuiLayout.GAP);
 
+        final Brackets groupBrackets = new Brackets(
+            () -> getParent() instanceof GroupAreaWidget group ? group.getFlowchartParent()
+                .getData()
+                .getColor() : 0);
         Flow topRow = FlowchartFlow.row(this)
             .name("node.header")
             .coverChildrenHeight()
-            .childPadding(2)
+            .childPadding(GuiLayout.TIGHT_GAP)
             .padding(2, 1)
             .fullWidth()
             .background(
                 new Rectangle().color(PlannhColors.titleColor(data.getMachineName())),
-                new DynamicDrawable(
-                    () -> getParent() instanceof GroupAreaWidget group ? new Brackets(
-                        group.getFlowchartParent()
-                            .getData()
-                            .getColor())
-                        : IDrawable.EMPTY))
+                new DynamicDrawable(() -> getParent() instanceof GroupAreaWidget ? groupBrackets : IDrawable.EMPTY))
             .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN);
 
         topRow.child(new HeaderTextWidget(this).widgetTheme(PlannhThemes.CARD_FIELD));
@@ -117,7 +113,7 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             FlowchartFlow.row(this)
                 .name("node.header.buttons")
                 .coverChildren()
-                .childPadding(2)
+                .childPadding(GuiLayout.TIGHT_GAP)
                 .child(new CloseButtonWidget(this)));
         mainColumn.child(topRow);
         mainColumn.child(recipeAreaWidget);
@@ -132,21 +128,22 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                 .name("node.options")
                 .fullWidth()
                 .coverChildrenHeight()
-                .childPadding(4)
-                .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN);
+                .childPadding(GuiLayout.ICON_GAP);
 
             optionRow.child(
                 FlowchartFlow.row(this)
                     .name("node.options.folds")
                     .coverChildren()
-                    .childPadding(4)
+                    .childPadding(GuiLayout.ICON_GAP)
+                    .crossAxisAlignment(Alignment.CrossAxis.CENTER)
+                    .collapseDisabledChild()
                     .child(propertiesFold)
                     .child(targetSelector())
                     .child(settingsFold)
-                    .child(new SummaryFilterButton(this).size(FOLD_BUTTON)))
+                    .child(new SummaryFilterButton(this).size(GuiLayout.SMALL_BUTTON)))
+                .child(new ThroughputInfoWidget(this))
                 .child(new ExtractorWidget(this));
             mainColumn.child(optionRow);
-            mainColumn.child(new ThroughputInfoWidget(this));
             mainColumn.child(
                 new ConfigurationAreaWidget().child(new PropertiesFold(this))
                     .child(new SettingsFold(this)));
@@ -165,17 +162,12 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
         child(mainColumn);
     }
 
-    private CycleButtonWidget fold(final UITexture icon, final String langKey, final BooleanSupplier open,
+    private ToggleButton fold(final UITexture icon, final String langKey, final BooleanSupplier open,
         final Consumer<Boolean> set) {
-        return new CycleButtonWidget().size(FOLD_BUTTON)
-            .name("fold.toggle")
-            .stateCount(2)
-            .stateOverlay(true, icon.asIcon())
-            .stateOverlay(
-                false,
-                new DynamicDrawable(
-                    () -> icon.withColorOverride(PlannhColors.CARD_TEXT.getColor())
-                        .asIcon()))
+        return new ToggleButton().size(GuiLayout.SMALL_BUTTON)
+            .name("node.fold.toggle")
+            .widgetTheme(PlannhThemes.FOLD_TOGGLE)
+            .overlay(icon.asIcon())
             .value(new BoolValue.Dynamic(open, set::accept))
             .tooltipBuilder(
                 tooltip -> TooltipBuilder.create(tooltip)
@@ -185,20 +177,20 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
 
     /**
      * Return the cycle button for the target of the machine. The player types a {@link Pin#FIXED_COPIES} count in the
-     * {@link CopiesPanel} of the button, and a {@link Pin#TARGET_RATE} rate in the port popup of an output.
+     * {@link CopiesPanel} of the {@link ExtractorWidget}, and a {@link Pin#TARGET_RATE} rate in the port popup of an
+     * output.
      */
     private CycleButtonWidget targetSelector() {
-        final IDrawable none = new DynamicDrawable(
-            () -> GuiTextures.GRAPH.withColorOverride(PlannhColors.CARD_TEXT.getColor())
-                .asIcon());
+        final IDrawable none = GuiTextures.GRAPH.withColorOverride(PlannhColors.CARD_TEXT.getColor())
+            .asIcon();
         final EnumValue.Dynamic<Pin> held = new EnumValue.Dynamic<>(
             Pin.class,
             () -> data.getMachineConfig()
                 .getTargetKind(),
-            clicked -> selectNextTarget());
+            this::selectTarget);
 
-        return new TargetSelector().size(FOLD_BUTTON)
-            .name("target.selector")
+        return new CycleButtonWidget().size(GuiLayout.SMALL_BUTTON)
+            .name("node.target")
             .value(held)
             .stateOverlay(Pin.NONE, none)
             .stateOverlay(Pin.FIXED_COPIES, GuiTextures.LOCKED.asIcon())
@@ -207,11 +199,19 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .tooltipAutoUpdate(true);
     }
 
-    private void selectNextTarget() {
+    /**
+     * Step the target of the machine one pin toward {@code clicked}, past the pins that the player can't pick in
+     * {@link #balanceMode}.
+     */
+    private void selectTarget(final Pin clicked) {
         final MachineConfig config = data.getMachineConfig();
         final Pin held = config.getTargetKind();
         final List<Pin> pickable = pickablePins();
-        final Pin next = pickable.get((pickable.indexOf(held) + 1) % pickable.size());
+
+        // `CycleButtonWidget` moves one constant forward on a left click and one constant back on a right click
+        final boolean forward = Math.floorMod(clicked.ordinal() - held.ordinal(), Pin.VALUES.length) == 1;
+        final int from = pickable.indexOf(held);
+        final Pin next = pickable.get(Math.floorMod(from + (forward ? 1 : -1), pickable.size()));
         if (next != held) commitEdit(() -> config.setTargetKind(next));
     }
 
@@ -359,13 +359,17 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .contains(Pin.TARGET_RATE);
     }
 
-    private final class TargetSelector extends CycleButtonWidget {
+    /** Whether Copies is the selected target, and the pins of {@link #balanceMode} have {@link Pin#FIXED_COPIES}. */
+    public boolean isCopiesTargeted() {
+        return data.getMachineConfig()
+            .isCopiesTargeted()
+            && balanceMode().pins()
+                .contains(Pin.FIXED_COPIES);
+    }
 
-        @Override
-        public @NotNull Result onMousePressed(final int mouseButton) {
-            if (mouseButton != 1) return super.onMousePressed(mouseButton);
-            ((FlowchartScreen) getScreen()).togglePicker(this, () -> new CopiesPanel(NodeWidget.this));
-            return Result.SUCCESS;
-        }
+    public void editCopies(final int copies) {
+        final CopyCountTarget target = data.getMachineConfig()
+            .getCopies();
+        commitEdit(() -> target.setCopies(copies));
     }
 }
