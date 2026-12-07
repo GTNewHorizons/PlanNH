@@ -1,5 +1,6 @@
 package com.sbancuz.plannh.gui.node;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -28,7 +29,9 @@ import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.effect.EffectResult;
+import com.sbancuz.plannh.data.flowchart.CellPort;
 import com.sbancuz.plannh.data.flowchart.Edge;
+import com.sbancuz.plannh.data.flowchart.FluidPort;
 import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Plan;
@@ -213,7 +216,9 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     }
 
     private boolean configurable() {
-        return alternatives.size() > 1 && !portType.edgeSource;
+        // an output of items has one NEI stack, and only a fluid output has the alternative of cells
+        final boolean isItemOutput = portType.edgeSource && !(port instanceof FluidPort || port instanceof CellPort);
+        return alternatives.size() > 1 && !isItemOutput;
     }
 
     /**
@@ -228,6 +233,11 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
             if (portType != PortType.CATALYST || configurable()) rows.hint("configure_hint");
             if (inactiveDemand) rows.text("inactive");
+            if (port instanceof CellPort cells && cells.isEmpty()) {
+                final List<String> fluidNames = new ArrayList<>();
+                for (final FluidPort source : cells.getSources()) fluidNames.add(source.getDisplayName());
+                rows.text("empty_cells", String.join(", ", fluidNames));
+            }
 
             writeThroughput(rows, parent.balance(), tooltipEffect);
             port.getType()

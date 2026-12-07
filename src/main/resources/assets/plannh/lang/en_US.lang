@@ -319,6 +319,7 @@ plannh.gui.node.port.target.pending=Balancing...
 plannh.gui.node.badge.tier=%s%s§r
 plannh.gui.node.badge.power=%s %sA
 plannh.gui.node.port.configure_hint=Right-click: configure
+plannh.gui.node.port.empty_cells=Cells that a tank fills with or empties of %s
 
 ## GUI - Node balancer target
 ## Target selector button, beside the other fold toggles

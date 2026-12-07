@@ -3,6 +3,7 @@ package com.sbancuz.plannh.data.flowchart;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -183,6 +184,11 @@ public class Node extends GraphData {
         initialized = true;
         // graphs saved before output picks don't have `outputConfigurations`
         if (outputConfigurations == null) outputConfigurations = new HashMap<>();
+        // NEI loads the pick of an item that isn't in the pack as `null`, such as a GT cell without GT
+        inputConfigurations.values()
+            .removeIf(Objects::isNull);
+        outputConfigurations.values()
+            .removeIf(Objects::isNull);
         context = RecipeContext.builder()
             .build();
         availableProfiles = List.of();
