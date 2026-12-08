@@ -11,12 +11,20 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.cleanroommc.modularui.screen.GuiContainerWrapper;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.sbancuz.plannh.gui.FlowchartScreen;
 import com.sbancuz.plannh.gui.node.RecipeWidgetAccessor;
 import com.sbancuz.plannh.gui.node.StackDrawer;
+import com.sbancuz.plannh.nei.PlanOverlayHandler;
 
 import codechicken.nei.PositionedStack;
+import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.GuiRecipeButton;
 import codechicken.nei.recipe.HandlerInfo;
+import codechicken.nei.recipe.IRecipeHandler;
+import codechicken.nei.recipe.widget.RecipeGroup;
 import codechicken.nei.recipe.widget.RecipeWidget;
 
 @Mixin(value = RecipeWidget.class, remap = false)
@@ -27,6 +35,17 @@ public abstract class RecipeWidgetMixin implements RecipeWidgetAccessor {
     @Shadow
     @Final
     protected HandlerInfo handlerInfo;
+    @Shadow
+    @Final
+    protected RecipeGroup group;
+    @Shadow
+    @Final
+    protected IRecipeHandler handler;
+
+    @Shadow
+    private GuiRecipe<?> getGuiRecipe() {
+        throw new AssertionError();
+    }
 
     // create separate lists for all widgets so they are separate from the recipe handler
     @Unique
@@ -61,6 +80,20 @@ public abstract class RecipeWidgetMixin implements RecipeWidgetAccessor {
     @Inject(method = "getRecipeButtons", at = @At("HEAD"), cancellable = true)
     private void plannh$getRecipeButtons(CallbackInfoReturnable<List<GuiRecipeButton>> cir) {
         if (plannh$inputs != null) cir.setReturnValue(List.of());
+    }
+
+    // NEI gives a recipe without outputs, such as a generator fuel, no buttons. The planner still adds one that its
+    // saved recipe id can find again
+    @ModifyExpressionValue(
+        method = "createButtons",
+        at = @At(value = "INVOKE", target = "Ljava/util/List;isEmpty()Z"))
+    private boolean plannh$keepPlannerButtons(final boolean noOutputs, @Local(argsOnly = true) final int member) {
+        if (!noOutputs) return false;
+
+        final GuiRecipe<?> gui = getGuiRecipe();
+        final boolean inPlanner = gui != null && gui.firstGui instanceof final GuiContainerWrapper wrapper
+            && wrapper.getScreen() instanceof FlowchartScreen;
+        return !inPlanner || !PlanOverlayHandler.canResolve(handler, group.getRecipeIndex(member));
     }
 
     @Override

@@ -34,10 +34,10 @@
  * For more details, see https://docs.gradle.org/8.0.1/userguide/java_library_plugin.html#sec:java_library_configurations_graph
  */
 dependencies {
-    api("com.github.GTNewHorizons:GTNHLib:0.11.58:dev")
+    api("com.github.GTNewHorizons:GTNHLib:0.12.12:dev")
     api("com.github.GTNewHorizons:ModularUI2:2.3.96-1.7.10:dev")
     api("com.github.GTNewHorizons:waila:1.19.36:dev")
-    api("com.github.GTNewHorizons:NotEnoughItems:2.8.175-GTNH:dev")
+    api("com.github.GTNewHorizons:NotEnoughItems:99.99.104:dev")
 
     // Optional mod integrations
     compileOnly("com.github.GTNewHorizons:EnderIO:2.10.55:dev")
