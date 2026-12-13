@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
@@ -184,95 +185,139 @@ class CellPortTest {
 
     @ParameterizedTest
     @MethodSource("seeds")
-    void emptyCellsTakeAFreeSlotOfTheRecipeWhenOneExists(final long seed) {
+    void emptyCellsTakeAFreeSlotOnTheirSideOfTheRecipe(final long seed) {
         final Random random = new Random(seed);
-        final RecipeContext context = buildCellLayout(random).withPicks(Map.of(), Map.of());
-        final List<Rectangle4i> recipeSlots = new ArrayList<>();
-        for (final Port<?> port : Stream.concat(
-            context.inputs()
-                .stream(),
-            context.outputs()
-                .stream())
-            .toList()) {
-            if (port instanceof CellPort cells && cells.isEmpty()) continue;
-            for (final PositionedStack stack : port.getAllStacks()) recipeSlots.add(findSlot(stack));
-        }
+        final int inputColumns = 1 + random.nextInt(3);
+        final int gap = 18 + random.nextInt(40);
+        final RecipeContext context = buildTwoSidedLayout(random, inputColumns, gap).withPicks(Map.of(), Map.of());
+        final List<Rectangle4i> inputSlots = findRecipeSlots(context.inputs());
+        final List<Rectangle4i> outputSlots = findRecipeSlots(context.outputs());
 
         final Rectangle4i area = new Rectangle4i(
-            -random.nextInt(4),
-            -random.nextInt(4),
-            60 + random.nextInt(120),
-            40 + random.nextInt(60));
+            -random.nextInt(20),
+            -random.nextInt(20),
+            inputColumns * 18 + gap + 3 * 18 + random.nextInt(60),
+            3 * 18 + random.nextInt(60));
         final List<Rectangle4i> backgroundSlots = new ArrayList<>();
         for (int i = random.nextInt(6); i > 0; i--) backgroundSlots.add(randomSlot(random, area));
         final List<Rectangle4i> blocked = new ArrayList<>();
         for (int i = random.nextInt(3); i > 0; i--) blocked.add(randomSlot(random, area));
-        context.placeAddedPorts(new RecipeRoom(area, backgroundSlots, blocked));
+        final RecipeRoom room = new RecipeRoom(area, backgroundSlots, blocked);
+        context.placeAddedPorts(room);
 
-        assertEmptyCellsPlaced(context, new RecipeRoom(area, backgroundSlots, blocked), recipeSlots);
+        final List<Rectangle4i> taken = new ArrayList<>(blocked);
+        taken.addAll(inputSlots);
+        taken.addAll(outputSlots);
+        final int inputsRight = inputSlots.stream()
+            .mapToInt(slot -> slot.x + slot.w)
+            .max()
+            .orElseThrow();
+        final int outputsLeft = outputSlots.stream()
+            .mapToInt(slot -> slot.x)
+            .min()
+            .orElseThrow();
+        assertEmptyCellsOnSide(context.inputs(), room, taken, inputSlots, slot -> slot.x + slot.w <= outputsLeft);
+        assertEmptyCellsOnSide(context.outputs(), room, taken, outputSlots, slot -> slot.x >= inputsRight);
+    }
+
+    /**
+     * Return a context with the inputs in the first {@code inputColumns} columns of NEI slots, and the outputs in 3
+     * columns {@code gap} pixels to the right. Each side has 1 to 3 rows.
+     */
+    private static RecipeContext buildTwoSidedLayout(final Random random, final int inputColumns, final int gap) {
+        final List<Port<?>> inputs = new ArrayList<>();
+        final List<Port<?>> outputs = new ArrayList<>();
+        int itemDamage = 0;
+        for (final boolean input : new boolean[] { true, false }) {
+            final int columns = input ? inputColumns : 3;
+            final int left = input ? 1 : inputColumns * 18 + gap + 1;
+            final int count = 1 + random.nextInt(columns * 3);
+            for (int i = 0; i < count; i++) {
+                itemDamage++;
+                final int x = left + (i % columns) * 18;
+                final int y = 1 + (i / columns) * 18;
+                final FluidPort fluid = newFluidPort(1 + random.nextInt(32_000), cellForm(itemDamage, 1000), x, y);
+                if (random.nextBoolean()) setCellForm(fluid, null);
+                (input ? inputs : outputs).add(fluid);
+            }
+        }
+        return newContext(inputs, outputs);
+    }
+
+    private static void assertEmptyCellsOnSide(final List<Port<?>> side, final RecipeRoom room,
+        final List<Rectangle4i> taken, final List<Rectangle4i> ownSlots, final Predicate<Rectangle4i> isOnSide) {
+        if (!(!side.isEmpty() && side.getLast() instanceof CellPort cells && cells.isEmpty())) return;
+        final Rectangle4i slot = findSlot(
+            side.getLast()
+                .getAllStacks()
+                .getFirst());
+        final int ownLeft = ownSlots.stream()
+            .mapToInt(own -> own.x)
+            .min()
+            .orElseThrow();
+        final int ownRight = ownSlots.stream()
+            .mapToInt(own -> own.x + own.w)
+            .max()
+            .orElseThrow();
+        final boolean hasFreeBackgroundSlot = room.slots()
+            .stream()
+            .anyMatch(
+                candidate -> candidate.x >= ownLeft && candidate.x + 18 <= ownRight
+                    && isFree(candidate, room.area(), taken));
+
+        final boolean isPlaced = isFree(slot, room.area(), taken);
+        final boolean isBackgroundSlot = room.slots()
+            .stream()
+            .anyMatch(candidate -> candidate.x == slot.x && candidate.y == slot.y);
+        final boolean isOnGrid = ownSlots.stream()
+            .anyMatch(own -> (slot.x - own.x) % 18 == 0 && (slot.y - own.y) % 18 == 0);
+        if (isPlaced) {
+            assertTrue(isOnSide.test(slot));
+            assertTrue(isBackgroundSlot || isOnGrid);
+        }
+        if (hasFreeBackgroundSlot) assertTrue(isPlaced && isBackgroundSlot);
+        taken.add(slot);
+    }
+
+    private static List<Rectangle4i> findRecipeSlots(final List<Port<?>> side) {
+        final List<Rectangle4i> slots = new ArrayList<>();
+        for (final Port<?> port : side) {
+            if (port instanceof CellPort cells && cells.isEmpty()) continue;
+            for (final PositionedStack stack : port.getAllStacks()) slots.add(findSlot(stack));
+        }
+        return slots;
     }
 
     @ParameterizedTest
     @MethodSource("roomSizes")
-    void emptyCellsStayBelowARecipeWithoutRoom(final int areaWidth, final int areaHeight) {
+    void emptyCellsStayBelowARecipeWithoutRoom(final int areaWidth, final int areaHeight, final boolean hasRoom) {
         final FluidPort input = newFluidPort(1000, cellForm(1, 1000), 1, 1);
         final RecipeContext context = newContext(new ArrayList<>(List.of(input)), new ArrayList<>())
             .withPicks(Map.of(), Map.of());
-        final List<Rectangle4i> recipeSlots = List.of(
+        final Rectangle4i area = new Rectangle4i(0, 0, areaWidth, areaHeight);
+
+        context.placeAddedPorts(new RecipeRoom(area, List.of(), List.of()));
+
+        final Rectangle4i slot = findSlot(
+            context.outputs()
+                .getLast()
+                .getAllStacks()
+                .getFirst());
+        final List<Rectangle4i> taken = List.of(
             findSlot(
                 input.getAllStacks()
                     .getFirst()));
-        final RecipeRoom room = new RecipeRoom(new Rectangle4i(0, 0, areaWidth, areaHeight), List.of(), List.of());
-
-        context.placeAddedPorts(room);
-
-        assertEmptyCellsPlaced(context, room, recipeSlots);
+        assertEquals(hasRoom, isFree(slot, area, taken));
     }
 
     private static Stream<Arguments> roomSizes() {
         return Stream.of(
-            Arguments.of(18, 18),
-            Arguments.of(35, 18),
-            Arguments.of(36, 18),
-            Arguments.of(18, 36),
-            Arguments.of(36, 36));
-    }
-
-    /**
-     * Assert that each port of empty cells is on a free slot of {@code room}, and on a free slot of
-     * {@link RecipeRoom#slots} when one exists. When a port of empty cells is outside {@link RecipeRoom#area},
-     * {@code assertEmptyCellsPlaced()} checks that {@code room} doesn't have a free slot. The port of empty inputs
-     * takes a slot before the port of empty outputs.
-     */
-    private static void assertEmptyCellsPlaced(final RecipeContext context, final RecipeRoom room,
-        final List<Rectangle4i> recipeSlots) {
-        final List<Rectangle4i> taken = new ArrayList<>(room.blocked());
-        taken.addAll(recipeSlots);
-        for (final List<Port<?>> side : List.of(context.inputs(), context.outputs())) {
-            if (!(!side.isEmpty() && side.getLast() instanceof CellPort cells && cells.isEmpty())) continue;
-            final Rectangle4i slot = findSlot(
-                side.getLast()
-                    .getAllStacks()
-                    .getFirst());
-
-            final boolean hasFreeBackgroundSlot = room.slots()
-                .stream()
-                .anyMatch(candidate -> isFree(candidate, room.area(), taken));
-            boolean hasFreeSlot = hasFreeBackgroundSlot;
-            final Rectangle4i area = room.area();
-            for (int y = area.y; y + 18 <= area.y + area.h; y++) {
-                for (int x = area.x; x + 18 <= area.x + area.w; x++) {
-                    hasFreeSlot |= isFree(new Rectangle4i(x, y, 18, 18), area, taken);
-                }
-            }
-
-            assertEquals(hasFreeSlot, isFree(slot, area, taken));
-            if (hasFreeBackgroundSlot) assertTrue(
-                room.slots()
-                    .stream()
-                    .anyMatch(candidate -> candidate.x == slot.x && candidate.y == slot.y));
-            taken.add(slot);
-        }
+            Arguments.of(18, 18, false),
+            Arguments.of(35, 18, false),
+            Arguments.of(36, 18, true),
+            Arguments.of(18, 35, false),
+            Arguments.of(18, 36, true),
+            Arguments.of(36, 36, true));
     }
 
     private static boolean isFree(final Rectangle4i slot, final Rectangle4i area, final List<Rectangle4i> taken) {

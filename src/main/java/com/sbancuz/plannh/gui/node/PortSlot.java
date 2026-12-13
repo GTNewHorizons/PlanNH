@@ -7,6 +7,8 @@ import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 
+import com.cleanroommc.modularui.drawable.GuiTextures;
+import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.effect.EffectResult;
 import com.sbancuz.plannh.data.flowchart.CellPort;
 import com.sbancuz.plannh.data.flowchart.Node;
@@ -15,6 +17,7 @@ import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.data.flowchart.Summary;
 import com.sbancuz.plannh.data.flowchart.Summary.PortDisplay;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
+import com.sbancuz.plannh.data.flowchart.balancer.PortRef;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiHelper.RateUnit;
@@ -40,6 +43,7 @@ import lombok.Getter;
 public final class PortSlot {
 
     private static final int ITEM_SIZE = 16;
+    private static final int NEI_SLOT_SIZE = 18;
 
     private final NodeWidget parent;
     private final PortWidget owner;
@@ -48,6 +52,7 @@ public final class PortSlot {
     private final int itemX;
     private final int itemY;
     private final boolean fitsRate;
+    private final boolean isAdded;
 
     // what the slot was last built from, compared by identity
     private @Nullable Balancer.NodeBalance builtBalance;
@@ -69,6 +74,10 @@ public final class PortSlot {
         this.owner = owner;
         this.stack = stack;
         badgeArea = new Rectangle4i(stack.relx, stack.rely, stack.width, stack.height);
+        final PortRef ref = owner.getRef();
+        final RecipeContext context = parent.getData()
+            .recipeContext();
+        isAdded = context.isAdded(ref.input(), ref.portIndex());
 
         // `PositionedStack.draw()` centres the 16 pixel item in the stack's area
         itemX = stack.relx + (stack.width - ITEM_SIZE) / 2;
@@ -110,6 +119,8 @@ public final class PortSlot {
     }
 
     public boolean draw() {
+        // NEI's background doesn't have a slot under a port that `RecipeContext.withPicks()` added
+        if (isAdded) GuiTextures.SLOT_ITEM.draw(stack.relx - 1, stack.rely - 1, NEI_SLOT_SIZE, NEI_SLOT_SIZE);
         if (rateText == null) stack.draw(0, 0);
         else {
             GuiContainerManager.drawItem(itemX, itemY, rateItem, false, "");
