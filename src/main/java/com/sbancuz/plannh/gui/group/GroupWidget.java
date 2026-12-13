@@ -10,6 +10,7 @@ import com.cleanroommc.modularui.api.layout.IViewportStack;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
+import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.utils.TreeUtil;
 import com.cleanroommc.modularui.value.BoolValue;
@@ -91,9 +92,15 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
             .background(
                 new DynamicDrawable(() -> groupFill.color(data.getColor())),
                 new DynamicDrawable(() -> cardFrame.color(PlannhColors.CARD_FRAME.getColor())))
-            .child(
-                new HeaderTextWidget(this, data::getColor).height(20)
-                    .setScale(1.5f));
+            .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN)
+            .child(getTitle());
+    }
+
+    /** The editable title and its pencil. */
+    protected Flow getTitle() {
+        return new HeaderTextWidget(this, data::getColor).height(20)
+            .setScale(1.5f)
+            .withPencil();
     }
 
     protected Flow getButtonRow() {
