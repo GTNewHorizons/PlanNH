@@ -31,6 +31,9 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
     public @NotNull Result onMousePressed(int mouseButton) {
         if (!parent.getCanvas()
             .isMouseInsideCanvas()) return Result.STOP;
+        // MUI2 clears the whole text on a right click: keep focus while editing, else leave it to the canvas
+        if (mouseButton == 1) return isFocused() ? Result.SUCCESS : Result.IGNORE;
+
         final boolean isDoubleClick = completesDoubleClick();
         if (!(isDoubleClick || isFocused())) return Result.IGNORE;
         return super.onMousePressed(mouseButton);
