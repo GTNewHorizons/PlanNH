@@ -1,5 +1,6 @@
 package com.sbancuz.plannh.gui;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -37,16 +38,20 @@ import com.sbancuz.plannh.client.UIBlurEffect;
 import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.GraphData;
 import com.sbancuz.plannh.data.flowchart.Group;
+import com.sbancuz.plannh.data.flowchart.Knot;
 import com.sbancuz.plannh.data.flowchart.MachineGroup;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Note;
 import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.UndoHistory;
+import com.sbancuz.plannh.data.flowchart.balancer.PortRef;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.drawable.ButtonFrame;
 import com.sbancuz.plannh.gui.edge.ArrowLayer;
 import com.sbancuz.plannh.gui.group.GroupAreaWidget;
 import com.sbancuz.plannh.gui.group.GroupWidget;
+import com.sbancuz.plannh.gui.knot.KnotPlacer;
+import com.sbancuz.plannh.gui.knot.KnotWidget;
 import com.sbancuz.plannh.gui.layout.ChartLayouter;
 import com.sbancuz.plannh.gui.layout.ElkLayoutStrategy;
 import com.sbancuz.plannh.gui.layout.LayoutStrategy;
@@ -57,6 +62,7 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
 import com.sbancuz.plannh.nei.config.AppearanceConfig;
 
 import codechicken.nei.recipe.IRecipeHandler;
+import it.unimi.dsi.fastutil.ints.IntIntPair;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -277,8 +283,8 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
     }
 
     /**
-     * Rebuild the notes, groups and nodes in one call. The rebuild empties {@link #content}, so a rebuild of one kind
-     * of widget would lose the other kinds.
+     * Rebuild the notes, groups, nodes and knots in one call. The rebuild empties {@link #content}, so a rebuild of one
+     * kind of widget would lose the other kinds.
      */
     private void rebuildWidgets() {
         arrows.hidePreview();
@@ -288,6 +294,9 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         rebuildNoteWidgets();
         rebuildGroupWidgets();
         rebuildNodeWidgets();
+        // a knot badge is in front of the groups that the badge overlaps
+        for (final Knot knot : graph.getKnots()
+            .values()) content.child(new KnotWidget(this, knot));
     }
 
     public void undoGraph() {
@@ -517,6 +526,48 @@ public class CanvasWidget extends ParentWidget<CanvasWidget> implements Interact
         });
 
         menuOpen = false;
+    }
+
+    /**
+     * Tie {@code ports} into {@code knot} as one undo step. When a new knot has ports on both sides, the spot is the
+     * corner that {@link KnotPlacer#findCorner} returns. Otherwise the spot is at the canvas point ({@code x},
+     * {@code y}). {@code tieKnot} puts a new knot on the free spot nearest that spot.
+     */
+    public void tieKnot(final Knot knot, final Collection<PortRef> ports, final int x, final int y) {
+        editKnots(() -> {
+            final boolean isNew = !graph.getKnots()
+                .containsKey(knot.getId());
+            graph.tieKnot(knot, ports);
+            if (!isNew) return;
+
+            final boolean hasBothSides = knot.getPorts()
+                .stream()
+                .map(PortRef::input)
+                .distinct()
+                .count() == 2;
+            final IntIntPair between = hasBothSides
+                ? new KnotPlacer(arrows).findCorner(knot.getPorts(), arrows::findNodeCorner)
+                : null;
+            final IntIntPair corner = between != null ? between
+                : IntIntPair.of(x - KnotWidget.ROPE_WIDTH / 2, y - KnotWidget.ROPE_END_Y);
+            final int[] spot = findFreeSpot(
+                corner.leftInt(),
+                corner.rightInt(),
+                KnotWidget.ROPE_WIDTH,
+                KnotWidget.ROPE_HEIGHT,
+                content,
+                null);
+            knot.setX(spot[0]);
+            knot.setY(spot[1]);
+        });
+    }
+
+    /** Run {@code edit} of the knots as one undo step, and build the widgets again. */
+    public void editKnots(final Runnable edit) {
+        PlanAPI.recordEdit(graph, edit);
+        // `Graph.tieKnot()` can merge knots, and `Graph.untiePort()` can remove a knot, so each badge is built again
+        setGraph(graph);
+        PlanAPI.save();
     }
 
     public void addGroup(int x, int y) {

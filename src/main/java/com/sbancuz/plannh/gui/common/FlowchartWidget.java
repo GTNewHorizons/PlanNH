@@ -19,12 +19,14 @@ import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.flowchart.GraphData;
 import com.sbancuz.plannh.data.flowchart.Group;
+import com.sbancuz.plannh.data.flowchart.Knot;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Note;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.group.GroupAreaWidget;
 import com.sbancuz.plannh.gui.group.GroupWidget;
+import com.sbancuz.plannh.gui.knot.KnotWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.note.NoteWidget;
 
@@ -292,6 +294,7 @@ public abstract class FlowchartWidget<T extends ParentWidget<T>, D extends Graph
             case Note note -> new NoteWidget(canvas, note);
             case Group group -> GroupWidget.of(canvas, group);
             case Node node -> new NodeWidget(canvas, node);
+            case Knot knot -> new KnotWidget(canvas, knot);
             default -> throw new IllegalArgumentException("Unsupported data type: " + data.getClass());
         };
     }

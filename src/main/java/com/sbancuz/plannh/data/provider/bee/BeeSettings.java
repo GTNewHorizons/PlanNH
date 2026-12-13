@@ -25,6 +25,7 @@ import com.sbancuz.plannh.data.setting.SettingDef;
 import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder.Modifier;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import codechicken.nei.ItemList;
@@ -70,7 +71,8 @@ public final class BeeSettings {
                             TooltipTheme.TUNABLE,
                             BEES.lang(enabled ? "aura_on" : "aura_off"))
                             .resetHint(cfg.isExplicit(this))
-                            .shiftDetail(
+                            .detailWhileDown(
+                                Modifier.SHIFT,
                                 detail -> detail.group(
                                     "requirements",
                                     rows -> rows.texts(
@@ -113,7 +115,8 @@ public final class BeeSettings {
                     // `ThroughputInfoWidget` writes the tooltips of the speed and the lifespan in one tooltip, so one
                     // of them writes the production notes, or the notes show twice
                     if (chromosome != EnumBeeChromosome.LIFESPAN) return;
-                    out.shiftDetail(
+                    out.detailWhileDown(
+                        Modifier.SHIFT,
                         detail -> detail.group(
                             "calculation",
                             rows -> rows.texts("lifetime_model", "supplied_conditions", "unmodeled_effects")));

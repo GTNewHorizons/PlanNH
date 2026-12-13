@@ -31,11 +31,9 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
     private static final int PENCIL_SPACE = PENCIL_GAP + PENCIL_SIZE;
 
     protected final FlowchartWidget<?, ?> parent;
-    // `BaseTextFieldWidget.DOUBLE_CLICK_THRESHOLD` is private
-    private static final long DOUBLE_CLICK_MILLIS = 300;
 
     protected boolean isEditing = false;
-    private long lastClickMillis;
+    private final DoubleClick doubleClick = new DoubleClick();
     // Text mutates the model per keystroke, so the whole focus session is one undo step.
     private String editToken;
 
@@ -47,16 +45,9 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
     public @NotNull Result onMousePressed(int mouseButton) {
         if (!parent.getCanvas()
             .isMouseInsideCanvas()) return Result.STOP;
-        final boolean isDoubleClick = completesDoubleClick();
+        final boolean isDoubleClick = doubleClick.completesWithPress();
         if (!(isDoubleClick || isFocused())) return Result.IGNORE;
         return super.onMousePressed(mouseButton);
-    }
-
-    private boolean completesDoubleClick() {
-        final long now = Minecraft.getSystemTime();
-        final boolean isDoubleClick = now - lastClickMillis < DOUBLE_CLICK_MILLIS;
-        lastClickMillis = isDoubleClick ? 0 : now;
-        return isDoubleClick;
     }
 
     @Override

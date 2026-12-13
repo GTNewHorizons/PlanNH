@@ -20,6 +20,7 @@ import com.sbancuz.plannh.data.RecipeContext;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
 import com.sbancuz.plannh.data.setting.SettingDef;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder.Modifier;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import binnie.core.machines.power.PowerSystem;
@@ -141,7 +142,7 @@ public final class AlvearyStimulators {
         final IKey energy = IKey.lang("plannh.bees.mj_per_cycle", stimulator.getPowerUsage());
         out.entry(IKey.lang("plannh.gui.bees.circuit"), TooltipTheme.VALUE, circuitDisplay(uid))
             .entry(IKey.lang("plannh.bees.stimulator_energy"), TooltipTheme.POWER, energy)
-            .shiftDetail(detail -> {
+            .detailWhileDown(Modifier.SHIFT, detail -> {
                 final List<String> effects = new ArrayList<>();
                 stimulator.addTooltip(effects);
                 detail.group(

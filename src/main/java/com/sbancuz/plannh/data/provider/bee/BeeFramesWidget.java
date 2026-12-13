@@ -14,6 +14,7 @@ import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.setting.ItemChoiceWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder.Modifier;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import forestry.api.apiculture.IHiveFrame;
@@ -43,7 +44,8 @@ public final class BeeFramesWidget extends Flow {
                         out.entry("frame_slot", TooltipTheme.VALUE, Integer.toString(index + 1));
                         if (cfg.value(frameDef, ctx) == null) out.text("frame_empty");
                         out.hint("frame_reset")
-                            .shiftDetail(
+                            .detailWhileDown(
+                                Modifier.SHIFT,
                                 detail -> detail.group(
                                     IKey.lang("plannh.bees.calculation"),
                                     rows -> rows.texts("frame_maintenance", "frame_order")));

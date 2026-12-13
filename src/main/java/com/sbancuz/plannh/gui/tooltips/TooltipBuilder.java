@@ -1,7 +1,9 @@
 package com.sbancuz.plannh.gui.tooltips;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -66,6 +68,7 @@ public final class TooltipBuilder {
 
     private LangScope scope;
     private final List<Consumer<RichTooltip>> rows = new ArrayList<>();
+    private final Set<Modifier> markedKeys = EnumSet.noneOf(Modifier.class);
     private int indent;
 
     private TooltipBuilder(final LangScope scope) {
@@ -232,7 +235,8 @@ public final class TooltipBuilder {
 
     /** Write a group with the rate in each unit of {@link RateUnit#VALUES} while shift is down. */
     public TooltipBuilder ratesInEveryUnit(final Function<RateUnit, String> rateIn) {
-        return shiftDetail(
+        return detailWhileDown(
+            Modifier.SHIFT,
             detail -> detail.group(
                 TOOLTIP.lang("per_unit"),
                 rows -> {
@@ -241,14 +245,20 @@ public final class TooltipBuilder {
     }
 
     /**
-     * Write the rows of {@code detail} while shift is down. When CHROMATIC is true, write the {@code §!shift} marker,
-     * and ChromaticTooltips puts the [shift] badge in the header. Else write the shift hint while shift is up.
+     * Write the rows of {@code detail} while {@code key} is down. When CHROMATIC is true, write the marker of
+     * {@code key}, and ChromaticTooltips puts the badge of the key in the header. Else write the hint of the key while
+     * the key is up. The marker and the hint of a key are in the tooltip once.
      */
-    public TooltipBuilder shiftDetail(final Consumer<TooltipBuilder> detail) {
-        final boolean held = Interactable.hasShiftDown();
-        if (CHROMATIC) rows.add(tooltip -> tooltip.addLine(TooltipLines.SHIFT_MODIFIER));
-        if (held) detail.accept(this);
-        else if (!CHROMATIC) line(TooltipTheme.HINT, TOOLTIP.lang("shift_hint"));
+    public TooltipBuilder detailWhileDown(final Modifier key, final Consumer<TooltipBuilder> detail) {
+        final boolean isDown = switch (key) {
+            case SHIFT -> Interactable.hasShiftDown();
+            case CTRL -> Interactable.hasControlDown();
+            case ALT -> Interactable.hasAltDown();
+        };
+        final boolean isFirst = markedKeys.add(key);
+        if (CHROMATIC && isFirst) rows.add(tooltip -> tooltip.addLine(key.marker));
+        if (isDown) detail.accept(this);
+        else if (!CHROMATIC && isFirst) line(TooltipTheme.HINT, TOOLTIP.lang(key.hintKey));
         return this;
     }
 
@@ -308,5 +318,20 @@ public final class TooltipBuilder {
             tooltip.addLine(reset.replaceFirst(""));
         });
         return this;
+    }
+
+    public enum Modifier {
+
+        SHIFT(TooltipLines.SHIFT_MODIFIER, "shift_hint"),
+        CTRL(TooltipLines.CTRL_MODIFIER, "ctrl_hint"),
+        ALT(TooltipLines.ALT_MODIFIER, "alt_hint");
+
+        private final String marker;
+        private final String hintKey;
+
+        Modifier(final String marker, final String hintKey) {
+            this.marker = marker;
+            this.hintKey = hintKey;
+        }
     }
 }

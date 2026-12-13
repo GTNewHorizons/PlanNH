@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
@@ -16,12 +17,15 @@ import com.sbancuz.plannh.data.flowchart.Edge;
 import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.GraphData;
 import com.sbancuz.plannh.data.flowchart.Group;
+import com.sbancuz.plannh.data.flowchart.Knot;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Note;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.group.GroupWidget;
+import com.sbancuz.plannh.gui.knot.KnotPlacer;
+import com.sbancuz.plannh.gui.knot.KnotWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.note.NoteWidget;
 import com.sbancuz.plannh.nei.config.ArrowsConfig;
@@ -220,6 +224,7 @@ private int[] noteSize(final Note note) {
         PlanAPI.recordEdit(canvas.getGraph(), () -> {
             writeGroups(plan, shiftX, shiftY);
             writeChildren(plan, shiftX, shiftY);
+            placeKnots(plan, shiftX, shiftY);
             repositionWidgets();
         });
     }
@@ -255,6 +260,45 @@ private int[] noteSize(final Note note) {
             data.setX(at[0]);
             data.setY(at[1]);
         }
+    }
+
+    /**
+     * Put each knot between the ports of the knot by {@link KnotPlacer}. The nodes are at the positions of
+     * {@code plan}. {@code placeKnots} moves a knot that overlaps an earlier knot down until the two don't overlap.
+     */
+    private void placeKnots(final LayoutPlan plan, final int shiftX, final int shiftY) {
+        final KnotPlacer placer = new KnotPlacer(canvas.getArrows());
+        final Function<UUID, IntIntPair> nodeCorners = id -> {
+            final IntIntPair world = plan.machines()
+                .get(id);
+            if (world == null) return null;
+            return IntIntPair.of(snap(world.leftInt() + shiftX), snap(world.rightInt() + shiftY));
+        };
+
+        final List<Area> placed = new ArrayList<>();
+        for (final Knot knot : canvas.getGraph()
+            .getKnots()
+            .values()) {
+            final IntIntPair corner = placer.findCorner(knot.getPorts(), nodeCorners);
+            if (corner == null) continue;
+
+            final Area badge = new Area(
+                corner.leftInt(),
+                corner.rightInt(),
+                KnotWidget.ROPE_WIDTH,
+                KnotWidget.ROPE_HEIGHT);
+            while (overlapsAny(badge, placed)) badge.y += KnotWidget.ROPE_HEIGHT;
+            placed.add(badge);
+            knot.setX(badge.x);
+            knot.setY(badge.y);
+        }
+    }
+
+    private boolean overlapsAny(final Area badge, final List<Area> placed) {
+        for (final Area other : placed) {
+            if (other.intersects(badge)) return true;
+        }
+        return false;
     }
 
     /**

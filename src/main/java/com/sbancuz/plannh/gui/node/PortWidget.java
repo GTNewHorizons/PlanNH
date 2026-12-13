@@ -34,11 +34,13 @@ import com.sbancuz.plannh.data.flowchart.CellPort;
 import com.sbancuz.plannh.data.flowchart.Edge;
 import com.sbancuz.plannh.data.flowchart.FluidPort;
 import com.sbancuz.plannh.data.flowchart.Graph;
+import com.sbancuz.plannh.data.flowchart.Knot;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Plan;
 import com.sbancuz.plannh.data.flowchart.Port;
 import com.sbancuz.plannh.data.flowchart.balancer.Balancer;
 import com.sbancuz.plannh.data.flowchart.balancer.Numerics;
+import com.sbancuz.plannh.data.flowchart.balancer.PortRef;
 import com.sbancuz.plannh.data.setting.RateTarget;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.FlowchartScreen;
@@ -49,7 +51,10 @@ import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.ItemSelectionGrid;
 import com.sbancuz.plannh.gui.common.PickerContent;
+import com.sbancuz.plannh.gui.edge.PartWidget;
+import com.sbancuz.plannh.gui.knot.KnotWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder.Modifier;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 import com.sbancuz.plannh.mixins.PositionedStackAccessor;
 
@@ -93,6 +98,8 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
      */
     @Getter
     private final boolean input;
+    @Getter
+    private final PortRef ref;
 
     private final NodeWidget parent;
     @Getter
@@ -117,6 +124,7 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
         canvas = parent.getCanvas();
         node = parent.getData();
         port = (isInput ? node.getInputs() : node.getOutputs()).get(index.firstInt());
+        ref = new PortRef(node.getId(), index.firstInt(), isInput);
         stack = port.getAllStacks()
             .get(index.secondInt());
         slot = new PortSlot(parent, this, stack);
@@ -249,7 +257,10 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
             if (stack.item != null && stack.item.getItem() != null) rows.item(stack.item);
             else rows.title(IKey.str(port.getDisplayName()));
 
-            if (portType != PortType.CATALYST || configurable()) rows.hint("configure_hint");
+            if (portType != PortType.CATALYST || configurable()) {
+                rows.detailWhileDown(Modifier.ALT, alt -> alt.hint("configure_hint"));
+            }
+            if (portType.supportsEdge) rows.detailWhileDown(Modifier.CTRL, ctrl -> ctrl.hint("knot_hint"));
             if (inactiveDemand) rows.text("inactive");
             if (port instanceof CellPort cells && cells.isEmpty()) {
                 final List<String> fluidNames = new ArrayList<>();
@@ -346,14 +357,20 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     public boolean onDragStart(int button) {
         if (button != 0 || !portType.supportsEdge) return false;
         final FlowchartScreen screen = (FlowchartScreen) getScreen();
-        return !screen.getPicker()
-            .isPanelOpen();
+        if (screen.getPicker()
+            .isPanelOpen()) return false;
+        return true;
     }
 
     @Override
     public void onDragEnd(boolean successful) {
         canvas.getArrows()
             .hidePreview();
+        final Knot knot = successful ? findTieKnot(getContext().getTopHovered()) : null;
+        if (knot != null) {
+            canvas.tieKnot(knot, List.of(getRef()), canvas.getCanvasMouseX(), canvas.getCanvasMouseY());
+            return;
+        }
 
         if (successful) {
             PortWidget source;
@@ -414,6 +431,9 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
     @Override
     public void onDrag(int mouseButton, long timeSinceLastClick) {
         final IWidget hovered = getContext().getTopHovered();
+        if (hovered instanceof KnotWidget badge) {
+            badge.setDropTint(badge.accepts(this) ? KnotWidget.DropTint.FITS : KnotWidget.DropTint.REFUSED);
+        }
         final PortWidget target = hovered instanceof PortWidget other && canConnect(other) ? other : null;
         canvas.getArrows()
             .showPreview(this, canvas.getCanvasMouseX(), canvas.getCanvasMouseY(), target);
@@ -421,7 +441,30 @@ public class PortWidget extends Widget<PortWidget> implements Interactable, IDra
 
     @Override
     public boolean canDropHere(int x, int y, @Nullable IWidget widget) {
-        return widget instanceof PortWidget other && canConnect(other);
+        return findTieKnot(widget) != null || (widget instanceof PortWidget other && canConnect(other));
+    }
+
+    private @Nullable Knot findTieKnot(@Nullable final IWidget target) {
+        if (target instanceof KnotWidget badge) return badge.accepts(this) ? badge.getData() : null;
+        if (!Interactable.hasControlDown()) return null;
+
+        if (target instanceof PortWidget other) {
+            final boolean isTieable = other != this && canTie(other.getPort()) && other.canTie(port);
+            return isTieable ? new Knot(List.of(other.getRef())) : null;
+        }
+        if (target instanceof PartWidget part) {
+            final PortWidget end = part.findPort();
+            if (end == null || !canTie(end.getPort())) return null;
+
+            final Knot knot = canvas.getGraph()
+                .findKnot(end.getRef());
+            return knot != null ? knot : new Knot(List.of(end.getRef()));
+        }
+        return target == canvas && canvas.isMouseInsideCanvas() ? new Knot() : null;
+    }
+
+    public boolean canTie(final Port<?> other) {
+        return node.isAvailable() && portType.supportsEdge && port.canConnect(other);
     }
 
     @Override

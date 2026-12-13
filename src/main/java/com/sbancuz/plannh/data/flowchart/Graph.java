@@ -1,5 +1,10 @@
 package com.sbancuz.plannh.data.flowchart;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -14,6 +19,7 @@ import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceView;
 import com.sbancuz.plannh.data.flowchart.balancer.ChoiceKey;
 import com.sbancuz.plannh.data.flowchart.balancer.LiveBalance;
+import com.sbancuz.plannh.data.flowchart.balancer.PortRef;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -31,6 +37,7 @@ public class Graph {
     private final GraphIndex<Edge> edges = new GraphIndex<>();
     private final GraphIndex<Note> notes = new GraphIndex<>();
     private final GraphIndex<Group> groups = new GraphIndex<>();
+    private final GraphIndex<Knot> knots = new GraphIndex<>();
 
     @Setter
     private String name;
@@ -90,11 +97,53 @@ public class Graph {
 
     /** Repairs loaded model state and returns the number of discarded entries. */
     public int validate() {
-        final int malformed = nodes.validate() + notes.validate() + groups.validate();
+        final int malformed = nodes.validate() + notes.validate() + groups.validate() + knots.validate();
         prepareForSave();
         if (name == null) name = "";
         if (balanceMode == null) balanceMode = BalanceMode.AUTO;
-        return malformed + edges.validate();
+        final int discarded = malformed + edges.validate();
+        repairKnots();
+        return discarded;
+    }
+
+    /** Take the ports of removed nodes out of the knots, remove each empty knot, and link each knot again. */
+    private void repairKnots() {
+        final Set<UUID> ids = allNodes().map(Node::getId)
+            .collect(Collectors.toSet());
+        for (final Knot knot : knots.values()) {
+            knot.getPorts()
+                .removeIf(port -> !ids.contains(port.nodeId()));
+            linkKnot(knot);
+        }
+        knots.values()
+            .removeIf(
+                knot -> knot.getPorts()
+                    .isEmpty());
+    }
+
+    /** Add an edge for each pair of an output port and an input port of {@code knot} that doesn't have an edge. */
+    private void linkKnot(final Knot knot) {
+        final List<PortRef> ports = knot.getPorts();
+        for (final PortRef output : ports) {
+            if (output.input()) continue;
+            for (final PortRef input : ports) {
+                if (!input.input() || hasEdge(output, input)) continue;
+
+                final Edge edge = new Edge(output, input);
+                edges.put(edge.getId(), edge);
+            }
+        }
+    }
+
+    private boolean hasEdge(final PortRef output, final PortRef input) {
+        for (final Edge edge : edges.values()) {
+            if (edge.getSource()
+                .equals(output)
+                && edge.getTarget()
+                    .equals(input))
+                return true;
+        }
+        return false;
     }
 
     /** Grouped nodes belong to their group's children, not the top-level node index. */
@@ -186,6 +235,7 @@ public class Graph {
                     .equals(id)
                     || e.getTargetNodeId()
                         .equals(id));
+        repairKnots();
         bumpVersion();
     }
 
@@ -231,7 +281,10 @@ public class Graph {
         bumpVersion();
     }
 
-    /** Remove each edge on a port of node {@code nodeId} on side {@code input} whose index passes {@code isRemoved}. */
+    /**
+     * Remove each edge on a port of node {@code nodeId} on side {@code input} whose index passes {@code isRemoved}, and
+     * take each such port out of the knot of the port.
+     */
     public void removeEdges(final UUID nodeId, final boolean input, final IntPredicate isRemoved) {
         edges.values()
             .removeIf(edge -> {
@@ -239,6 +292,104 @@ public class Graph {
                 final int index = input ? edge.getTargetInputItemIndex() : edge.getSourceOutputItemIndex();
                 return end.equals(nodeId) && isRemoved.test(index);
             });
+
+        for (final Knot knot : knots.values()) {
+            knot.getPorts()
+                .removeIf(
+                    port -> port.nodeId()
+                        .equals(nodeId) && port.input() == input
+                        && isRemoved.test(port.portIndex()));
+        }
+        repairKnots();
         bumpVersion();
+    }
+
+    /**
+     * Tie {@code ports} into {@code knot}, and link each output port of the knot to each input port. The knot takes in
+     * the ports of {@link #collectTiedPorts}, and {@code tieKnot} removes each other knot of those ports.
+     */
+    public void tieKnot(final Knot knot, final Collection<PortRef> ports) {
+        final Set<PortRef> tied = collectTiedPorts(knot, ports);
+        for (final PortRef port : tied) {
+            final Knot other = findKnot(port);
+            if (other != null && other != knot) knots.remove(other.getId());
+        }
+        knot.getPorts()
+            .clear();
+        knot.getPorts()
+            .addAll(tied);
+
+        knots.put(knot.getId(), knot);
+        linkKnot(knot);
+        bumpVersion();
+    }
+
+    /**
+     * Return the ports of {@code knot} after a tie of {@code ports}. A port in a knot has links only through the knot,
+     * so a port linked to a tied port is tied too, and so is each port of another knot of a tied port.
+     */
+    private Set<PortRef> collectTiedPorts(final Knot knot, final Collection<PortRef> ports) {
+        final Set<PortRef> tied = new LinkedHashSet<>();
+        final Deque<PortRef> pending = new ArrayDeque<>(knot.getPorts());
+        pending.addAll(ports);
+        while (!pending.isEmpty()) {
+            final PortRef port = pending.pop();
+            if (!tied.add(port)) continue;
+
+            final Knot other = findKnot(port);
+            if (other != null) pending.addAll(other.getPorts());
+            for (final Edge edge : edges.values()) {
+                if (edge.getSource()
+                    .equals(port)) pending.add(edge.getTarget());
+                if (edge.getTarget()
+                    .equals(port)) pending.add(edge.getSource());
+            }
+        }
+        return tied;
+    }
+
+    public @Nullable Knot findKnot(final PortRef port) {
+        for (final Knot knot : knots.values()) {
+            if (knot.getPorts()
+                .contains(port)) return knot;
+        }
+        return null;
+    }
+
+    /** Take {@code port} out of {@code knot}, and remove the edges between the port and the other ports of the knot. */
+    public void untiePort(final Knot knot, final PortRef port) {
+        final List<PortRef> ports = knot.getPorts();
+        ports.remove(port);
+        edges.values()
+            .removeIf(
+                edge -> (edge.getSource()
+                    .equals(port) && ports.contains(edge.getTarget()))
+                    || (edge.getTarget()
+                        .equals(port) && ports.contains(edge.getSource())));
+        if (ports.isEmpty()) knots.remove(knot.getId());
+        bumpVersion();
+    }
+
+    /** Remove {@code knot}, and keep the edges of the knot. */
+    public void untieKnot(final Knot knot) {
+        knots.remove(knot.getId());
+        bumpVersion();
+    }
+
+    /** Remove {@code knot} with the edges between the ports of the knot. */
+    public void deleteKnot(final Knot knot) {
+        for (final Edge edge : listKnotEdges(knot)) edges.remove(edge.getId());
+        knots.remove(knot.getId());
+        bumpVersion();
+    }
+
+    /** Return the edges between the ports of {@code knot}. */
+    public List<Edge> listKnotEdges(final Knot knot) {
+        final List<PortRef> ports = knot.getPorts();
+        final List<Edge> knotEdges = new ArrayList<>();
+        for (final Edge edge : edges.values()) {
+            if (ports.contains(edge.getSource()) && ports.contains(edge.getTarget())) knotEdges.add(edge);
+        }
+        return knotEdges;
     }
 }
