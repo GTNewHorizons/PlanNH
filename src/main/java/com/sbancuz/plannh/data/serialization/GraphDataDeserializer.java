@@ -13,6 +13,7 @@ import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
 import com.sbancuz.plannh.data.flowchart.GraphData;
 import com.sbancuz.plannh.data.flowchart.Group;
+import com.sbancuz.plannh.data.flowchart.Knot;
 import com.sbancuz.plannh.data.flowchart.MachineGroup;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.Note;
@@ -49,6 +50,7 @@ public class GraphDataDeserializer implements JsonDeserializer<GraphData>, JsonS
                 case Group.TYPE -> context.deserialize(json, Group.class);
                 case MachineGroup.TYPE -> context.deserialize(json, MachineGroup.class);
                 case Node.TYPE -> context.deserialize(json, Node.class);
+                case Knot.TYPE -> context.deserialize(json, Knot.class);
                 default -> null;
             };
             if (data == null || data.invalid()) return null;

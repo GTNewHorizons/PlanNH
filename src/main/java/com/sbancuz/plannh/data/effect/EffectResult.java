@@ -80,7 +80,8 @@ public class EffectResult {
     }
 
     public double quantity(final boolean input, final int index, final Port<?> port) {
-        return Math.max(0d, port.getAmount()) * multiplier(input, index) * throughputFactor;
+        final double units = Math.max(0d, port.getAmount()) / port.getAmountPerUnit();
+        return units * multiplier(input, index) * throughputFactor;
     }
 
     public double multiplier(final boolean input, final int index) {

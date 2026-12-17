@@ -11,6 +11,8 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.util.StatCollector;
+
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceResult;
 import com.sbancuz.plannh.data.flowchart.balancer.BalanceView;
 import com.sbancuz.plannh.data.flowchart.balancer.ChoiceKey;
@@ -379,6 +381,8 @@ public final class Summary extends GraphData {
 
         int cycleTicks = wholeChart ? balance.totalDurationTicks() : 0;
         double totalOperations = wholeChart ? balance.totalOperations() : 0;
+        final Map<String, Double> tankCounts = countCellTanks(selectedNodes);
+        for (final double tanks : tankCounts.values()) totalOperations += tanks;
         if (!wholeChart) {
             for (final Node node : selectedNodes) {
                 if (!node.isAvailable()) continue;
@@ -414,7 +418,7 @@ public final class Summary extends GraphData {
         setLines(Section.OUTPUTS, sortDesc(flatten(outputs)));
         setLines(Section.INPUTS, sortAsc(flatten(inputs)));
         setLines(Section.PROPERTIES, sortAsc(flatten(properties)));
-        final List<Line<?>> machineLines = sortDesc(machineLines(selectedNodes));
+        final List<Line<?>> machineLines = sortDesc(machineLines(selectedNodes, tankCounts));
         if (totalOperations > 0) {
             machineLines.add(new Line.Totals(totalOperations, cycleTicks));
         }
@@ -496,8 +500,8 @@ public final class Summary extends GraphData {
     }
 
     /** Combine selected recipes by machine name; the totals line is appended after. */
-    private List<Line<?>> machineLines(final List<Node> nodes) {
-        final Map<String, Double> counts = new HashMap<>();
+    private List<Line<?>> machineLines(final List<Node> nodes, final Map<String, Double> tankCounts) {
+        final Map<String, Double> counts = new HashMap<>(tankCounts);
         for (final Node node : nodes) {
             if (!node.isAvailable()) continue;
             final var nb = balance.nodeBalances()
@@ -510,6 +514,39 @@ public final class Summary extends GraphData {
         final List<Line<?>> out = new ArrayList<>();
         counts.forEach((name, count) -> out.add(new Line.Measure<>(MACHINE_LABEL, name, count)));
         return out;
+    }
+
+    /**
+     * Return the count of GT tanks for each tank name. The tanks fill or drain the cells of the cell ports of
+     * {@code nodes}.
+     */
+    private Map<String, Double> countCellTanks(final List<Node> nodes) {
+        final Map<String, Double> counts = new HashMap<>();
+        for (final Node node : nodes) {
+            if (!node.isAvailable()) continue;
+            final var nb = balance.nodeBalances()
+                .get(node.id);
+            if (nb == null) continue;
+
+            final double cyclesPerSecond = (double) Numerics.TICKS_PER_SECOND / Math.max(1, nb.durationPerOp());
+            for (final boolean input : new boolean[] { true, false }) {
+                final List<Port<?>> ports = input ? node.getInputs() : node.getOutputs();
+                final Map<Integer, Double> cellsPerCycle = input ? nb.effectiveInputs() : nb.effectiveOutputs();
+                for (int i = 0; i < ports.size(); i++) {
+                    final Double cells = cellsPerCycle.get(i);
+                    if (!(ports.get(i) instanceof CellPort port && !port.isEmpty() && cells != null && cells > 0))
+                        continue;
+
+                    final String fluidName = port.getSources()
+                        .getFirst()
+                        .getDisplayName();
+                    final String tankName = StatCollector
+                        .translateToLocalFormatted("plannh.summary.cell_tank", fluidName);
+                    counts.merge(tankName, cells * cyclesPerSecond / CellForm.TANK_CELLS_PER_SECOND, Double::sum);
+                }
+            }
+        }
+        return counts;
     }
 
     /**

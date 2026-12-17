@@ -21,6 +21,7 @@ import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.setting.ItemChoiceWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder.Modifier;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 import forestry.api.circuits.ICircuit;
@@ -93,7 +94,8 @@ public final class AlvearyStimulatorWidget extends Flow {
                         .entry("total_stimulator_energy", TooltipTheme.POWER, energy)
                         .hint("board_drop")
                         .hint("board_reset")
-                        .shiftDetail(
+                        .detailWhileDown(
+                            Modifier.SHIFT,
                             detail -> detail.group(
                                 IKey.lang("plannh.bees.calculation"),
                                 rows -> rows.texts("board_powered", "board_caps")));

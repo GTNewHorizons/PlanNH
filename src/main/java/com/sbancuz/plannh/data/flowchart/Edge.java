@@ -2,8 +2,11 @@ package com.sbancuz.plannh.data.flowchart;
 
 import java.util.UUID;
 
+import javax.annotation.Nullable;
+
 import org.jetbrains.annotations.ApiStatus;
 
+import com.sbancuz.plannh.data.flowchart.balancer.PortRef;
 import com.sbancuz.plannh.gui.node.PortWidget;
 
 import it.unimi.dsi.fastutil.ints.IntIntPair;
@@ -20,6 +23,9 @@ public class Edge implements IValidated {
     private final IntIntPair targetInputIndex;
     @Setter
     private boolean inactive;
+    // Gson doesn't call a constructor, so `getSource()` and `getTarget()` build the ports on the first call
+    private transient @Nullable PortRef source;
+    private transient @Nullable PortRef target;
 
     public Edge(PortWidget source, PortWidget target) {
         this.id = UUID.randomUUID();
@@ -31,6 +37,16 @@ public class Edge implements IValidated {
         this.targetInputIndex = target.getIndex();
     }
 
+    /** Link the first stack of {@code output} to the first stack of {@code input}. */
+    public Edge(final PortRef output, final PortRef input) {
+        this(
+            UUID.randomUUID(),
+            output.nodeId(),
+            input.nodeId(),
+            IntIntPair.of(output.portIndex(), 0),
+            IntIntPair.of(input.portIndex(), 0));
+    }
+
     @ApiStatus.Internal
     public Edge(UUID id, UUID sourceNodeId, UUID targetNodeId, IntIntPair sourceOutputIndex,
         IntIntPair targetInputIndex) {
@@ -39,6 +55,16 @@ public class Edge implements IValidated {
         this.targetNodeId = targetNodeId;
         this.sourceOutputIndex = sourceOutputIndex;
         this.targetInputIndex = targetInputIndex;
+    }
+
+    public PortRef getSource() {
+        if (source == null) source = new PortRef(sourceNodeId, sourceOutputIndex.firstInt(), false);
+        return source;
+    }
+
+    public PortRef getTarget() {
+        if (target == null) target = new PortRef(targetNodeId, targetInputIndex.firstInt(), true);
+        return target;
     }
 
     public int getSourceOutputItemIndex() {

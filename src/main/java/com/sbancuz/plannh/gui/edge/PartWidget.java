@@ -10,17 +10,20 @@ import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.gui.LangScope;
+import com.sbancuz.plannh.gui.common.DoubleClick;
 import com.sbancuz.plannh.gui.node.PortWidget;
 import com.sbancuz.plannh.gui.route.ArrowPart;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder.Modifier;
 
 import it.unimi.dsi.fastutil.ints.IntList;
 import lombok.Getter;
 
 /**
- * The widget of one {@link ArrowPart}. A left click on a part of one edge removes the edge. A left click on a trunk
- * doesn't remove an edge, and the player gets a message with the number of edges of the trunk. The mouse passes through
- * a widget that isn't interactive.
+ * A {@code PartWidget} is the widget of one {@link ArrowPart}. A left click on a part of one edge removes the edge. A
+ * left click on a trunk doesn't remove an edge, and the player gets a message with the number of edges of the trunk.
+ * {@link #onMousePressed} takes the port of a knot branch out of the knot on a double click. The mouse passes through a
+ * widget that isn't interactive.
  */
 public final class PartWidget extends Widget<PartWidget> implements Interactable {
 
@@ -31,6 +34,7 @@ public final class PartWidget extends Widget<PartWidget> implements Interactable
     @Getter
     private @Nullable ArrowPart part;
     private final Area placed = new Area();
+    private final DoubleClick doubleClick = new DoubleClick();
 
     public PartWidget(final ArrowLayer layer, final boolean isInteractive) {
         this.layer = layer;
@@ -58,34 +62,44 @@ public final class PartWidget extends Widget<PartWidget> implements Interactable
         return placed.x == box.x && placed.y == box.y && placed.w() == box.w() && placed.h() == box.h();
     }
 
-    /** The tooltip of the output port of the arrow, then the click hint. The edges of a net share the output. */
+    /** Write the tooltip of the port of {@link ArrowLayer#findPortOf}, then the click hint while Alt is down. */
     private void writeTooltip(final TooltipBuilder out) {
         if (part == null) return;
 
-        final IntList edgeIds = part.edgeIds();
-        final PortWidget source = layer.sourcePortOf(edgeIds.getInt(0));
-        if (source != null) source.writeTooltip(out);
+        final PortWidget port = findPort();
+        if (port != null) port.writeTooltip(out);
 
-        if (part.isTrunk()) out.hint("shared", edgeIds.size());
-        else out.hint("remove");
+        final IntList edgeIds = part.edgeIds();
+        out.detailWhileDown(Modifier.ALT, alt -> {
+            if (part.isTrunk()) alt.hint("shared", edgeIds.size());
+            else if (layer.isKnotBranch(edgeIds.getInt(0))) alt.hint("untie");
+            else alt.hint("remove");
+        });
+    }
+
+    /** Return the port of {@link ArrowLayer#findPortOf} for the first edge of the part. */
+    public @Nullable PortWidget findPort() {
+        if (part == null) return null;
+        return layer.findPortOf(
+            part.edgeIds()
+                .getInt(0));
     }
 
     @Override
     public @NotNull Result onMousePressed(final int mouseButton) {
         if (!(mouseButton == 0 && isInteractive && part != null)) return Result.IGNORE;
 
-        if (part.isTrunk()) PlanAPI.showMessage(
-            "plannh.gui.arrow.shared",
-            part.edgeIds()
-                .size());
-        else layer.removeEdge(
-            part.edgeIds()
-                .getInt(0));
+        final IntList edgeIds = part.edgeIds();
+        final int id = edgeIds.getInt(0);
+        if (part.isTrunk()) PlanAPI.showMessage("plannh.gui.arrow.shared", edgeIds.size());
+        else if (!layer.isKnotBranch(id)) layer.removeEdge(id);
+        else if (doubleClick.completesWithPress()) layer.untieBranch(id);
         return Result.SUCCESS;
     }
 
     @Override
     public boolean canHover() {
-        return isInteractive && !getContext().hasDraggable();
+        // the player ties a knot by releasing a dragged port on the arrow while Ctrl is down
+        return isInteractive && (!getContext().hasDraggable() || Interactable.hasControlDown());
     }
 }

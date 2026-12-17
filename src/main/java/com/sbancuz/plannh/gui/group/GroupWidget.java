@@ -28,6 +28,7 @@ import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.common.HeaderTextWidget;
 import com.sbancuz.plannh.gui.common.SummaryFilterButton;
+import com.sbancuz.plannh.gui.knot.KnotWidget;
 
 import lombok.Getter;
 
@@ -128,9 +129,12 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                     .addTooltipLine(IKey.lang("plannh.gui.group.color")));
     }
 
+    /** A knot badge doesn't join a group, because a knot is in the knot list of the chart. */
     public boolean canContain(FlowchartWidget<?, ?> widget) {
-        return TreeUtil.findParent(this, parent -> parent == widget) == null && areaWidget.getArea()
-            .contains(widget.getPositionedArea()) && canAddToGroup(widget);
+        return !(widget instanceof KnotWidget) && TreeUtil.findParent(this, parent -> parent == widget) == null
+            && areaWidget.getArea()
+                .contains(widget.getPositionedArea())
+            && canAddToGroup(widget);
     }
 
     public abstract boolean canAddToGroup(FlowchartWidget<?, ?> widget);
