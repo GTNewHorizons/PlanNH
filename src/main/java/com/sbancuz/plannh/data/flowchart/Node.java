@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import javax.annotation.Nullable;
 
@@ -19,6 +20,9 @@ import com.sbancuz.plannh.data.effect.EffectResult;
 import com.sbancuz.plannh.data.properties.RecipeProperty;
 import com.sbancuz.plannh.data.setting.Settings;
 
+import codechicken.nei.recipe.GuiCraftingRecipe;
+import codechicken.nei.recipe.GuiRecipeTab;
+import codechicken.nei.recipe.ICraftingHandler;
 import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.Recipe;
 import codechicken.nei.recipe.RecipeHandlerRef;
@@ -197,12 +201,22 @@ public class Node extends GraphData {
         try {
             if (recipeId == null) return;
             final RecipeHandlerRef ref = RecipeHandlerRef.of(recipeId);
-            if (ref == null) return;
+            if (ref == null) {
+                logUnresolvedRecipe();
+                return;
+            }
 
             availableProfiles = RecipePropertyAPI.getProfiles(ref.handler, ref.recipeIndex);
 
             handlerRef = ref;
-            if (availableProfiles.isEmpty()) return;
+            if (availableProfiles.isEmpty()) {
+                PlanNH.LOG.warn(
+                    "node.unavailable.no_profiles node={} machine={} handler={}",
+                    id,
+                    machineName,
+                    ref.handler.getHandlerId());
+                return;
+            }
             int index = 0;
             if (machineConfig != null && machineConfig.getProfileId() != null) {
                 index = -1;
@@ -215,7 +229,17 @@ public class Node extends GraphData {
                     }
                 }
                 // Keep a missing saved machine unavailable rather than calculate with another machine's settings.
-                if (index < 0) return;
+                if (index < 0) {
+                    PlanNH.LOG.warn(
+                        "node.unavailable.profile_missing node={} machine={} saved={} available={}",
+                        id,
+                        machineName,
+                        machineConfig.getProfileId(),
+                        availableProfiles.stream()
+                            .map(MachineProfile::id)
+                            .toList());
+                    return;
+                }
             }
 
             final Node candidate = new Node(this);
@@ -232,6 +256,32 @@ public class Node extends GraphData {
         } catch (final Exception | LinkageError failure) {
             PlanNH.LOG.warn("Recipe initialization failed for node {} ({})", id, machineName, failure);
         }
+    }
+
+    private void logUnresolvedRecipe() {
+        final String handlerName = recipeId.getHandlerName();
+        final boolean isHandlerRegistered = Stream
+            .concat(GuiCraftingRecipe.craftinghandlers.stream(), GuiCraftingRecipe.serialCraftingHandlers.stream())
+            .anyMatch(
+                handler -> GuiRecipeTab.getHandlerInfo(handler)
+                    .getHandlerName()
+                    .equals(handlerName));
+
+        int recipesForResult = 0;
+        if (recipeId.getResult() != null) {
+            for (final ICraftingHandler handler : GuiCraftingRecipe
+                .getCraftingHandlers("recipeId", recipeId.getResult(), recipeId)) {
+                recipesForResult += handler.numRecipes();
+            }
+        }
+
+        PlanNH.LOG.warn(
+            "node.unavailable.recipe_not_found node={} machine={} handlerRegistered={} recipesForResult={} recipeId={}",
+            id,
+            machineName,
+            isHandlerRegistered,
+            recipesForResult,
+            recipeId.toJsonObject());
     }
 
     @Override

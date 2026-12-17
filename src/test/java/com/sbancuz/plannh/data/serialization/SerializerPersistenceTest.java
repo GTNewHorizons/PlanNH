@@ -14,6 +14,8 @@ import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.google.gson.JsonObject;
 import com.sbancuz.plannh.data.RecipeContext;
@@ -22,6 +24,7 @@ import com.sbancuz.plannh.data.flowchart.Graph;
 import com.sbancuz.plannh.data.flowchart.Group;
 import com.sbancuz.plannh.data.flowchart.Node;
 import com.sbancuz.plannh.data.flowchart.balancer.Pin;
+import com.sbancuz.plannh.data.provider.ProviderTestFixture;
 import com.sbancuz.plannh.harness.GtnhFlowLoader;
 
 import codechicken.nei.recipe.Recipe;
@@ -67,6 +70,30 @@ class SerializerPersistenceTest {
             restored.getMachineConfig()
                 .getRates()
                 .rate(0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "{'handlerName':'gt.recipe.macerator','ingredients':[{'strId':'gone:ore','Count':0,'Damage':3}],"
+                + "'result':{'strId':'gone:dust','Count':0,'Damage':2098}}",
+            "{'handlerName':'gt.recipe.assembler','ingredients':[{'strId':'minecraft:diamond','Count':0,'Damage':0},"
+                + "{'strId':'gone:ore','Count':0,'Damage':3}],"
+                + "'result':{'strId':'minecraft:stick','Count':0,'Damage':0}}",
+            "{'handlerName':'gt.recipe.fluidsolidifier','ingredients':[{'neiFluidName':'gone','Count':'144L'}]}",
+            "{'handlerName':'gt.recipe.macerator','ingredients':[]}" })
+    void recipeIdThatCannotLoadIsSavedUnchanged(final String rawRecipeId) throws Exception {
+        ProviderTestFixture.bootstrap();
+        final JsonObject recipeId = Serializer.GSON.fromJson(rawRecipeId, JsonObject.class);
+        final Graph graph = new Graph("missing item");
+        graph.addNode(unavailableNode());
+        final JsonObject saved = unpack(Serializer.encodeGraph(graph));
+        savedNode(saved).add("recipeId", recipeId);
+
+        final Graph loaded = Serializer.GSON.fromJson(saved, Graph.class);
+        final Graph reloaded = Serializer.decodeGraph(Serializer.encodeGraph(loaded));
+
+        assertEquals(recipeId, savedNode(unpack(Serializer.encodeGraph(reloaded))).get("recipeId"));
     }
 
     @Test
@@ -143,6 +170,12 @@ class SerializerPersistenceTest {
         final Field declared = Node.class.getDeclaredField(field);
         declared.setAccessible(true);
         declared.set(node, value);
+    }
+
+    private static JsonObject savedNode(final JsonObject graph) {
+        return graph.getAsJsonArray("nodes")
+            .get(0)
+            .getAsJsonObject();
     }
 
     private static JsonObject unpack(final String encoded) throws Exception {
