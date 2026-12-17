@@ -3,6 +3,7 @@ package com.sbancuz.plannh.gui.note;
 import java.util.SortedMap;
 import java.util.UUID;
 
+import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.sbancuz.plannh.data.flowchart.Note;
 import com.sbancuz.plannh.gui.CanvasWidget;
@@ -32,9 +33,10 @@ public class NoteWidget extends FlowchartWidget<NoteWidget, Note> {
             .coverChildrenHeight()
             .fullWidth()
             .childPadding(GuiLayout.GAP)
+            .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN)
             .widgetTheme(PlannhThemes.NOTE_HEADER);
 
-        topRow.child(new HeaderTextWidget(this, PlannhColors::noteEditing));
+        topRow.child(new HeaderTextWidget(this, PlannhColors::noteEditing).withPencil());
         topRow.child(new CloseButtonWidget(this));
 
         mainColumn.child(topRow);

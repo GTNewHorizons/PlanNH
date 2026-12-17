@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.TextWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
@@ -22,6 +23,7 @@ import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiIcon;
 import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.LangScope;
+import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
@@ -100,17 +102,22 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
     }
 
     @Override
-    protected Flow getTopRow() {
-        return super.getTopRow().child(
-            0,
-            GuiIcon.MACHINE.asIcon()
-                .asWidget()
-                .name("group.machine.badge")
-                .size(GuiLayout.BUTTON)
-                .margin(2, 0, 0, 0)
-                .tooltipPos(RichTooltip.Pos.NEXT_TO_MOUSE)
-                .tooltipBuilder(TooltipBuilder.build(GROUP, this::writeMachineTooltip))
-                .tooltipAutoUpdate(true));
+    protected Flow getTitle() {
+        final Widget<?> badge = GuiIcon.MACHINE.asIcon()
+            .asWidget()
+            .name("group.machine.badge")
+            .size(GuiLayout.BUTTON)
+            .margin(2, 0, 0, 0)
+            .tooltipPos(RichTooltip.Pos.NEXT_TO_MOUSE)
+            .tooltipBuilder(TooltipBuilder.build(GROUP, this::writeMachineTooltip))
+            .tooltipAutoUpdate(true);
+        return FlowchartFlow.row(this)
+            .name("group.machine.title")
+            .coverChildren()
+            .childPadding(GuiLayout.TIGHT_GAP)
+            .crossAxisAlignment(Alignment.CrossAxis.CENTER)
+            .child(badge)
+            .child(super.getTitle());
     }
 
     @Override

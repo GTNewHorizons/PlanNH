@@ -103,7 +103,9 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
                 new DynamicDrawable(() -> getParent() instanceof GroupAreaWidget ? groupBrackets : IDrawable.EMPTY))
             .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN);
 
-        topRow.child(new HeaderTextWidget(this).widgetTheme(PlannhThemes.CARD_FIELD));
+        topRow.child(
+            new HeaderTextWidget(this).widgetTheme(PlannhThemes.CARD_FIELD)
+                .withPencil());
 
         topRow.child(
             FlowchartFlow.row(this)
