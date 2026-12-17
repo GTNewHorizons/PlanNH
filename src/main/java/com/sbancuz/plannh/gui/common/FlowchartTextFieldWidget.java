@@ -1,7 +1,5 @@
 package com.sbancuz.plannh.gui.common;
 
-import net.minecraft.client.Minecraft;
-
 import org.jetbrains.annotations.NotNull;
 
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
