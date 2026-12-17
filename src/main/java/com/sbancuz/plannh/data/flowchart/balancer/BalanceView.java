@@ -93,8 +93,8 @@ public final class BalanceView {
             final Node source = nodes.get(edge.getSourceNodeId());
             final Node target = nodes.get(edge.getTargetNodeId());
             if (!edge.isActive(source, target)) continue;
-            wired.add(new PortRef(edge.getSourceNodeId(), edge.getSourceOutputItemIndex(), false));
-            wired.add(new PortRef(edge.getTargetNodeId(), edge.getTargetInputItemIndex(), true));
+            wired.add(edge.getSource());
+            wired.add(edge.getTarget());
         }
         final List<Boundary> out = new ArrayList<>();
         for (final Node node : graph.allNodes()

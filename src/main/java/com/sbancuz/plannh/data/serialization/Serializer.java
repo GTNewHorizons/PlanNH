@@ -47,7 +47,7 @@ public final class Serializer {
         .registerTypeAdapter(MachineSettingsAdapter.SETTINGS_TYPE, new MachineSettingsAdapter())
         .registerTypeAdapter(PortRef.class, new PortRefAdapter())
         .registerTypeAdapter(ChoiceKey.class, new ChoiceKeyAdapter())
-        .registerTypeAdapter(Recipe.RecipeId.class, new RecipeIdAdapter())
+        .registerTypeHierarchyAdapter(Recipe.RecipeId.class, new RecipeIdAdapter())
         .registerTypeAdapter(IntIntPair.class, new IntIntPairDeserializer())
         .registerTypeAdapter(ItemStack.class, new ItemStackAdapter())
         .create();

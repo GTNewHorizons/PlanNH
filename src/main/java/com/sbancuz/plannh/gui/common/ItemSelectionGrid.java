@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
@@ -12,13 +13,14 @@ import net.minecraft.item.ItemStack;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 /** Item choices edit the plan, never the source inventory or NEI's stacks. */
 public final class ItemSelectionGrid extends SelectionGrid {
+
+    private final List<ItemWidget<?>> items = new ArrayList<>();
 
     public ItemSelectionGrid(final List<ItemStack> choices, final Consumer<ItemStack> select) {
         this(choices, COLUMNS, 6, ignored -> true, select);
@@ -53,12 +55,11 @@ public final class ItemSelectionGrid extends SelectionGrid {
         final Predicate<ItemStack> accepts, @Nullable final BiConsumer<TooltipBuilder, ItemStack> contextTooltip,
         final Consumer<ItemStack> select) {
         name("item.selection.grid");
-        final List<ButtonWidget<?>> buttons = new ArrayList<>();
         for (final ItemStack stack : choices) {
             if (stack == null || stack.getItem() == null) continue;
             final ItemStack choice = stack.copy();
             choice.stackSize = 1;
-            buttons.add(
+            items.add(
                 new ItemWidget<>(choice).name("item.selection.item")
                     .size(GuiLayout.SLOT)
                     .padding(1)
@@ -75,6 +76,17 @@ public final class ItemSelectionGrid extends SelectionGrid {
                         return true;
                     }));
         }
-        choices(buttons, maxColumns, maxRows);
+        choices(items, maxColumns, maxRows);
+    }
+
+    /**
+     * Write the text of {@code countText} on each choice in place of the stack size. The stack size stays on a choice
+     * when {@code countText} returns {@code null}.
+     */
+    public ItemSelectionGrid countChoices(final Function<ItemStack, String> countText) {
+        for (final ItemWidget<?> item : items) {
+            item.countText(countText.apply(item.getShownItem()));
+        }
+        return this;
     }
 }

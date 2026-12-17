@@ -15,11 +15,9 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
     implements IFlowchartDraggable {
 
     protected final FlowchartWidget<?, ?> parent;
-    // `BaseTextFieldWidget.DOUBLE_CLICK_THRESHOLD` is private
-    private static final long DOUBLE_CLICK_MILLIS = 300;
 
     protected boolean isEditing = false;
-    private long lastClickMillis;
+    private final DoubleClick doubleClick = new DoubleClick();
     // Text mutates the model per keystroke, so the whole focus session is one undo step.
     private String editToken;
 
@@ -31,19 +29,13 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
     public @NotNull Result onMousePressed(int mouseButton) {
         if (!parent.getCanvas()
             .isMouseInsideCanvas()) return Result.STOP;
+
         // MUI2 clears the whole text on a right click: keep focus while editing, else leave it to the canvas
         if (mouseButton == 1) return isFocused() ? Result.SUCCESS : Result.IGNORE;
+        final boolean isDoubleClick = doubleClick.completesWithPress();
 
-        final boolean isDoubleClick = completesDoubleClick();
         if (!(isDoubleClick || isFocused())) return Result.IGNORE;
         return super.onMousePressed(mouseButton);
-    }
-
-    private boolean completesDoubleClick() {
-        final long now = Minecraft.getSystemTime();
-        final boolean isDoubleClick = now - lastClickMillis < DOUBLE_CLICK_MILLIS;
-        lastClickMillis = isDoubleClick ? 0 : now;
-        return isDoubleClick;
     }
 
     /** The field and a pencil right after it, in a row as wide as both. Call after the theme is set. */
