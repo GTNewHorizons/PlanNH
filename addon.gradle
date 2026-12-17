@@ -41,3 +41,17 @@ tasks.matching { it.name == 'shadowJar' }.configureEach {
 configurations.matching { it.name.toLowerCase(Locale.ROOT).contains('shadow') }.configureEach {
     resolutionStrategy.force('com.google.guava:guava:30.1-jre')
 }
+
+// Some mods' default configs crash the game when the mods run together. Copy the fixed options into a run directory that
+// doesn't have the config yet. Forge adds the options that a copied config doesn't have.
+def devConfigs = fileTree('gradle/dev-config')
+tasks.withType(JavaExec).matching { it.name ==~ /run(Client|Server)\d*/ }.configureEach {
+    doFirst {
+        def configDir = new File(workingDir, 'config')
+        configDir.mkdirs()
+        devConfigs.each { source ->
+            def target = new File(configDir, source.name)
+            if (!target.exists()) target.bytes = source.bytes
+        }
+    }
+}
