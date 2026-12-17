@@ -2,8 +2,11 @@ package com.sbancuz.plannh.gui.common;
 
 import java.util.function.IntSupplier;
 
+import net.minecraft.client.Minecraft;
+
 import org.jetbrains.annotations.NotNull;
 
+import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
@@ -13,6 +16,10 @@ import com.sbancuz.plannh.gui.theme.PlannhThemes;
 
 public class HeaderTextWidget extends FlowchartTextFieldWidget {
 
+    // keeps an empty title wide enough to double-click
+    private static final int MIN_WIDTH = 20;
+    private static final int CURSOR_WIDTH = 2;
+
     public HeaderTextWidget(FlowchartWidget<?, ?> parent) {
         super(parent);
         name("card.header");
@@ -21,8 +28,6 @@ public class HeaderTextWidget extends FlowchartTextFieldWidget {
         height(GuiLayout.ROW_HEIGHT);
         margin(1);
         setScale(1f);
-        expanded();
-        pencil();
 
         handler.getText()
             .add(
@@ -43,6 +48,17 @@ public class HeaderTextWidget extends FlowchartTextFieldWidget {
         return super.onMousePressed(mouseButton);
     }
 
+    /** As wide as the title, so the pencil after it sits at the end of the text. */
+    @Override
+    public int getDefaultWidth() {
+        final String title = handler.getText()
+            .get(0);
+        final float textWidth = Minecraft.getMinecraft().fontRenderer.getStringWidth(title) * getScale();
+        final int padding = getArea().getPadding()
+            .getTotal(GuiAxis.X);
+        return Math.max(MIN_WIDTH, (int) Math.ceil(textWidth) + padding + CURSOR_WIDTH);
+    }
+
     @Override
     public boolean canScrollHorizontally() {
         return false;
@@ -50,6 +66,7 @@ public class HeaderTextWidget extends FlowchartTextFieldWidget {
 
     @Override
     protected void onTextChanged() {
+        scheduleResize();
         parent.getData()
             .setHeader(
                 handler.getText()

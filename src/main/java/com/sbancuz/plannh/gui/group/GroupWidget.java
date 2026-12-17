@@ -10,6 +10,7 @@ import com.cleanroommc.modularui.api.layout.IViewportStack;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
+import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.utils.TreeUtil;
 import com.cleanroommc.modularui.value.BoolValue;
@@ -28,6 +29,7 @@ import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.common.HeaderTextWidget;
 import com.sbancuz.plannh.gui.common.SummaryFilterButton;
+import com.sbancuz.plannh.gui.knot.KnotWidget;
 
 import lombok.Getter;
 
@@ -91,9 +93,15 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
             .background(
                 new DynamicDrawable(() -> groupFill.color(data.getColor())),
                 new DynamicDrawable(() -> cardFrame.color(PlannhColors.CARD_FRAME.getColor())))
-            .child(
-                new HeaderTextWidget(this, data::getColor).height(20)
-                    .setScale(1.5f));
+            .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN)
+            .child(getTitle());
+    }
+
+    /** The editable title and its pencil. */
+    protected Flow getTitle() {
+        return new HeaderTextWidget(this, data::getColor).height(20)
+            .setScale(1.5f)
+            .withPencil();
     }
 
     protected Flow getButtonRow() {
@@ -128,9 +136,12 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
                     .addTooltipLine(IKey.lang("plannh.gui.group.color")));
     }
 
+    /** A knot badge doesn't join a group, because a knot is in the knot list of the chart. */
     public boolean canContain(FlowchartWidget<?, ?> widget) {
-        return TreeUtil.findParent(this, parent -> parent == widget) == null && areaWidget.getArea()
-            .contains(widget.getPositionedArea()) && canAddToGroup(widget);
+        return !(widget instanceof KnotWidget) && TreeUtil.findParent(this, parent -> parent == widget) == null
+            && areaWidget.getArea()
+                .contains(widget.getPositionedArea())
+            && canAddToGroup(widget);
     }
 
     public abstract boolean canAddToGroup(FlowchartWidget<?, ?> widget);

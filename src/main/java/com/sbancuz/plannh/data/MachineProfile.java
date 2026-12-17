@@ -30,7 +30,10 @@ import com.sbancuz.plannh.data.effect.EffectComputer;
 import com.sbancuz.plannh.data.effect.EffectFunction;
 import com.sbancuz.plannh.data.effect.EffectResult;
 import com.sbancuz.plannh.data.effect.Effects;
+import com.sbancuz.plannh.data.flowchart.CellForm;
+import com.sbancuz.plannh.data.flowchart.CellPort;
 import com.sbancuz.plannh.data.flowchart.Port;
+import com.sbancuz.plannh.data.flowchart.balancer.Numerics;
 import com.sbancuz.plannh.data.properties.PropertyProvider;
 import com.sbancuz.plannh.data.properties.RecipeProperty;
 import com.sbancuz.plannh.data.setting.ChoiceSettingDef;
@@ -80,6 +83,7 @@ public final class MachineProfile {
     private static final BiFunction<IRecipeHandler, Integer, IDrawable> DEFAULT_ICON = (_, _) -> GuiIcon.MACHINE;
 
     private final String id;
+    @Getter
     private final PropertyProvider provider;
     private final BiFunction<IRecipeHandler, Integer, IDrawable> icon;
     private final Map<Class<?>, IDrawable> handlerIcons;
@@ -158,7 +162,8 @@ public final class MachineProfile {
 
     /**
      * Evaluate one recipe on this machine: duration, energy, and the multiplier of every port. A port's multiplier is
-     * the port's chance per craft: the user's chance when set, else the recipe chance times the profile's multiplier.
+     * the port's chance per craft: the user's chance when set, else the recipe chance times the profile's multiplier. A
+     * craft takes at least one tick for each filled cell of a {@link CellPort}.
      *
      * @throws IllegalArgumentException for a duration over {@link Integer#MAX_VALUE} ticks, or a multiplier that is
      *                                  negative or not finite
@@ -194,6 +199,24 @@ public final class MachineProfile {
             }
         }
 
+        long cellTicks = 0;
+        for (final boolean input : new boolean[] { true, false }) {
+            final List<Port<?>> ports = input ? ctx.inputs() : ctx.outputs();
+            for (int i = 0; i < ports.size(); i++) {
+                if (!(ports.get(i) instanceof CellPort cells && !cells.isEmpty())) continue;
+                final double cellSeconds = result.quantity(input, i, cells) / CellForm.TANK_CELLS_PER_SECOND;
+                cellTicks = Math.max(cellTicks, (long) Math.ceil(cellSeconds * Numerics.TICKS_PER_SECOND));
+            }
+        }
+
+        final boolean waitsForCells = cellTicks > 0 && cellTicks > result.durationTicks();
+        if (!waitsForCells) return result;
+
+        if (cellTicks > Integer.MAX_VALUE)
+            throw new IllegalArgumentException("Unrepresentable cell duration: " + cellTicks);
+        // a GT machine that waits for its inputs doesn't use power, so the energy of one craft doesn't change
+        result.energyPerT(result.energyPerT() * result.durationTicks() / cellTicks);
+        result.durationTicks((int) cellTicks);
         return result;
     }
 

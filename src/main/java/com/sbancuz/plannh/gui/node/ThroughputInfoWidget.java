@@ -36,6 +36,7 @@ import com.sbancuz.plannh.gui.LangScope;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartTextWidget;
 import com.sbancuz.plannh.gui.tooltips.TooltipBuilder;
+import com.sbancuz.plannh.gui.tooltips.TooltipBuilder.Modifier;
 import com.sbancuz.plannh.gui.tooltips.TooltipTheme;
 
 /**
@@ -133,7 +134,7 @@ public class ThroughputInfoWidget extends FlowchartFlow {
         out.group("summary.title.properties", rows -> properties(rows, node, effect));
 
         writeTarget(out);
-        out.shiftDetail(this::writeSettings);
+        out.detailWhileDown(Modifier.SHIFT, this::writeSettings);
     }
 
     /** Return the reason that this machine has 0 operations after the last balance. */

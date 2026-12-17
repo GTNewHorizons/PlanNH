@@ -1,7 +1,9 @@
 package com.sbancuz.plannh.gui.edge;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -13,9 +15,12 @@ import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.api.PlanAPI;
 import com.sbancuz.plannh.data.flowchart.Edge;
 import com.sbancuz.plannh.data.flowchart.Graph;
+import com.sbancuz.plannh.data.flowchart.Knot;
+import com.sbancuz.plannh.data.flowchart.balancer.PortRef;
 import com.sbancuz.plannh.gui.CanvasWidget;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
+import com.sbancuz.plannh.gui.knot.KnotWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.node.PortWidget;
 import com.sbancuz.plannh.gui.route.Anchor;
@@ -65,10 +70,11 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     @Getter
     private ArrowStyle style = ArrowsConfig.style();
 
-    // each node and edge of the chart has an int id in the router
+    // each node and knot badge has an int id in the router, and so does each edge and knot branch
     private final Object2IntMap<UUID> nodeIds = new Object2IntOpenHashMap<>();
-    private final Object2IntMap<UUID> edgeIds = new Object2IntOpenHashMap<>();
+    private final Object2IntMap<Object> edgeIds = new Object2IntOpenHashMap<>();
     private final Int2ObjectMap<Edge> edges = new Int2ObjectOpenHashMap<>();
+    private final Int2ObjectMap<Branch> branches = new Int2ObjectOpenHashMap<>();
 
     private final Int2LongMap nodeSizes = new Int2LongOpenHashMap();
     private final Int2IntMap nodeSeenAt = new Int2IntOpenHashMap();
@@ -208,14 +214,26 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         }
     }
 
-    /** Put each edge whose nodes and ports have widgets, and remove the other edges from the router. */
+    /**
+     * Put each edge whose nodes and ports have widgets, and each branch of a knot, and remove the other edges and
+     * branches from the router. The router gets the branches of a knot in place of the edges of the knot.
+     */
     private void putEdges(final Graph graph) {
         syncedGraph = graph;
         syncedVersion = graph.getVersion();
 
+        final Set<UUID> knotEdgeIds = new HashSet<>();
+        final Int2ObjectMap<Branch> presentBranches = new Int2ObjectOpenHashMap<>();
+        for (final Knot knot : graph.getKnots()
+            .values()) {
+            for (final Edge edge : graph.listKnotEdges(knot)) knotEdgeIds.add(edge.getId());
+            putBranches(knot, presentBranches);
+        }
+
         final Int2ObjectMap<Edge> present = new Int2ObjectOpenHashMap<>();
         for (final Edge edge : graph.getEdges()
             .values()) {
+            if (knotEdgeIds.contains(edge.getId())) continue;
             final NodeWidget source = canvas.getNodeWidgets()
                 .get(edge.getSourceNodeId());
             final NodeWidget target = canvas.getNodeWidgets()
@@ -232,8 +250,40 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         }
 
         for (final int id : edges.keySet()) if (!present.containsKey(id)) router.removeEdge(id);
+        for (final int id : branches.keySet()) if (!presentBranches.containsKey(id)) router.removeEdge(id);
         edges.clear();
         edges.putAll(present);
+        branches.clear();
+        branches.putAll(presentBranches);
+    }
+
+    /**
+     * Put a branch from each output port of {@code knot} into the west end of the rope of the badge, and from the east
+     * end to each input port. A port without a widget doesn't get a branch.
+     */
+    private void putBranches(final Knot knot, final Int2ObjectMap<Branch> present) {
+        final FlowchartWidget<?, ?> badge = canvas.getFlowchartWidgets()
+            .get(knot.getId());
+        final int badgeId = nodeIds.getOrDefault(knot.getId(), -1);
+        // `putNodes()` puts a badge in the router after the first layout of the badge
+        if (badge == null || nodeSeenAt.get(badgeId) != frame) return;
+
+        final Area badgeArea = badge.getArea();
+        final int endY = KnotWidget.ROPE_END_Y;
+        final Anchor west = new Anchor(badgeId, 0, endY);
+        final Anchor east = new Anchor(badgeId, badgeArea.w(), endY);
+        for (final PortRef ref : knot.getPorts()) {
+            final NodeWidget node = canvas.getNodeWidgets()
+                .get(ref.nodeId());
+            final PortWidget port = portOf(ref);
+            if (node == null || port == null) continue;
+
+            final Branch branch = new Branch(knot.getId(), ref);
+            final int id = idOf(edgeIds, branch);
+            present.put(id, branch);
+            final Anchor portAnchor = anchorOf(node, port, ref.input());
+            router.putEdge(ref.input() ? new EdgeSpec(id, east, portAnchor) : new EdgeSpec(id, portAnchor, west));
+        }
     }
 
     /**
@@ -262,7 +312,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         return new Anchor(nodeId, isInput ? 0 : nodeArea.w(), dy);
     }
 
-    private int idOf(final Object2IntMap<UUID> ids, final UUID id) {
+    private <K> int idOf(final Object2IntMap<K> ids, final K id) {
         if (!ids.containsKey(id)) ids.put(id, ids.size());
         return ids.getInt(id);
     }
@@ -299,7 +349,7 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
 
     private void showNet(final RoutedNet net, final ShownNet shown) {
         // the net has the colour of the ingredient of the edge with the lowest id
-        final int fill = arrowColorOf(edges.get(net.key()));
+        final int fill = arrowColorOf(net.key());
         final NetParts parts = net.parts();
         final NetWidget netLines = shown.lines();
         final NetWidget netDots = shown.dots();
@@ -313,10 +363,10 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
     private void showEscapes(final RoutedNet net, final ShownNet shown) {
         final List<Polyline> toIcons = new ArrayList<>();
         final List<Polyline> fromIcons = new ArrayList<>();
-        for (final Polyline route : net.routes()) addEscapes(edges.get(route.edge.id()), toIcons, fromIcons, null);
+        for (final Polyline route : net.routes()) addEscapes(route.edge.id(), toIcons, fromIcons, null);
 
         final NetWidget netEscapes = shown.escapes();
-        netEscapes.show(new NetParts(toIcons, fromIcons), arrowColorOf(edges.get(net.key())));
+        netEscapes.show(new NetParts(toIcons, fromIcons), arrowColorOf(net.key()));
     }
 
     @Override
@@ -331,12 +381,10 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         if (focusedNets.contains(key)) isFocusStale = true;
     }
 
-    private int arrowColorOf(@Nullable final Edge edge) {
-        if (edge == null) return PlannhColors.OUTLINE_DARK.getColor();
-
-        final PortWidget output = portOf(edge, false);
-        return output == null ? PlannhColors.OUTLINE_DARK.getColor()
-            : output.getPort()
+    private int arrowColorOf(final int id) {
+        final PortWidget port = findPortOf(id);
+        return port == null ? PlannhColors.OUTLINE_DARK.getColor()
+            : port.getPort()
                 .getArrowColor();
     }
 
@@ -364,13 +412,13 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
             for (final Polyline route : net.routes()) {
                 if (!focusedEdges.contains(route.edge.id())) continue;
                 routes.add(route);
-                addEscapes(edges.get(route.edge.id()), toIcons, fromIcons, slots);
+                addEscapes(route.edge.id(), toIcons, fromIcons, slots);
             }
             if (routes.isEmpty()) continue;
 
             // the heads of the focused edges are on the icons
             focusedNets.add(net.key());
-            final int fill = arrowColorOf(edges.get(net.key()));
+            final int fill = arrowColorOf(net.key());
             final NetParts routeParts = new NetParts(List.of(), routes);
             shown.add(new FocusOverlay.FocusedNet(routeParts, new NetParts(toIcons, fromIcons), fill));
         }
@@ -400,6 +448,20 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
             for (final Int2ObjectMap.Entry<Edge> entry : edges.int2ObjectEntrySet()) {
                 if (portOf(entry.getValue(), port.isInput()) == port) hoveredEdges.add(entry.getIntKey());
             }
+            for (final Int2ObjectMap.Entry<Branch> entry : branches.int2ObjectEntrySet()) {
+                if (portOf(
+                    entry.getValue()
+                        .port())
+                    == port) hoveredEdges.add(entry.getIntKey());
+            }
+        } else if (hovered instanceof KnotWidget badge) {
+            final UUID knotId = badge.getData()
+                .getId();
+            for (final Int2ObjectMap.Entry<Branch> entry : branches.int2ObjectEntrySet()) {
+                if (entry.getValue()
+                    .knotId()
+                    .equals(knotId)) hoveredEdges.add(entry.getIntKey());
+            }
         }
         hoveredEdges.unstableSort(IntComparators.NATURAL_COMPARATOR);
     }
@@ -412,19 +474,52 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         return node == null ? null : node.getPortWidget(index, isInput);
     }
 
-    /** Add the paths between the pins and the icons of {@code edge}, and the slots of the icons to {@code slots}. */
-    private void addEscapes(@Nullable final Edge edge, final List<Polyline> toIcons, final List<Polyline> fromIcons,
+    private @Nullable PortWidget portOf(final PortRef ref) {
+        final NodeWidget node = canvas.getNodeWidgets()
+            .get(ref.nodeId());
+        return node == null ? null : node.getPortWidget(IntIntPair.of(ref.portIndex(), 0), ref.input());
+    }
+
+    /** Return the pin of the port of {@code ref} from the top-left corner of the node, or null without a widget. */
+    public @Nullable IntIntPair findPinOffset(final PortRef ref) {
+        final NodeWidget node = canvas.getNodeWidgets()
+            .get(ref.nodeId());
+        final PortWidget port = portOf(ref);
+        if (node == null || port == null) return null;
+
+        final Anchor anchor = anchorOf(node, port, ref.input());
+        return IntIntPair.of(anchor.dx(), anchor.dy());
+    }
+
+    /** Return the top-left corner of the node {@code nodeId} on the canvas in this frame, or null without a widget. */
+    public @Nullable IntIntPair findNodeCorner(final UUID nodeId) {
+        final NodeWidget node = canvas.getNodeWidgets()
+            .get(nodeId);
+        if (node == null) return null;
+
+        final Area corner = placeNode(node, new Area());
+        return IntIntPair.of(corner.x, corner.y);
+    }
+
+    /**
+     * Add the paths between the pins and the icons of the edge or the branch with the router id {@code id}, and the
+     * slots of the icons to {@code slots}. A branch has one port, and the other end of the branch is the badge.
+     */
+    private void addEscapes(final int id, final List<Polyline> toIcons, final List<Polyline> fromIcons,
         @Nullable final List<Area> slots) {
-        final PortWidget output = edge == null ? null : portOf(edge, false);
-        final PortWidget input = edge == null ? null : portOf(edge, true);
-        if (output == null || input == null) return;
+        final Edge edge = edges.get(id);
+        final Branch branch = branches.get(id);
+        final List<PortWidget> ends = new ArrayList<>(2);
+        if (edge != null) {
+            ends.add(portOf(edge, false));
+            ends.add(portOf(edge, true));
+        } else if (branch != null) ends.add(portOf(branch.port()));
+        if (ends.contains(null)) return;
 
-        fromIcons.add(escapeOf(output));
-        toIcons.add(escapeOf(input));
-        if (slots == null) return;
-
-        slots.add(slotOf(output));
-        slots.add(slotOf(input));
+        for (final PortWidget port : ends) {
+            (port.isInput() ? toIcons : fromIcons).add(escapeOf(port));
+            if (slots != null) slots.add(slotOf(port));
+        }
     }
 
     /**
@@ -510,14 +605,47 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
             if (target != null && previewRoute != null) (isInput ? fromIcons : toIcons).add(escapeOf(target));
         }
 
+        final int fill = port.getPort()
+            .getArrowColor();
+        showPreviewLine(line, toIcons, fromIcons, fill);
+    }
+
+    /**
+     * Show the arrow of a drag from {@code badge}. When {@code target} isn't null, the arrow runs between the pin of
+     * {@code target} and the end of the rope on the side of {@code target}. Otherwise the arrow runs from the east end
+     * of the rope to the mouse.
+     */
+    public void showKnotPreview(final KnotWidget badge, @Nullable final PortWidget target, final int mouseX,
+        final int mouseY) {
+        placeNode(badge, box);
+        final int westX = box.x;
+        final int eastX = box.x + box.w();
+        final int endY = box.y + KnotWidget.ROPE_END_Y;
+        final NodeWidget targetNode = target == null ? null : nodeOf(target);
+
+        Polyline line = lineBetween(eastX, endY, mouseX, mouseY);
+        if (target != null && targetNode != null) {
+            final Anchor pin = anchorOf(targetNode, target, target.isInput());
+            placeNode(targetNode, box);
+            final int pinX = box.x + pin.dx();
+            final int pinY = box.y + pin.dy();
+            line = target.isInput() ? lineBetween(eastX, endY, pinX, pinY) : lineBetween(pinX, pinY, westX, endY);
+        }
+        showPreviewLine(line, List.of(), List.of(), badge.getRopeColor());
+    }
+
+    /**
+     * Show {@code line} in the colour {@code fill}, and the dimmed paths of {@code toIcons} and {@code fromIcons} under
+     * {@code line}. When {@code toIcons} has a path, the head of {@code line} is on the icon.
+     */
+    private void showPreviewLine(final Polyline line, final List<Polyline> toIcons, final List<Polyline> fromIcons,
+        final int fill) {
         if (preview == null || previewEscapes == null) {
             previewEscapes = new NetWidget(this, NetWidget.OVERLAY, NetWidget.Shown.DIMMED_LINES);
             preview = new NetWidget(this, NetWidget.OVERLAY, NetWidget.Shown.LINES);
             canvas.child(previewEscapes);
             canvas.child(preview);
         }
-        final int fill = port.getPort()
-            .getArrowColor();
         previewEscapes.show(new NetParts(toIcons, fromIcons), fill);
         preview.setHeadShown(toIcons.isEmpty());
         preview.show(new NetParts(List.of(line)), fill);
@@ -565,11 +693,35 @@ public final class ArrowLayer extends ParentWidget<ArrowLayer> implements RouteL
         PlanAPI.save();
     }
 
-    /** @return the output port of the edge with the router id {@code edgeId} */
-    public @Nullable PortWidget sourcePortOf(final int edgeId) {
-        final Edge edge = edges.get(edgeId);
-        return edge == null ? null : portOf(edge, false);
+    /** Return the output port of the edge with the router id {@code id}, or the port of the knot branch with the id. */
+    public @Nullable PortWidget findPortOf(final int id) {
+        final Edge edge = edges.get(id);
+        if (edge != null) return portOf(edge, false);
+
+        final Branch branch = branches.get(id);
+        return branch == null ? null : portOf(branch.port());
     }
+
+    /**
+     * Take the port of the branch with the router id {@code id} out of the knot, and remove the links of the port in
+     * the knot.
+     */
+    public void untieBranch(final int id) {
+        final Branch branch = branches.get(id);
+        if (branch == null) return;
+
+        final Graph graph = canvas.getGraph();
+        final Knot knot = graph.getKnots()
+            .get(branch.knotId());
+        if (knot != null) canvas.editKnots(() -> graph.untiePort(knot, branch.port()));
+    }
+
+    public boolean isKnotBranch(final int id) {
+        return branches.containsKey(id);
+    }
+
+    /** A {@code Branch} is the arrow between a port of a knot and the badge of the knot. */
+    private record Branch(UUID knotId, PortRef port) {}
 
     private record ShownNet(NetWidget lines, NetWidget dots, NetWidget escapes) {
 
