@@ -100,13 +100,9 @@ public class NodeWidget extends FlowchartWidget<NodeWidget, Node> {
             .fullWidth()
             .background(
                 new Rectangle().color(PlannhColors.titleColor(data.getMachineName())),
-                new DynamicDrawable(() -> getParent() instanceof GroupAreaWidget ? groupBrackets : IDrawable.EMPTY))
-            .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN);
+                new DynamicDrawable(() -> getParent() instanceof GroupAreaWidget ? groupBrackets : IDrawable.EMPTY));
 
-        topRow.child(
-            new HeaderTextWidget(this).widgetTheme(PlannhThemes.CARD_FIELD)
-                .withPencil());
-
+        topRow.child(new HeaderTextWidget(this).widgetTheme(PlannhThemes.CARD_FIELD));
         topRow.child(
             FlowchartFlow.row(this)
                 .name("node.header.buttons")
