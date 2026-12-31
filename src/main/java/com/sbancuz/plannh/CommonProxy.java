@@ -1,7 +1,6 @@
 package com.sbancuz.plannh;
 
 import com.sbancuz.plannh.annotation.VersionedInjector;
-import com.sbancuz.plannh.client.ImportCommand;
 
 import cpw.mods.fml.common.event.FMLConstructionEvent;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -23,10 +22,5 @@ public class CommonProxy {
 
     }
 
-    public void serverStarting(final FMLServerStartingEvent event) {
-        if (!event.getServer()
-            .isDedicatedServer()) {
-            event.registerServerCommand(new ImportCommand());
-        }
-    }
+    public void serverStarting(final FMLServerStartingEvent event) {}
 }
