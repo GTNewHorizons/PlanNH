@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -348,7 +349,7 @@ public final class PlanAPI {
     private static void moveReplacing(final Path source, final Path target) throws IOException {
         try {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (final java.nio.file.AtomicMoveNotSupportedException e) {
+        } catch (final AtomicMoveNotSupportedException e) {
             showMessage("plannh.warning.non_atomic_save");
             Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
