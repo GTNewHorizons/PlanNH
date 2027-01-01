@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -17,12 +18,14 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.JsonToNBT;
+import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
+import com.gtnewhorizon.gtnhlib.chat.ItemHoverNbt;
 import com.sbancuz.plannh.PlanNH;
 import com.sbancuz.plannh.client.MessageHandler;
 import com.sbancuz.plannh.data.flowchart.Graph;
@@ -142,8 +145,8 @@ public final class PlanAPI {
     @Nullable
     public static Graph importFromNBT(final String nbtString) {
         try {
-            final NBTTagCompound nbt = (NBTTagCompound) JsonToNBT.func_150315_a(nbtString);
-            if (!nbt.hasKey("tag")) return null;
+            final NBTTagCompound nbt = parseHoverText(nbtString);
+            if (nbt == null) return null;
             final NBTTagCompound tag = nbt.getCompoundTag("tag");
             if (!tag.hasKey(PLANNH_DATA_KEY)) return null;
             return Serializer.decodeGraph(tag.getString(PLANNH_DATA_KEY));
@@ -160,12 +163,19 @@ public final class PlanAPI {
      */
     public static boolean containsPlanNHData(@Nonnull final String nbtString) {
         try {
-            final NBTTagCompound nbt = (NBTTagCompound) JsonToNBT.func_150315_a(nbtString);
-            return nbt.hasKey("tag") && nbt.getCompoundTag("tag")
+            final NBTTagCompound nbt = parseHoverText(nbtString);
+            return nbt != null && nbt.getCompoundTag("tag")
                 .hasKey(PLANNH_DATA_KEY);
         } catch (final Exception | LinkageError e) {
             return false;
         }
+    }
+
+    @Nullable
+    private static NBTTagCompound parseHoverText(final String hoverText) throws NBTException {
+        // GTNHLib versions without ItemHoverNbt write hover text as `{id:3s,Count:1b}`
+        if (hoverText.startsWith("{")) return (NBTTagCompound) JsonToNBT.func_150315_a(hoverText);
+        return ItemHoverNbt.decode(hoverText);
     }
 
     /**
@@ -339,7 +349,7 @@ public final class PlanAPI {
     private static void moveReplacing(final Path source, final Path target) throws IOException {
         try {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (final java.nio.file.AtomicMoveNotSupportedException e) {
+        } catch (final AtomicMoveNotSupportedException e) {
             showMessage("plannh.warning.non_atomic_save");
             Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
