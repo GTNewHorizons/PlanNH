@@ -1,6 +1,9 @@
 package com.sbancuz.plannh.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import net.minecraft.event.ClickEvent;
@@ -11,34 +14,60 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.IChatComponent;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import com.gtnewhorizon.gtnhlib.chat.ItemHoverNbt;
 import com.sbancuz.plannh.api.PlanAPI;
+import com.sbancuz.plannh.data.flowchart.Graph;
+import com.sbancuz.plannh.data.serialization.Serializer;
 
 class ChatHandlerTest {
 
-    @Test
-    void planShareUsesHoverItemNbtInsteadOfTheBookmarkCacheId() {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void sharedPlanLinkImportsTheHoverItem(final boolean isHoverEncoded) {
         final NBTTagCompound plan = new NBTTagCompound();
-        plan.setString(PlanAPI.PLANNH_DATA_KEY, "encoded graph");
-        final NBTTagCompound item = new NBTTagCompound();
-        item.setShort("id", (short) 3);
-        item.setByte("Count", (byte) 1);
+        plan.setString(PlanAPI.PLANNH_DATA_KEY, Serializer.encodeGraph(new Graph()));
+        final NBTTagCompound item = dirtItem();
         item.setTag("tag", plan);
-        final ClientChatReceivedEvent event = itemLink(item.toString());
+        final String hoverText = isHoverEncoded ? ItemHoverNbt.format(item) : item.toString();
+        final ClientChatReceivedEvent event = itemLink(hoverText);
 
         new ChatHandler().onClientChatReceived(event);
 
         assertEquals(
-            "/plannh_import " + item,
+            "/plannh_import " + hoverText,
             event.message.getChatStyle()
                 .getChatClickEvent()
                 .getValue());
+        assertNotNull(PlanAPI.importFromNBT(hoverText));
+    }
 
-        final ClientChatReceivedEvent ordinary = itemLink("{id:3s,Count:1b,Damage:0s}");
-        final IChatComponent unchanged = ordinary.message;
-        new ChatHandler().onClientChatReceived(ordinary);
-        assertSame(unchanged, ordinary.message);
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void ordinaryItemLinkIsUnchanged(final boolean isHoverEncoded) {
+        final NBTTagCompound item = dirtItem();
+        final ClientChatReceivedEvent event = itemLink(isHoverEncoded ? ItemHoverNbt.format(item) : item.toString());
+        final IChatComponent original = event.message;
+
+        new ChatHandler().onClientChatReceived(event);
+
+        assertSame(original, event.message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "x", "gtnhlib:nbt1:", "gtnhlib:nbt1:!" })
+    void malformedHoverTextHasNoPlan(final String hoverText) {
+        assertFalse(PlanAPI.containsPlanNHData(hoverText));
+        assertNull(PlanAPI.importFromNBT(hoverText));
+    }
+
+    private static NBTTagCompound dirtItem() {
+        final NBTTagCompound item = new NBTTagCompound();
+        item.setShort("id", (short) 3);
+        item.setByte("Count", (byte) 1);
+        return item;
     }
 
     private static ClientChatReceivedEvent itemLink(final String nbt) {
