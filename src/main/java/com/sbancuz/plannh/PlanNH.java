@@ -5,13 +5,22 @@ import org.apache.logging.log4j.Logger;
 
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
-import cpw.mods.fml.common.event.FMLConstructionEvent;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
-@Mod(modid = PlanNH.MODID, version = Tags.VERSION, name = "PlanNH", acceptedMinecraftVersions = "[1.7.10]")
+// +spotless:off
+@Mod(
+    modid = PlanNH.MODID,
+    version = Tags.VERSION,
+    name = "PlanNH",
+    acceptedMinecraftVersions = "[1.7.10]",
+    dependencies = "required-after:NotEnoughItems@[2.8.148-GTNH,);"
+            + "required-after:modularui2@[2.3.55,);"
+            + "required-after:gtnhlib@[0.11.5,);"
+            + "after:gregtech@[5.09.54.192,);")
+//+spotless:on
 public class PlanNH {
 
     public static final String MODID = "plannh";
@@ -21,11 +30,6 @@ public class PlanNH {
 
     @SidedProxy(clientSide = "com.sbancuz.plannh.ClientProxy", serverSide = "com.sbancuz.plannh.CommonProxy")
     public static CommonProxy proxy;
-
-    @Mod.EventHandler
-    public void construct(final FMLConstructionEvent event) {
-        proxy.construct(event);
-    }
 
     @Mod.EventHandler
     // preInit "Run before anything else. Read your config, create blocks, items, etc, and register them with the
