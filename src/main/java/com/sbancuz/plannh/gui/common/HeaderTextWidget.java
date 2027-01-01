@@ -2,23 +2,32 @@ package com.sbancuz.plannh.gui.common;
 
 import java.util.function.IntSupplier;
 
-import net.minecraft.client.Minecraft;
-
 import org.jetbrains.annotations.NotNull;
 
-import com.cleanroommc.modularui.api.GuiAxis;
+import com.cleanroommc.modularui.ModularUI;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.Rectangle;
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.drawable.text.TextRenderer;
+import com.cleanroommc.modularui.screen.viewport.GuiContext;
+import com.cleanroommc.modularui.theme.WidgetTheme;
+import com.cleanroommc.modularui.widget.scroll.HorizontalScrollData;
 import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
 
+/** The editable title of a card fills the free width of the header, and scrolls when the title is wider. */
 public class HeaderTextWidget extends FlowchartTextFieldWidget {
 
-    // keeps an empty title wide enough to double-click
-    private static final int MIN_WIDTH = 20;
-    private static final int CURSOR_WIDTH = 2;
+    private static final UITexture PENCIL = UITexture.builder()
+        .location(ModularUI.ID, "textures/gui/icons.png")
+        .imageSize(256, 256)
+        .subAreaXYWH(83, 19, 10, 10)
+        .textColorType()
+        .name("plannh_pencil")
+        .build();
+    private static final int PENCIL_SIZE = 9;
 
     public HeaderTextWidget(FlowchartWidget<?, ?> parent) {
         super(parent);
@@ -28,6 +37,10 @@ public class HeaderTextWidget extends FlowchartTextFieldWidget {
         height(GuiLayout.ROW_HEIGHT);
         margin(1);
         setScale(1f);
+        expanded();
+        getScrollArea().setScrollDataX(new TitleScrollData());
+        paddingRight(GuiLayout.TIGHT_GAP + PENCIL_SIZE);
+        overlay(this::drawPencil);
 
         handler.getText()
             .add(
@@ -48,28 +61,42 @@ public class HeaderTextWidget extends FlowchartTextFieldWidget {
         return super.onMousePressed(mouseButton);
     }
 
-    /** As wide as the title, so the pencil after it sits at the end of the text. */
-    @Override
-    public int getDefaultWidth() {
+    /** Draw the pencil after the last letter of the title, unless the last letter is scrolled out of the field. */
+    private void drawPencil(final GuiContext context, final int x, final int y, final int width, final int height,
+        final WidgetTheme theme) {
         final String title = handler.getText()
             .get(0);
-        final float textWidth = Minecraft.getMinecraft().fontRenderer.getStringWidth(title) * getScale();
-        final int padding = getArea().getPadding()
-            .getTotal(GuiAxis.X);
-        return Math.max(MIN_WIDTH, (int) Math.ceil(textWidth) + padding + CURSOR_WIDTH);
-    }
+        final float titleWidth = TextRenderer.getFontRenderer()
+            .getStringWidth(title) * getScale();
+        final int titleEnd = (int) Math.ceil(titleWidth) - getScrollX();
+        if (titleEnd > width) return;
 
-    @Override
-    public boolean canScrollHorizontally() {
-        return false;
+        final int pencilY = y + (height - PENCIL_SIZE) / 2;
+        PENCIL.draw(context, x + titleEnd + GuiLayout.TIGHT_GAP, pencilY, PENCIL_SIZE, PENCIL_SIZE, theme);
     }
 
     @Override
     protected void onTextChanged() {
-        scheduleResize();
         parent.getData()
             .setHeader(
                 handler.getText()
                     .get(0));
+    }
+
+    private final class TitleScrollData extends HorizontalScrollData {
+
+        private static final int BAR_HEIGHT = 2;
+
+        private TitleScrollData() {
+            super(false, BAR_HEIGHT);
+        }
+
+        @Override
+        public void setScrollSize(final int textWidth) {
+            // MUI2 passes the width without the padding, and then the end of a long title stays hidden
+            final int padding = getArea().getPadding()
+                .horizontal();
+            super.setScrollSize(textWidth + padding);
+        }
     }
 }

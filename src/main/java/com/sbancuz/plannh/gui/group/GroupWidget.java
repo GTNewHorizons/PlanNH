@@ -10,7 +10,6 @@ import com.cleanroommc.modularui.api.layout.IViewportStack;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
 import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.Rectangle;
-import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.utils.TreeUtil;
 import com.cleanroommc.modularui.value.BoolValue;
@@ -26,6 +25,7 @@ import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.PlannhColors;
 import com.sbancuz.plannh.gui.common.CloseButtonWidget;
 import com.sbancuz.plannh.gui.common.FlowchartFlow;
+import com.sbancuz.plannh.gui.common.FlowchartTextFieldWidget;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.common.HeaderTextWidget;
 import com.sbancuz.plannh.gui.common.SummaryFilterButton;
@@ -84,6 +84,8 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
     protected Flow getTopRow() {
         final Rectangle groupFill = new Rectangle();
         final Rectangle cardFrame = new Rectangle().hollow(1);
+        final FlowchartTextFieldWidget title = new HeaderTextWidget(this, data::getColor).height(20)
+            .setScale(1.5f);
         return FlowchartFlow.row(this)
             .name("group.header")
             .coverChildrenHeight()
@@ -93,15 +95,7 @@ public abstract class GroupWidget<G extends Group> extends FlowchartWidget<Group
             .background(
                 new DynamicDrawable(() -> groupFill.color(data.getColor())),
                 new DynamicDrawable(() -> cardFrame.color(PlannhColors.CARD_FRAME.getColor())))
-            .mainAxisAlignment(Alignment.MainAxis.SPACE_BETWEEN)
-            .child(getTitle());
-    }
-
-    /** The editable title and its pencil. */
-    protected Flow getTitle() {
-        return new HeaderTextWidget(this, data::getColor).height(20)
-            .setScale(1.5f)
-            .withPencil();
+            .child(title);
     }
 
     protected Flow getButtonRow() {

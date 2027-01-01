@@ -3,11 +3,8 @@ package com.sbancuz.plannh.gui.common;
 import org.jetbrains.annotations.NotNull;
 
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.BaseTextFieldWidget;
 import com.sbancuz.plannh.api.PlanAPI;
-import com.sbancuz.plannh.gui.GuiLayout;
 
 public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<FlowchartTextFieldWidget>
     implements IFlowchartDraggable {
@@ -34,18 +31,6 @@ public abstract class FlowchartTextFieldWidget extends BaseTextFieldWidget<Flowc
 
         if (!(isDoubleClick || isFocused())) return Result.IGNORE;
         return super.onMousePressed(mouseButton);
-    }
-
-    /** The field and a pencil right after it, in a row as wide as both. Call after the theme is set. */
-    public Flow withPencil() {
-        final PencilWidget pencil = new PencilWidget(parent, getWidgetThemeOverride());
-        return FlowchartFlow.row(parent)
-            .name("text.pencilRow")
-            .coverChildren()
-            .childPadding(GuiLayout.TIGHT_GAP)
-            .crossAxisAlignment(Alignment.CrossAxis.CENTER)
-            .child(this)
-            .child(pencil);
     }
 
     @Override

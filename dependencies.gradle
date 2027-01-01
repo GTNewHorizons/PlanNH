@@ -134,7 +134,7 @@ dependencies {
     compileOnly('org.projectlombok:lombok:1.18.46')
     annotationProcessor('org.projectlombok:lombok:1.18.46')
 
-    devOnlyNonPublishable("com.sbancuz.offscreen:Offscreen:0.0.5:dev")
+    devOnlyNonPublishable("com.sbancuz.offscreen:Offscreen:0.0.9:dev")
     // ILP solver
     shadowImplementation('org.ojalgo:ojalgo:57.3.1')
     // Opt-in GTNH pack recipes for the dev client: `./gradlew runClient -PgtnhRecipes`.

@@ -23,7 +23,6 @@ import com.sbancuz.plannh.gui.GuiHelper;
 import com.sbancuz.plannh.gui.GuiIcon;
 import com.sbancuz.plannh.gui.GuiLayout;
 import com.sbancuz.plannh.gui.LangScope;
-import com.sbancuz.plannh.gui.common.FlowchartFlow;
 import com.sbancuz.plannh.gui.common.FlowchartWidget;
 import com.sbancuz.plannh.gui.node.NodeWidget;
 import com.sbancuz.plannh.gui.theme.PlannhThemes;
@@ -102,7 +101,7 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
     }
 
     @Override
-    protected Flow getTitle() {
+    protected Flow getTopRow() {
         final Widget<?> badge = GuiIcon.MACHINE.asIcon()
             .asWidget()
             .name("group.machine.badge")
@@ -111,13 +110,7 @@ public class MachineGroupWidget extends GroupWidget<MachineGroup> {
             .tooltipPos(RichTooltip.Pos.NEXT_TO_MOUSE)
             .tooltipBuilder(TooltipBuilder.build(GROUP, this::writeMachineTooltip))
             .tooltipAutoUpdate(true);
-        return FlowchartFlow.row(this)
-            .name("group.machine.title")
-            .coverChildren()
-            .childPadding(GuiLayout.TIGHT_GAP)
-            .crossAxisAlignment(Alignment.CrossAxis.CENTER)
-            .child(badge)
-            .child(super.getTitle());
+        return super.getTopRow().child(0, badge);
     }
 
     @Override
